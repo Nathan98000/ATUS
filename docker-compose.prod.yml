@@ -62,7 +62,7 @@ services:
   db:
     # postgres:16 (16.15), pinned by its multi-arch index digest; Neon Free
     # runs Postgres 16 too (ADR-011).
-    image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     environment:
       # The bootstrap superuser only runs deploy/postgres/initdb; nothing in
       # the stack connects as it (Neon gives the owner no superuser either).
@@ -104,7 +104,7 @@ services:
 
   restore:
     profiles: ["dump"]
-    image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     depends_on:
       db:
         condition: service_healthy
@@ -162,7 +162,7 @@ services:
     # grants (SELECT on the served tables only), its role defaults and the
     # checks that it cannot write. Applied after every seed or restore, as
     # neondb_owner, with the stack's throwaway API password.
-    image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     depends_on:
       seed:
         condition: service_completed_successfully
