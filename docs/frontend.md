@@ -963,12 +963,17 @@ sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
 deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-24, at
-9132a82 (E2E suite: `frontend/e2e` tree d030826f91dc,
-`frontend/playwright.config.ts` blob 18a0605b8ef4), all 67 runs passed in
+7ffc250 (E2E suite: `frontend/e2e` tree d030826f91dc,
+`frontend/playwright.config.ts` blob 4ada0afae03a), all 67 runs passed in
 stack mode (Chromium desktop 52, mobile 4, WebKit 11), after the stack smoke
 (15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
 with the API image built from that commit, and `deploy.yml`'s browser smoke
-passed. That run followed batch 1 of design review round 7, which added no
+passed. That run followed the move to Playwright 1.66.1 and the end of the
+`firefox` project's launch setting (above), which stack mode does not run;
+the tests are the same. Before that, the same day, at 9132a82, all 67 runs
+had passed (Chromium desktop 52, mobile 4, WebKit 11), with the same smoke,
+edge probe and `deploy_smoke.py` results and the browser smoke, on an API
+image built from that commit. That run followed batch 1 of design review round 7, which added no
 test: the suite reads the new names and captions (“Make a chart”, “per day,
 averaged over everyone”), and the builder's axe check also covers a search
 that finds nothing. Before that, on 2026-10-23, at c880254, all 67 runs had
