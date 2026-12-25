@@ -15,9 +15,9 @@ import { SITE_NAME } from '../domain/siteName'
  * rewriting its URL to the canonical spec, not a new page. Nor when "Update
  * chart" draws a chart beside its controls: focus stays on them for the next
  * change, and the page announces the chart (review round 7). A link to a part
- * of a page ("/about#how-sure"; no result links there now) moves focus, and so the view, to that part instead — on the first page of a
- * visit too, since the browser cannot scroll to a part not yet drawn
- * (review round 6).
+ * of a page ("/about#year-2020") moves focus, and so the view, to that part
+ * instead — on the first page of a visit too, since the browser cannot scroll
+ * to a part not yet drawn (review round 6).
  *
  * Returns whether a navigation has moved focus this visit, for
  * `NavigationFocus`: a full-page state that then replaces the focused
@@ -27,7 +27,7 @@ function useFocusOnNavigation(): RefObject<boolean> {
   const { pathname, search, hash, state } = useLocation()
   const updatedBeside = (state as ChartHistoryState | null)?.updated === 'beside'
   const navigationType = useNavigationType()
-  // No part of a page is shown yet: a first visit to "#how-sure" goes there.
+  // No part of a page is shown yet: a first visit to "#year-2020" goes there.
   const shown = useRef({ pathname, search, hash: '' })
   const navigated = useRef(false)
 

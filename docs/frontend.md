@@ -56,6 +56,8 @@ frontend/src/
   deploy/     staticHeaders.ts (reads the _headers rules of the static host),
               shareImage.ts (the picture a shared link shows)
   features/
+    about/       the About page's figures: AboutFigure (their frame),
+                 DiaryFigure, WeekFigure, Year2020Figure, TenPeopleFigure
     activities/  lexicon.ts (client index), synonyms.ts (everyday words for
                  search), plainWords.ts (what the common activities cover, in a
                  few words), ActivityPicker, ActivityCategory (one category
@@ -541,14 +543,13 @@ values and standard errors.
   out there (`withoutIntervalNotes`). Its request still asks for the
   interval, so earlier links, the snapshot's entries and a trend's 2020 stay
   the same request. The small print's key to the band or whiskers is their
-  picture and “95% CI” (the owner's wording). The About page's “How sure are
-  the numbers?” spells the abbreviation out, says what 95% means (the
-  method's coverage over repeated samples) and that the interval reflects
-  sampling error only. A trend split into groups draws no bands (it requests
+  picture and “95% CI” (the owner's wording). The site does not spell the
+  abbreviation out: the About page did (“How sure are the numbers?”: the
+  method's coverage over repeated samples, sampling error only) until the
+  owner removed that part. A trend split into groups draws no bands (it requests
   point estimates; a replicate-weight trend per group would cost about ten
-  times as much, and two to six bands overlap); the About page says so. Until
-  the owner removed it, a link led from there to a comparison of two of the
-  groups (“How sure is this?”). Readouts (tooltips) say values only.
+  times as much, and two to six bands overlap). Readouts (tooltips) say values
+  only.
 - **A figure from few diaries says so** (review round 6, the owner's
   decision D7; `fewDiariesNote`, `fewDiariesTrendNote` in `domain/notes.ts`):
   under 100 diaries behind an estimate, a comparison's bar or any trend
@@ -585,9 +586,8 @@ values and standard errors.
   (review round 5), that a difference's standard error uses per-replicate
   differences (review round 7), that education comes from an earlier
   interview, and that a weekday's or a weekend's figure is the average such
-  day (the last two are the owner's choice). The About page has the interval
-  and the education one. A
-  warning the module does not recognize is shown verbatim.
+  day (the last two are the owner's choice). The About page has the
+  last two. A warning the module does not recognize is shown verbatim.
 - **The small print** (`ChartFootnote`), in order: the key to the band or
   whiskers; any gap or partial year; what the result covers; the names a link
   chose (R14, below); the number of diaries behind the figures on a line of
@@ -713,8 +713,9 @@ values and standard errors.
   they have 18px each, and otherwise only at partial years, the last year and
   the year under the cursor (review round 7: on a phone 23 rings nearly
   touched and hid the line). The scale fits the data and need
-  not start at zero, which its axis labels show and the About page says; a
-  note under the chart said so too until the owner removed it. A duration under an hour also draws the first hour of the
+  not start at zero, which its axis labels show; a
+  note under the chart, and the About page's “Reading a chart”, said so too until
+  the owner removed them. A duration under an hour also draws the first hour of the
   day enlarged under the day bar (review round 6: 7 minutes was a sliver). A
   trend split into groups draws up to six lines, each
   its own colour and dash pattern (the series palette in `global.css`,
@@ -824,8 +825,8 @@ values and standard errors.
   (for the split one, in a row per line), and its height stands for at least a
   fifth of the highest value (`LEAST_SPAN`), so a small change stays small. The
   cards carry no icons: they repeated the picture beneath them (review round 7).
-- The home page ends with those cards: the owner had “Good to know” removed
-  (the About page says it all). Four cards
+- The home page ends with those cards: the owner had “Good to know” removed.
+  Four cards
   stand in a row, two and two under 70rem, one on a phone. On a screen taller
   than the page they grow into the room, up to 27rem.
 - So does its chart, **where an average day goes** (`DayChart`; review round
@@ -842,6 +843,18 @@ values and standard errors.
   are on the first screen. Its room is held while its figures load
   (`DayChartSpace`), so the words beside it do not jump. Without a snapshot it
   is not shown.
+- **The About page shows as much as it says** (the owner's request: it was a
+  wall of text). Each part is a few sentences beside a figure, under them on a
+  narrow screen: a day's diary added up, how the sample is spread over the
+  week, the days of 2020 with diaries, and one set of ten people counted by
+  each statistic. The diary and the ten people are invented and say so in
+  their note; the week and 2020 are the survey's design and calendar, and
+  name the User's Guide's section. No figure holds an estimate, so the page
+  asks the analysis service for nothing but its metadata. The figures are HTML
+  and small SVGs, each with its meaning in text or an `aria-label`. The links
+  under the title are plain `#part` links to headings that take the focus. The
+  owner had three parts removed: confidence intervals, reading a chart, and
+  privacy.
 - Nine of the parts have names of the site's own (“Chores and cooking”,
   “Shopping and services”). `isBuiltInActivity` knows them by name and exact
   codes, so a chart opened from a bar carries no note about survey codes.
@@ -889,7 +902,7 @@ values and standard errors.
   edge's daily limit) then replaces the page and its focused heading, focus
   moves to the state's own heading instead of falling to `<body>`
   (`useKeepNavigationFocus`; review round 4). A link to a part of a page
-  (`/about#how-sure`, which a result linked to until its interval went) moves focus, and
+  (`/about#year-2020`) moves focus, and
   the view, to that part's heading instead, also on the first page of a
   visit, when the browser cannot scroll to a part not yet drawn (review
   round 6).
@@ -937,7 +950,7 @@ listing wherever `frontend/node_modules` is installed.
   reproduced byte for byte), the `_headers` reader (Cloudflare matching,
   joining and detaching rules), the site's actual header and cache rules and
   `vite preview` applying them, the “compare by” and “split by” choices and
-  split links, the About page's logging statement, and the boot shell (no inline
+  split links, the numbers in the About page's figures, and the boot shell (no inline
   script/style; replaced by React).
 - Component: ActivityPicker (search/keyboard/presets/categories, the choice
   marked, and the list over the chart: focus, Escape, closing by itself),
@@ -1299,13 +1312,14 @@ one origin, whose Worker proxies `/api/*` to the API — so the build calls
   `scripts/build_snapshot.py`) next to the SPA's files; the SPA works
   without it.
 - **Privacy.** No cookies, no browser storage, no third-party analytics or
-  trackers. The About page ("Your privacy": three plain bullets, then the
-  full account under "Everything that is logged, and for how long") states what the service
-  logs per request — request ID, route, status, timing, cache status,
-  analysis key, the client IP shortened to /24 (IPv4) or /48 (IPv6), never
-  request bodies — and the retention of the providers' free plans (Render
-  7 days; Cloudflare Workers Logs 3 days, 7 days from 1 December 2026), per
-  ADR-011 and ADR-014.
+  trackers. The service logs per request: request ID, route, status, timing,
+  cache status, analysis key, and the client IP shortened to /24 (IPv4) or /48
+  (IPv6), never request bodies. The providers' free plans keep those logs for
+  7 days (Render; Cloudflare Workers Logs since 1 December 2026), and a new
+  result is kept at the edge for up to 30 days without who asked
+  ([security.md](security.md) C17, ADR-011, ADR-014). The About page said all
+  this (“Your privacy”) until the owner removed that part; no page of the site
+  says it now.
 
 ## Performance (measured, production build, Sept 2026)
 

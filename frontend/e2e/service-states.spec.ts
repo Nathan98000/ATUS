@@ -439,7 +439,7 @@ test(
     await expect(
       page.getByRole('heading', { name: 'About American Time Use Explorer' }),
     ).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Your privacy' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data and versions' })).toBeVisible()
 
     expect(policyErrors).toEqual([])
     expect([...apiOrigins]).toEqual([new URL(baseURL as string).origin])

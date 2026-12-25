@@ -173,8 +173,8 @@ test('an estimate can be viewed as a trend across all available years', async ({
 })
 
 test('a link to a part of the About page opens it there (review round 6)', async ({ page }) => {
-  await page.goto('/about#how-sure')
-  const heading = page.getByRole('heading', { name: 'How sure are the numbers?' })
+  await page.goto('/about#year-2020')
+  const heading = page.getByRole('heading', { name: 'Why 2020 is different' })
   await expect(heading).toBeFocused()
   await expect(heading).toBeInViewport()
 })

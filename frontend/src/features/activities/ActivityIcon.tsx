@@ -1,7 +1,7 @@
 /**
  * The small line drawings of the activity list's tiles (the owner's choice of
- * three designs). Decoration only: the activity's name is beside each, so
- * assistive technology is not told of them.
+ * three designs) and of the About page's diary. Decoration only: the
+ * activity's name is beside each, so assistive technology is not told of them.
  */
 import type { ReactNode } from 'react'
 
@@ -58,6 +58,14 @@ const DRAWINGS: Record<string, ReactNode> = {
   ),
   // A shopping bag.
   '07': <path d="M5.2 8h13.6L20 20.5H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5" />,
+  // A car (the About page's diary; no tile has it).
+  '18': (
+    <>
+      <path d="M3 16.5v-3.2a2 2 0 0 1 1.5-1.9l1.2-.3 1.6-3.6A2.5 2.5 0 0 1 9.6 6h4.8a2.5 2.5 0 0 1 2.3 1.5l1.6 3.6 1.2.3a2 2 0 0 1 1.5 1.9v3.2zM6 11h12" />
+      <circle cx="7.5" cy="16.7" r="1.8" />
+      <circle cx="16.5" cy="16.7" r="1.8" />
+    </>
+  ),
 }
 
 /** A clock: for a preset the API adds before it has a drawing of its own. */
@@ -81,7 +89,13 @@ export function LineIcon({ className, children }: { className: string; children:
   )
 }
 
-export function ActivityIcon({ activity }: { activity: ActivitySelection }) {
+export function ActivityIcon({
+  activity,
+  className = 'popular-option__icon',
+}: {
+  activity: ActivitySelection
+  className?: string
+}) {
   const key = activity.preset ?? activity.include?.[0] ?? ''
-  return <LineIcon className="popular-option__icon">{DRAWINGS[key] ?? CLOCK}</LineIcon>
+  return <LineIcon className={className}>{DRAWINGS[key] ?? CLOCK}</LineIcon>
 }

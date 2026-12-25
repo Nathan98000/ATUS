@@ -217,8 +217,8 @@ def test_the_first_worker_deploy_builds_the_spa_and_installs_the_locked_wrangler
 
 
 def test_workers_invocation_logs_are_off_as_the_privacy_statements_require():
-    """invocation-logs-vs-privacy-claims: C17 and the About page say full IPs are never
-    logged; Cloudflare's invocation records may hold request headers."""
+    """invocation-logs-vs-privacy-claims: C17 says full IPs are never logged;
+    Cloudflare's invocation records may hold request headers."""
     wrangler = _read(REPO_ROOT / "edge" / "wrangler.jsonc")
     assert re.search(r'"invocation_logs":\s*false', wrangler)
     assert "enabled in `edge/wrangler.jsonc`" not in _read(SECURITY)

@@ -1,6 +1,6 @@
 /**
  * Links to a part of a page land on that part (review round 6), as
- * "/about#how-sure" does on the About page's "How sure are the numbers?".
+ * "/about#year-2020" does on the About page's "Why 2020 is different".
  */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
@@ -24,7 +24,7 @@ function renderAt(route: string) {
               element={
                 <>
                   <h1 tabIndex={-1}>Home</h1>
-                  <Link to="/about#how-sure">What does 95% mean?</Link>
+                  <Link to="/about#year-2020">Why is 2020 a partial year?</Link>
                 </>
               }
             />
@@ -36,16 +36,16 @@ function renderAt(route: string) {
 }
 
 describe('links to a part of a page (review round 6)', () => {
-  it('a first visit to /about#how-sure lands on that section', () => {
-    renderAt('/about#how-sure')
-    expect(screen.getByRole('heading', { name: 'How sure are the numbers?' })).toHaveFocus()
+  it('a first visit to /about#year-2020 lands on that section', () => {
+    renderAt('/about#year-2020')
+    expect(screen.getByRole('heading', { name: 'Why 2020 is different' })).toHaveFocus()
   })
 
   it('a link from another page lands on the section, not the page heading', async () => {
     const user = userEvent.setup()
     renderAt('/')
-    await user.click(screen.getByRole('link', { name: 'What does 95% mean?' }))
-    expect(screen.getByRole('heading', { name: 'How sure are the numbers?' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'Why is 2020 a partial year?' }))
+    expect(screen.getByRole('heading', { name: 'Why 2020 is different' })).toHaveFocus()
   })
 
   it('no page has a footer: the About page says what it said', () => {

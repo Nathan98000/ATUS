@@ -644,7 +644,7 @@ Status values:
 | F58 | Fixed | Every action is pinned by full SHA with a version comment. `checkout`, `setup-node` and `setup-python` are on v7. Dependabot updates the actions | `test_workflows.py::test_every_action_is_pinned_by_full_sha_with_a_version_comment` |
 | F59 | Fixed | Explicit `permissions`, `concurrency` and `timeout-minutes`. Python 3.11 and 3.12. The Playwright report and traces are uploaded. OpenAPI and API-type drift checks, and actionlint (b7390ea) | `test_workflows.py::test_permissions_and_timeouts_are_explicit`, `::test_ci_backend_covers_both_pythons_and_the_openapi_drift` |
 | F60 | Fixed | `scripts/e2e_backend.py` accepts only a local `atus_e2e[_<suffix>]` database and redacts the password (f1712d1) | `tests/deploy/test_e2e_backend_safety.py` |
-| F61 | Fixed | The About page has a privacy and logs section | `frontend/src/pages/AboutPage.test.tsx` |
+| F61 | Fixed, then removed by the owner | The About page had a privacy and logs section until 2026-12-25. What is logged is in [security.md](security.md) C17 and ADR-014 | none on the site |
 | F62 | Fixed | Metadata has `staleTime: Infinity`; loaded metadata is never refetched on focus or reconnect (only a failed query is retried on reconnect). In production it comes from the static snapshot. The API's `/meta` costs 0 statements while its snapshot is fresh (fe5f9dd) | `serviceStates.test.tsx` ("no background metadata refetch (F62)") |
 | F63 | Fixed | "Try again" refetches every failed query | `serviceStates.test.tsx` |
 | F64 | Fixed | An analysis is retried once on `overloaded`, `database_unavailable` or an unknown-code 503 (46a7384). On the server side, see F05 | `resilience.test.ts`; `serviceStates.test.tsx` |

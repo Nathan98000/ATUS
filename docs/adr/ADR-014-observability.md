@@ -69,7 +69,7 @@ The text format writes the same facts in one line: `request_id=… METHOD path -
 - **Raw addresses live only in API memory**, as keys of the per-client token buckets: an LRU of at most 10,000 clients per bucket, lost on every restart or spin-down (ADR-012).
 - **Logs and metrics never see more than the /24 or /48 prefix.** A truncated prefix is not reversible to one subscriber the way a plain hash of an IPv4 address is (brief §12). The edge governor keeps its own per-prefix counters as an HMAC with a daily-rotating key (ADR-015).
 - **Retention is the providers' retention**: Render 7 days for API logs; Workers Logs 3 days, then 7 days from 2026-12-01, for the Worker's. Nothing is shipped elsewhere, and the API writes no files. Raising retention means paying for a plan or a drain, which constraint 1 of ADR-011 forbids.
-- The About page states what is logged and for how long (F61; frontend).
+- The About page stated what is logged and for how long (F61) until the owner removed that part (2026-12-25); [security.md](../security.md) C17 and this record have it.
 
 ### Database accounting per request
 
@@ -211,6 +211,6 @@ This ADR describes only the API's logs. The Worker writes one JSON line per `/ap
 
 The Phase 5 review (round 1, 2026-10-21) turns them off: `edge/wrangler.jsonc` sets `invocation_logs: false`, and `edge/test/node/config.test.ts` keeps it so. Workers Logs still stores the Worker's own line (above).
 
-- **Why.** Cloudflare's per-request invocation records can carry request metadata and headers, `CF-Connecting-IP` included. Whether they do on this Worker is unverified ([ADR-011](ADR-011-hosting.md), "Unknowns"). If they did, full client addresses would be kept for Workers Logs' retention, against "raw IPs only in memory" (brief §12; [security.md](../security.md) C17) and the About page.
+- **Why.** Cloudflare's per-request invocation records can carry request metadata and headers, `CF-Connecting-IP` included. Whether they do on this Worker is unverified ([ADR-011](ADR-011-hosting.md), "Unknowns"). If they did, full client addresses would be kept for Workers Logs' retention, against "raw IPs only in memory" (brief §12; [security.md](../security.md) C17).
 - **What is lost.** Little: the Worker's line has the route, status, outcome, cache and governor verdicts and the duration. An invocation that the platform ends before the line is written (for example Error 1102 at the CPU limit) leaves no per-request record; the Worker's metrics still count it, and they hold the CPU time per request.
-- **Turning them back on** needs a deliberate check first, since nothing is recorded while they are off: enable them only while your own requests are the only ones reaching the Worker (for example right after the first deploy, before the URL is shared), inspect one invocation record, and turn them off again. Only if it holds no client IP and no request headers may they stay on, with C17 and the About page updated to say so.
+- **Turning them back on** needs a deliberate check first, since nothing is recorded while they are off: enable them only while your own requests are the only ones reaching the Worker (for example right after the first deploy, before the URL is shared), inspect one invocation record, and turn them off again. Only if it holds no client IP and no request headers may they stay on, with C17 updated to say so.

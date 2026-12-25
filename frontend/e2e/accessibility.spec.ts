@@ -70,16 +70,10 @@ test('explorer has no serious axe violations', async ({ page }) => {
   await expectNoSeriousViolations(page)
 })
 
-test('the About page, with its privacy and logging statement, has no serious axe violations', async ({
-  page,
-}) => {
+test('the About page has no serious axe violations', async ({ page }) => {
   await page.goto('/about')
-  await expect(page.getByRole('heading', { name: 'Your privacy' })).toBeVisible()
-  // The full account of what is logged, one click under its summary (review round 6).
-  await page.getByText('Everything that is logged, and for how long').click()
-  await expect(
-    page.getByText('Request bodies are never logged.', { exact: false }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Data and versions' })).toBeVisible()
+  await expect(page.getByText(/multi-year release/)).toBeVisible()
   await expectNoSeriousViolations(page)
 })
 
