@@ -3,7 +3,7 @@
  * keyboard-only pass through the primary workflow. Automated tooling is a
  * floor, not a ceiling — component tests cover widget-specific semantics.
  */
-import { expect, test } from './fixtures'
+import { expect, test, withWholeDay } from './fixtures'
 
 import { analyze, chooseOneNumber, expectNoSeriousViolations, setAge } from './helpers'
 
@@ -11,6 +11,22 @@ test('home page has no serious axe violations', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Explore how Americans/ })).toBeVisible()
   await expectNoSeriousViolations(page)
+})
+
+test('the home page’s whole day has no serious axe violations, and its bars open trends', async ({
+  page,
+}) => {
+  await withWholeDay(page)
+  await page.goto('/')
+  const chart = page.getByRole('region', { name: 'Where an average day goes' })
+  await expect(chart.getByRole('listitem')).toHaveCount(13, { timeout: 15_000 })
+  await expect(chart).toContainText('The bars add up to 24 hours.')
+  await expectNoSeriousViolations(page)
+
+  // A whole row is the link, reached and followed from the keyboard.
+  await chart.getByRole('link', { name: /^Sleeping 9h/ }).press('Enter')
+  await expect(page).toHaveURL(/\/analysis\/trend\?spec=/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Sleeping/)
 })
 
 test('explorer has no serious axe violations', async ({ page }) => {

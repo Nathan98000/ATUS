@@ -212,7 +212,7 @@ Phase 5 changes how the system runs, not what it computes:
   compare's p99 ([ADR-012, "Calibration (§13)"](adr/ADR-012-load-and-quota-protection.md#calibration-13)).
 - **Edge** ([ADR-015](adr/ADR-015-edge-cache-snapshot-and-governor.md)): the
   Worker in `edge/`, the KV result cache, the static snapshot of all
-  metadata and about 130 prewarmed analyses, and the quota governor.
+  metadata and about 160 prewarmed analyses, and the quota governor.
 - **Observability** ([ADR-014](adr/ADR-014-observability.md)): JSON access
   logs with truncated client addresses, `/metrics`, token-gated `/ready`, and
   monitor workflows that never touch the database.

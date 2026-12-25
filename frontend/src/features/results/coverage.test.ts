@@ -39,6 +39,41 @@ describe('coverageNotes (review round 7)', () => {
     expect(notes({ index: null })).toEqual([])
   })
 
+  it('says in words what a part of the whole day joins or leaves out', () => {
+    const shopping = {
+      label: 'Shopping and services',
+      include: ['07', '08', '09', '10'],
+      exclude: [],
+    }
+    const covers =
+      '“Shopping and services” covers shopping, professional and personal services, ' +
+      'household services, and government services and civic duties.'
+    // Before the survey's list is known too: the words are the site's.
+    for (const list of [index, null]) {
+      expect(notes({ activity: shopping, index: list })).toEqual([covers])
+    }
+    expect(
+      notes({
+        activity: {
+          label: 'Other leisure and socializing',
+          include: ['12'],
+          exclude: ['120303', '120304'],
+        },
+      }),
+    ).toEqual([
+      '“Other leisure and socializing” covers everything the survey counts as socializing, ' +
+        'relaxing and leisure, except watching TV.',
+    ])
+    // One category of the survey's own: its list says it well.
+    expect(notes({ activity: { label: 'Working', include: ['05'], exclude: [] } })[0]).toMatch(
+      /^“Working” includes work-related activities; /,
+    )
+    // The same name on other codes is a link's own (definitionNote).
+    expect(notes({ activity: { ...shopping, include: ['07'] }, builtInName: false })).toEqual(
+      [],
+    )
+  })
+
   it('says who children at home are, wherever a filter or a group uses them', () => {
     const children =
       "Children at home means anyone under 18 in the household, not only the person's own."

@@ -49,16 +49,16 @@ test('an analysis started offline says so, and runs when the connection returns 
   // analysis that needs the service.
   await withoutSnapshot(page)
   await page.goto('/')
-  const starter = page.getByRole('link', { name: /How much do Americans sleep\?/ })
+  const starter = page.getByRole('link', { name: /Who watches more TV/ })
   await expect(starter).toBeVisible({ timeout: 15_000 })
   await context.setOffline(true)
   await starter.click()
   const alert = page.getByRole('alert')
   await expect(alert).toContainText('Check your internet connection', { timeout: 15_000 })
-  await expect(page.getByText('Working out the number…')).toHaveCount(0)
+  await expect(page.getByText('Comparing the two groups…')).toHaveCount(0)
 
   await context.setOffline(false)
-  await expect(page.locator('.stat-value')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.compare-chart')).toBeVisible({ timeout: 15_000 })
   await expect(alert).toHaveCount(0)
 })
 

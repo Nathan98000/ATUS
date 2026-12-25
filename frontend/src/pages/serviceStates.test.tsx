@@ -13,10 +13,17 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '../App'
-import type { EstimateRequest } from '../api/types'
+import type { AnalysisRequest, EstimateRequest } from '../api/types'
 import { WAKING_MESSAGE } from '../components/ServiceNotice'
-import { STARTER_EXAMPLES, homeChartSpecs, prewarmedAnalyses } from '../domain/prewarm'
-import { encodeSpec } from '../domain/urlSpec'
+import {
+  STARTER_EXAMPLES,
+  dayChartSpecs,
+  prewarmedAnalyses,
+  splitTrendSpecs,
+  type SexSplit,
+} from '../domain/prewarm'
+import { decodeSpec, encodeSpec } from '../domain/urlSpec'
+import { partial2020Spec } from '../features/results/partial2020'
 import {
   activitiesFixture,
   compareChildrenFixture,
@@ -27,7 +34,7 @@ import {
   presetsFixture,
   trendLeisureFixture,
 } from '../test/fixtures'
-import { testQueryClient, withFakeClock } from '../test/render'
+import { narrowScreen, testQueryClient, withFakeClock } from '../test/render'
 import {
   SNAPSHOT_DATA_VERSION,
   SNAPSHOT_ID,
@@ -975,7 +982,7 @@ describe('focus after "Try again" (review round 1)', () => {
     failing = false
     retry.focus()
     await user.keyboard('{Enter}')
-    expect(await screen.findByText('How much do Americans sleep?')).toBeInTheDocument()
+    expect(await screen.findByText('How has leisure time changed?')).toBeInTheDocument()
     expect(document.activeElement).toBe(
       screen.getByRole('heading', { name: 'Start from a question' }),
     )
@@ -1014,11 +1021,11 @@ describe('focus after in-app navigation (review round 2)', () => {
   it('the canonical URL rewrite (a replace) does not move focus', async () => {
     const user = userEvent.setup()
     renderApp('/')
-    const starter = await screen.findByRole('link', { name: /How much do Americans sleep\?/ })
+    const starter = await screen.findByRole('link', { name: /How has leisure time changed\?/ })
     await user.click(starter)
     const share = await screen.findByRole('button', { name: /Copy link|Share/ })
     share.focus()
-    expect(await screen.findByText('8h 49m')).toBeInTheDocument()
+    expect(await screen.findByText(/spent 5 hours 10 minutes a day/)).toBeInTheDocument()
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.activeElement).toBe(share)
   })
@@ -1099,24 +1106,24 @@ describe('offline (review round 1)', () => {
     const user = userEvent.setup()
     const requests = countRequests()
     renderApp('/')
-    const starter = await screen.findByRole('link', { name: /How much do Americans sleep\?/ })
+    const starter = await screen.findByRole('link', { name: /How has leisure time changed\?/ })
     goOffline()
-    server.use(http.post(api('/analysis/estimate'), () => HttpResponse.error()))
+    server.use(http.post(api('/analysis/trend'), () => HttpResponse.error()))
     await user.click(starter)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('could not be reached')
     expect(alert).toHaveTextContent('Check your internet connection')
-    expect(screen.queryByText('Working out the number…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Working out the trend…')).not.toBeInTheDocument()
     // Offline is final: one attempt, not the cold-start budget.
-    expect(requests('POST /api/v1/analysis/estimate')).toBe(1)
+    expect(requests('POST /api/v1/analysis/trend')).toBe(1)
 
     // Back online, the failed analysis runs by itself. (networkMode 'always'
     // turns TanStack Query's refetchOnReconnect off unless it is set.)
     server.resetHandlers()
     vi.restoreAllMocks()
     act(() => onlineManager.setOnline(true))
-    expect(await screen.findByText('8h 49m')).toBeInTheDocument()
+    expect(await screen.findByText(/spent 5 hours 10 minutes a day/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -1307,7 +1314,7 @@ describe('background failures and retries (F26, F63)', () => {
     ).toBeInTheDocument()
     failing = false
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('How much do Americans sleep?')).toBeInTheDocument()
+    expect(await screen.findByText('How has leisure time changed?')).toBeInTheDocument()
   })
 })
 
@@ -1434,24 +1441,55 @@ describe('static snapshot and prewake', () => {
   it('the home page previews each starter answer from the snapshot, never the API', async () => {
     const years = metaFixture.data.years
     const latest = Math.max(...years)
-    const responses = {
-      estimate: estimateSleepFixture,
-      trend: trendLeisureFixture,
-      compare: compareChildrenFixture,
-    }
+    const single = STARTER_EXAMPLES.filter((starter) => starter.split === undefined)
+    const split = STARTER_EXAMPLES.find((starter) => starter.split !== undefined)
+    const responses = { trend: trendLeisureFixture, compare: compareChildrenFixture }
+    const trends = single
+      .filter((starter) => starter.operation === 'trend')
+      .map((starter) => starter.spec(years, latest))
+    const groups = splitTrendSpecs(
+      split?.spec(years, latest) as AnalysisRequest,
+      split?.split as SexSplit,
+      years,
+    )
     await installSnapshot({
       get: { '/api/v1/meta': metaFixture },
-      post: STARTER_EXAMPLES.map((starter) => ({
-        path: `/api/v1/analysis/${starter.operation}`,
-        body: stableStringify(starter.spec(years, latest)),
-        response: responses[starter.operation],
-      })),
+      post: [
+        ...single.map((starter) => ({
+          path: `/api/v1/analysis/${starter.operation}`,
+          body: stableStringify(starter.spec(years, latest)),
+          response: responses[starter.operation as 'trend' | 'compare'],
+        })),
+        ...groups.map((group) => ({
+          path: '/api/v1/analysis/trend',
+          body: stableStringify(group.spec),
+          response: trendLeisureFixture,
+        })),
+        ...[
+          ...groups.map((group) => group.partial2020),
+          ...trends.map((spec) => partial2020Spec(spec, years, [])),
+        ].map((spec) => ({
+          path: '/api/v1/analysis/estimate',
+          body: stableStringify(spec),
+          response: estimatePandemicFixture,
+        })),
+      ],
     })
     const requests = countRequests()
     renderApp('/')
 
-    const sleep = await screen.findByRole('link', { name: /How much do Americans sleep\?/ })
-    await waitFor(() => expect(sleep).toHaveTextContent('8h 49m a day in 2025'))
+    const leisure = await screen.findByRole('link', { name: /How has leisure time changed\?/ })
+    await waitFor(() => expect(leisure).toHaveTextContent('5h 10m a day in 2025'))
+    // 2020 is crossed by the charts' dotted link, not left a gap (review round 7).
+    expect(leisure.querySelectorAll('polyline')).toHaveLength(3)
+    expect(leisure.querySelectorAll('polyline[stroke-dasharray="1 5"]')).toHaveLength(1)
+    // A split trend names its lines with their latest values.
+    const chores = screen.getByRole('link', { name: /Are men doing more around the house\?/ })
+    await waitFor(() => expect(chores).toHaveTextContent('Men 5h 10mWomen 5h 10ma day in 2025'))
+    expect(chores).toHaveAttribute(
+      'href',
+      expect.stringContaining('&split=sex&groups=male,female'),
+    )
     const tv = screen.getByRole('link', { name: /Who watches more TV/ })
     await waitFor(() => expect(tv).toHaveTextContent(compareChildrenFixture.label_a))
     for (const operation of ['estimate', 'trend', 'compare']) {
@@ -1459,60 +1497,99 @@ describe('static snapshot and prewake', () => {
     }
   })
 
-  it('the home page draws its split-trend chart from the snapshot alone (review round 4)', async () => {
-    const years = metaFixture.data.years
-    const home = homeChartSpecs(years)
-    const perGroup = (sex: string) => ({
-      ...trendLeisureFixture,
-      spec: { ...trendLeisureFixture.spec, population: { sex } },
-    })
-    await installSnapshot({
-      get: { '/api/v1/meta': metaFixture },
-      post: home.series.flatMap((series) => [
-        {
-          path: '/api/v1/analysis/trend',
-          body: stableStringify(series.spec),
-          response: perGroup(series.key),
-        },
-        ...(series.partial2020
-          ? [
-              {
-                path: '/api/v1/analysis/estimate',
-                body: stableStringify(series.partial2020),
-                response: estimatePandemicFixture,
-              },
-            ]
-          : []),
-      ]),
-    })
+  /** The whole day's estimates, `minutes` of them by the part's name. */
+  const daySnapshot = (minutes: (name: string) => number) => ({
+    get: { '/api/v1/meta': metaFixture },
+    post: dayChartSpecs(metaFixture.data.years).map(({ part, estimate }) => ({
+      path: '/api/v1/analysis/estimate',
+      body: stableStringify(estimate),
+      response: {
+        ...estimateSleepFixture,
+        estimate: { ...estimateSleepFixture.estimate, value: minutes(part.name) },
+      },
+    })),
+  })
+  const MINUTES: Record<string, number> = {
+    Sleeping: 540,
+    'Watching TV': 200,
+    Working: 180,
+    'Everything else': 250,
+  }
+
+  it('the home page draws the whole day from the snapshot alone (review round 7)', async () => {
+    // Nine more parts of 30 minutes: 24 hours.
+    await installSnapshot(daySnapshot((name) => MINUTES[name] ?? 30))
     const requests = countRequests()
     renderApp('/')
-    const chart = await screen.findByRole('region', {
-      name: /^Time on household activities, men and women/,
-    })
-    expect(within(chart).getByText(/^In 2025, men spent /)).toBeInTheDocument()
-    expect(within(chart).getByRole('application')).toBeInTheDocument()
+    const chart = await screen.findByRole('region', { name: 'Where an average day goes' })
+    expect(within(chart).getByText('Americans age 15 and over · 2025')).toBeInTheDocument()
+    // The answer and the bars' order follow the figures.
     expect(
-      within(chart).getByText('2020 (hollow points, dotted lines) is a partial year.', {
-        exact: false,
-      }),
+      within(chart).getByText('Sleeping, watching TV and working take up the most time.'),
     ).toBeInTheDocument()
-    expect(within(chart).getByRole('link', { name: 'Open this chart' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('&split=sex&groups=male,female'),
-    )
+    const rows = within(chart).getAllByRole('listitem')
+    expect(rows).toHaveLength(13)
+    expect(rows[0]).toHaveTextContent('Sleeping 9h')
+    expect(rows[1]).toHaveTextContent('Watching TV 3h 20m')
+    // What is left of the day comes last, however long, and opens nothing.
+    expect(rows[12]).toHaveTextContent('Everything else 4h 10m')
+    expect(within(rows[12] as HTMLElement).queryByRole('link')).toBeNull()
+    expect(within(chart).getByText(/The bars add up to 24 hours\./)).toBeInTheDocument()
+
+    // Every other bar opens its own trend, every year of it.
+    const parts = dayChartSpecs(metaFixture.data.years).filter(({ trend }) => trend !== null)
+    for (const { part, trend } of parts) {
+      const link = within(chart).getByRole('link', {
+        name: (name) => name.startsWith(`${part.name} `),
+      })
+      const url = new URL(link.getAttribute('href') as string, 'http://example.test')
+      expect(url.pathname).toBe('/analysis/trend')
+      expect(decodeSpec(url.searchParams.get('spec') as string, 'trend')).toEqual(trend)
+    }
     for (const operation of ['estimate', 'trend', 'compare']) {
       expect(requests(`POST /api/v1/analysis/${operation}`)).toBe(0)
     }
   })
 
+  it('the whole day claims 24 hours only when its bars add up to them', async () => {
+    await installSnapshot(daySnapshot((name) => MINUTES[name] ?? 20))
+    renderApp('/')
+    const chart = await screen.findByRole('region', { name: 'Where an average day goes' })
+    expect(within(chart).queryByText(/add up to 24 hours/)).toBeNull()
+  })
+
+  it('a day with a part missing is not drawn', async () => {
+    const { get, post } = daySnapshot((name) => MINUTES[name] ?? 30)
+    const requested = await installSnapshot({ get, post: post.slice(1) })
+    renderApp('/')
+    await waitFor(() =>
+      expect(requested.filter((file) => file.startsWith('post/'))).toHaveLength(12),
+    )
+    expect(screen.queryByRole('region', { name: 'Where an average day goes' })).toBeNull()
+  })
+
+  it('on a phone the button comes before the chart, after one sentence (review round 7)', async () => {
+    narrowScreen()
+    await installSnapshot(daySnapshot((name) => MINUTES[name] ?? 30))
+    renderApp('/')
+    const chart = await screen.findByRole('region', { name: 'Where an average day goes' })
+    const sentence = screen.getByText(/account for one full day\.$/)
+    expect(sentence).toHaveTextContent(/^Charts from the American Time Use Survey, /)
+    expect(screen.queryByText(/minute by minute/)).toBeNull()
+    const button = within(screen.getByRole('main')).getByRole('link', { name: 'Make a chart' })
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(sentence, button)).toBe(true)
+    expect(follows(button, chart)).toBe(true)
+  })
+
   it('without a snapshot the home page shows the questions alone and calls no analysis', async () => {
     const requests = countRequests()
     renderApp('/')
-    const sleep = await screen.findByRole('link', { name: /How much do Americans sleep\?/ })
-    expect(sleep).not.toHaveTextContent('8h 49m')
+    const leisure = await screen.findByRole('link', { name: /How has leisure time changed\?/ })
+    expect(leisure).not.toHaveTextContent('5h 10m')
     // Nor its chart.
-    expect(screen.queryByRole('region', { name: /^Time on household activities/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Where an average day goes' })).toBeNull()
     for (const operation of ['estimate', 'trend', 'compare']) {
       expect(requests(`POST /api/v1/analysis/${operation}`)).toBe(0)
     }

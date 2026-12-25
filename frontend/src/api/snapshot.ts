@@ -2,7 +2,7 @@
  * The static result snapshot (ADR-011, tier L0).
  *
  * Each deploy publishes, next to the SPA, the exact API responses for all
- * metadata and for about 130 prewarmed analyses. Static files never invoke
+ * metadata and for about 160 prewarmed analyses. Static files never invoke
  * the edge Worker, so they keep working when the API sleeps, when a quota is
  * exhausted, and when the Worker's daily request allowance runs out:
  *

@@ -17,6 +17,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 
 import { refetchFailed, useActivities, useActivityPresets } from '../../api/queries'
 import type { ActivityEntry, ActivitySelection } from '../../api/types'
+import { dayPart } from '../../domain/dayParts'
 import { activityName, offeredPresets } from '../../domain/describe'
 import { buildLexiconIndex, includedList, type LexiconIndex } from './lexicon'
 import { matchingSynonyms } from './synonyms'
@@ -170,13 +171,25 @@ function SelectionSummary({
     )
   }
   const codes = value.include ?? []
-  if (codes.length === 1 && index) {
+  const part = dayPart(value)
+  if (part !== undefined) {
+    // Opened from a bar of the home page's whole day (review round 7), under
+    // its bar's name: the survey's own name for one code would leave out
+    // what the part leaves out ("Personal care, including sleep").
+    const hint =
+      part.covers === undefined
+        ? index
+          ? includesHint(index.included(codes))
+          : ''
+        : `Covers ${part.covers}`
+    return layout(<span className="activity-picker__name">{part.name}</span>, hint)
+  }
+  const excluded = value.exclude?.length ?? 0
+  // A link's exclusions are said, so its one code is not named alone.
+  if (codes.length === 1 && excluded === 0 && index) {
     const code = codes[0] as string
     const entry = index.byCode.get(code)
-    const hint =
-      index.offeredLeafCount(code) > 1
-        ? includesHint(index.included(codes, value.exclude ?? []))
-        : ''
+    const hint = index.offeredLeafCount(code) > 1 ? includesHint(index.included(codes)) : ''
     return layout(
       <span className="activity-picker__name">
         {entry ? activityName(entry.name) : `Activity ${code}`}
@@ -191,8 +204,8 @@ function SelectionSummary({
       </span>
       <span className="field-hint">
         {' '}
-        — {codes.length} codes
-        {value.exclude?.length ? `, ${value.exclude.length} excluded` : ''}
+        — {codes.length} {codes.length === 1 ? 'code' : 'codes'}
+        {excluded > 0 ? `, ${excluded} excluded` : ''}
       </span>
     </span>,
     '',

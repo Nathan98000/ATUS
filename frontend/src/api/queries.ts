@@ -218,6 +218,22 @@ export function useAnalyses<Op extends Operation>(
   })
 }
 
+function snapshotAnalysisQuery<Op extends Operation>(
+  operation: Op,
+  spec: OperationContract[Op]['request'] | null,
+  versions: string | null,
+) {
+  return {
+    queryKey: ['snapshot-analysis', operation, versions, stableStringify(spec)],
+    queryFn: () => snapshotAnalysis(operation, spec as OperationContract[Op]['request']),
+    enabled: spec !== null && versions !== null,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    networkMode: 'always' as const,
+  }
+}
+
 /**
  * A prewarmed analysis from the static snapshot, or null — never from the
  * API (`snapshotAnalysis`). Previews only: a page that needs the result
@@ -228,14 +244,17 @@ export function useSnapshotAnalysis<Op extends Operation>(
   spec: OperationContract[Op]['request'] | null,
 ) {
   const versions = useVersionTag()
-  return useQuery({
-    queryKey: ['snapshot-analysis', operation, versions, stableStringify(spec)],
-    queryFn: () => snapshotAnalysis(operation, spec as OperationContract[Op]['request']),
-    enabled: spec !== null && versions !== null,
-    staleTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-    networkMode: 'always',
+  return useQuery(snapshotAnalysisQuery(operation, spec, versions))
+}
+
+/** Several prewarmed analyses of one operation at once (the home page's whole day). */
+export function useSnapshotAnalyses<Op extends Operation>(
+  operation: Op,
+  specs: readonly OperationContract[Op]['request'][],
+) {
+  const versions = useVersionTag()
+  return useQueries({
+    queries: specs.map((spec) => snapshotAnalysisQuery(operation, spec, versions)),
   })
 }
 

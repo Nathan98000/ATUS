@@ -37,7 +37,9 @@ import {
   durationTicks,
   linearScale,
   niceTicks,
+  PARTIAL_DASH,
   segmentPieces,
+  SERIES_DASHES,
   trendDomain,
   yearTicks,
 } from './chartScale'
@@ -68,14 +70,6 @@ const MAX_END_LABELS = 4
 const END_LABEL_CHAR = 7.4
 /** Closest two end labels may sit before the legend alone names the lines. */
 const MIN_END_LABEL_GAP = 16
-/**
- * Each line's dash pattern, in series order, so identity never rests on
- * colour alone (the colours are `--series-1`…`--series-6`). None is dotted:
- * dots lead to and from a partial year (review round 7).
- */
-const SERIES_DASHES = ['none', '7 5', '14 4', '10 4 2 4', '14 4 2 4 2 4', '4 5']
-/** The dotted connector to and from a partial-year point, in any series. */
-const PARTIAL_DASH = '1 5'
 
 /** One line: a whole trend, or one group of a split trend. */
 export interface TrendSeries {

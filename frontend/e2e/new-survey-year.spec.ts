@@ -100,9 +100,9 @@ test('a release announcing 2026 reaches every year control, and 2020 is still pa
 
   // The home page's starters ask for 2026, and the full-period trend for every year.
   await page.goto('/')
-  const sleep = page.getByRole('link', { name: /How much do Americans sleep\?/ })
-  await expect(sleep).toBeVisible({ timeout: 15_000 })
-  expect(specOf(await sleep.getAttribute('href')).years).toEqual([2026])
+  const tv = page.getByRole('link', { name: /Who watches more TV/ })
+  await expect(tv).toBeVisible({ timeout: 15_000 })
+  expect(specOf(await tv.getAttribute('href')).years).toEqual([2026])
   const leisure = page.getByRole('link', { name: /How has leisure time changed\?/ })
   expect(specOf(await leisure.getAttribute('href')).years).toEqual([2019, 2020, 2023, 2026])
 })

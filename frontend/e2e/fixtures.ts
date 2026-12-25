@@ -26,8 +26,12 @@
  * the phone layout — would have passed. A test that opens another browser
  * context collects that context's errors itself (`collectPolicyErrors`).
  */
+import { createHash } from 'node:crypto'
+
 import { test as base, expect, type Page } from '@playwright/test'
 
+import { dayChartSpecs } from '../src/domain/prewarm'
+import { stableStringify } from '../src/utils/stableStringify'
 import { collectPolicyErrors } from './helpers'
 
 export { expect } from '@playwright/test'
@@ -75,4 +79,48 @@ export async function withoutSnapshot(page: Page): Promise<void> {
   await page.route('**/snap/current.json', (route) =>
     route.fulfill({ status: 404, contentType: 'text/plain', body: 'no snapshot' }),
   )
+}
+
+/**
+ * Gives the page a static snapshot that holds the home page's whole day and
+ * nothing else (vite-preview mode has none, and the stack's is made from
+ * fixture diaries): thirteen estimates that add up to 24 hours, under the
+ * very keys the page asks for. Metadata still comes from the API.
+ */
+export async function withWholeDay(page: Page): Promise<void> {
+  const meta = await page.request.get('/api/v1/meta')
+  const dataVersion = meta.headers()['x-data-version'] ?? ''
+  const { data } = (await meta.json()) as { data: { years: number[] } }
+  const snapshotId = 'e2e0wholeday-0123456789abcdef'
+  const path = '/api/v1/analysis/estimate'
+  // Sleeping first and long, as in life; the rest shares what is left.
+  const files = dayChartSpecs(data.years).map(({ estimate }, index, all) => ({
+    key: createHash('sha256')
+      .update(`${path}?\n${stableStringify(estimate)}`)
+      .digest('hex'),
+    value: index === 0 ? 540 : 900 / (all.length - 1),
+  }))
+  await page.route('**/snap/current.json', (route) =>
+    route.fulfill({
+      json: { snapshot_id: snapshotId, data_version: dataVersion, api_version: 'v1' },
+    }),
+  )
+  await page.route(`**/snap/${snapshotId}/manifest.json`, (route) =>
+    route.fulfill({
+      json: {
+        snapshot_id: snapshotId,
+        data_version: dataVersion,
+        get: {},
+        post: Object.fromEntries(
+          files.map(({ key }) => [key, { path, file: `post/${key}.json` }]),
+        ),
+      },
+    }),
+  )
+  await page.route(`**/snap/${snapshotId}/post/*.json`, (route) => {
+    const file = files.find(({ key }) => route.request().url().includes(key))
+    return route.fulfill({
+      json: { estimate: { value: file?.value, unit: 'minutes_per_day' } },
+    })
+  })
 }

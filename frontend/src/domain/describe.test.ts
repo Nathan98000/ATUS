@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type {
+  AnalysisRequest,
   CompareRequest,
   CompareResponse,
   EstimateResponse,
@@ -14,6 +15,7 @@ import {
   estimateTvFixture,
   trendLeisureFixture,
 } from '../test/fixtures'
+import { DAY_PARTS, REST_OF_DAY } from './dayParts'
 import {
   activityLabelFromSpec,
   activityName,
@@ -21,6 +23,7 @@ import {
   definitionNote,
   describeDifference,
   humanize,
+  interpretDay,
   interpretSplitTrend,
   interpretEstimate,
   interpretTrend,
@@ -831,6 +834,19 @@ describe('definitionNote (R14)', () => {
     ).toBeNull()
   })
 
+  it('says nothing about a part of the whole day under its name (review round 7)', () => {
+    const note = (activity: AnalysisRequest['activity']) =>
+      definitionNote('trend', { activity, years: [2025] }, presets, surveyNames)
+    for (const { activity } of [...DAY_PARTS, REST_OF_DAY]) expect(note(activity)).toBeNull()
+    // The same name on other codes, or another name on the same codes.
+    expect(note({ include: ['07'], label: 'Shopping and services' })).toBe(
+      '“Shopping and services” here means survey activity code 07 and the activities under it.',
+    )
+    expect(note({ include: ['07', '08', '09', '10'], label: 'Shopping' })).toBe(
+      '“Shopping” here means survey activity codes 07, 08, 09, 10 and the activities under them.',
+    )
+  })
+
   it('names the codes behind any other activity name', () => {
     expect(
       definitionNote(
@@ -950,5 +966,17 @@ describe('interpretSplitTrend', () => {
     expect(interpretSplitTrend(series)).toBe(
       'In 2025, average time a day spent on leisure and sports was highest for Group 2 (5 hours 40 minutes) and lowest for Group 3 (4 hours 40 minutes).',
     )
+  })
+})
+
+describe('interpretDay (review round 7)', () => {
+  it('names the longest parts in order, as a sentence', () => {
+    expect(interpretDay(['Sleeping', 'Working', 'Watching TV'])).toBe(
+      'Sleeping, working and watching TV take up the most time.',
+    )
+    expect(interpretDay(['Sleeping', 'Watching TV'])).toBe(
+      'Sleeping and watching TV take up the most time.',
+    )
+    expect(interpretDay([])).toBe('')
   })
 })

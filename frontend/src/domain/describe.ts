@@ -26,6 +26,7 @@ import {
   formatPercentagePoints,
   formatYears,
 } from '../utils/format'
+import { dayPart } from './dayParts'
 import { FEW_DIARIES } from './notes'
 
 /**
@@ -278,16 +279,17 @@ export function sharedPopulationPhrase(spec: AnalysisRequest): string | null {
 }
 
 /**
- * Whether an activity's name is one the builder writes: a preset's own (the
- * selection exactly that preset), or the survey's own name for its one
- * activity code (`surveyNames`, code → name). Any other name is a link's.
+ * Whether an activity's name is one the site writes: a preset's own (the
+ * selection exactly that preset), the survey's own name for its one
+ * activity code (`surveyNames`, code → name), or that of a part of the home
+ * page's whole day (`dayPart`, exactly its codes). Any other name is a link's.
  */
 export function isBuiltInActivity(
   activity: AnalysisRequest['activity'],
   presets: readonly { label: string; include: string[]; exclude: string[] }[],
   surveyNames?: ReadonlyMap<string, string>,
 ): boolean {
-  if (activity.preset != null) return true
+  if (activity.preset != null || dayPart(activity) !== undefined) return true
   const codes = activity.include ?? []
   const sameCodes = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && [...a].sort().join() === [...b].sort().join()
@@ -313,12 +315,11 @@ export function isBuiltInActivity(
  * docs/security.md). A comparison's group names are free text, so when a
  * name is not the plain description of its group's filters the note says
  * which filters it stands for. An activity's name is free text too, so
- * the note names its activity codes when the name is neither a preset's
- * own (the selection exactly that preset) nor the survey's own name for
- * its one activity code (`surveyNames`, code → name). The builder writes
- * only those, so its links never carry this note (review round 5); while
- * the survey's names are unknown, nothing is said about the activity.
- * Null when there is nothing to add.
+ * the note names its activity codes when the name is not one the site
+ * writes for exactly those codes (`isBuiltInActivity`). The builder and the
+ * home page write no other, so their links never carry this note (review
+ * round 5); while the survey's names are unknown, nothing is said about the
+ * activity. Null when there is nothing to add.
  */
 export function definitionNote(
   operation: Operation,
@@ -1171,4 +1172,13 @@ function lowerFirst(text: string): string {
 /** "men spent…" → "Men spent…". */
 function upperFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** The home page's whole day in a sentence: its longest parts, longest first. */
+export function interpretDay(names: readonly string[]): string {
+  const [first = '', ...rest] = names
+  const last = rest.at(-1)
+  if (last === undefined) return ''
+  const before = [first, ...rest.slice(0, -1).map(lowerFirst)].join(', ')
+  return `${before} and ${lowerFirst(last)} take up the most time.`
 }

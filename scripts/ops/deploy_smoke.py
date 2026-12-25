@@ -104,8 +104,10 @@ QUOTA_REFUSALS = frozenset({"rate_limited", "daily_capacity_reached", "capacity_
 #: Exit status when the live recompute is all that is missing.
 EXIT_RECOMPUTE_OWED = 3
 
-#: The home page's first and third starters (frontend/src/domain/prewarm.ts,
-#: STARTER_EXAMPLES; tests/unit/ops/test_deploy_smoke.py keeps them in step).
+#: Two starters the snapshot holds (frontend/src/domain/prewarm.ts): the sleep
+#: estimate the home page linked until design review round 7 (EARLIER_STARTERS)
+#: and its TV comparison (STARTER_EXAMPLES). tests/unit/ops/test_deploy_smoke.py
+#: keeps them in step.
 STARTERS: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("sleep", "estimate", {"measure": "average_minutes_per_day",
                            "activity": {"preset": "sleep"}}),

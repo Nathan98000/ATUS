@@ -173,6 +173,15 @@ export function yearTicks(years: readonly number[], yearWidth: number): number[]
 }
 
 /**
+ * Each line's dash pattern, in series order, so identity never rests on
+ * colour alone (the colours are `--series-1`…`--series-6`). None is dotted:
+ * dots lead to and from a partial year (review round 7).
+ */
+export const SERIES_DASHES = ['none', '7 5', '14 4', '10 4 2 4', '14 4 2 4 2 4', '4 5']
+/** The dotted connector to and from a partial-year point, in any series. */
+export const PARTIAL_DASH = '1 5'
+
+/**
  * A run of a trend's points as lines: full-weight pieces between full-year
  * points, and a dotted connector for each step to or from a partial-year
  * point, so the line never presents 2020 as an ordinary year (review round

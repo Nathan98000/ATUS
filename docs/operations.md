@@ -1170,7 +1170,7 @@ After a suspected leak, rotate first: the secret, and every secret it exposes ([
 
 ### A quota is exhausted
 
-Every exhaustion degrades toward the static floor: the SPA, the snapshot (starters, presets, metadata, about 130 prewarmed analyses) and KV-cached results. With no card on file, no provider bills. **Never add a card, start a trial or upgrade.** The limits and what visitors see are in [deployment.md "Free-tier budget"](deployment.md#free-tier-budget) and ["Failure modes and degradation"](deployment.md#failure-modes-and-degradation).
+Every exhaustion degrades toward the static floor: the SPA, the snapshot (starters, presets, metadata, about 160 prewarmed analyses) and KV-cached results. With no card on file, no provider bills. **Never add a card, start a trial or upgrade.** The limits and what visitors see are in [deployment.md "Free-tier budget"](deployment.md#free-tier-budget) and ["Failure modes and degradation"](deployment.md#failure-modes-and-degradation).
 
 | Quota | Signal | Action |
 |---|---|---|

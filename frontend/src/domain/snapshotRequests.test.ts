@@ -48,8 +48,8 @@ describe('snapshot-requests.mjs', () => {
     join(FIXTURES, 'activities.json'),
   ])
 
-  it('prints ~125 requests whose keys equal the SPA’s WebCrypto keys', async () => {
-    expect(printed).toHaveLength(126)
+  it('prints ~160 requests whose keys equal the SPA’s WebCrypto keys', async () => {
+    expect(printed).toHaveLength(157)
     for (const request of printed) {
       expect(request.path).toMatch(
         new RegExp(`^${API_VERSION_PREFIX}/analysis/(estimate|trend|compare)$`),
@@ -63,14 +63,16 @@ describe('snapshot-requests.mjs', () => {
   it('a starter link from the home page posts exactly the printed bytes', () => {
     const latest = 2025
     const years = Array.from({ length: 23 }, (_, index) => 2003 + index)
-    STARTER_EXAMPLES.forEach((starter, index) => {
+    for (const starter of STARTER_EXAMPLES) {
+      if (starter.split !== undefined) continue // sent group by group (prewarm.test.ts)
       const link = analysisPath(starter.operation, starter.spec(years, latest))
       const encoded = new URL(link, 'http://example.test').searchParams.get('spec') as string
       // What AnalysisPage decodes from the link and runAnalysis serializes:
       const sent = stableStringify(decodeSpec(encoded, starter.operation))
-      expect(printed[index]?.body).toBe(sent)
-      expect(printed[index]?.path).toBe(`${API_VERSION_PREFIX}/analysis/${starter.operation}`)
-    })
+      const request = printed.find((entry) => entry.name === `starter: ${starter.question}`)
+      expect(request?.body).toBe(sent)
+      expect(request?.path).toBe(`${API_VERSION_PREFIX}/analysis/${starter.operation}`)
+    }
   })
 
   it('the canonical pass prints the canonical spec of each estimate/trend response', () => {

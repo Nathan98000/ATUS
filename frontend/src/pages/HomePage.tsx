@@ -1,6 +1,6 @@
 /**
- * Landing page: what this is, a chart that shows it (a trend split by sex,
- * from the deployed snapshot), where the data comes from, and immediate
+ * Landing page: what this is, a chart that shows it (where an average day
+ * goes, from the deployed snapshot), where the data comes from, and immediate
  * entry points — a main call to action plus starter analyses that are real,
  * runnable specifications (linked as shareable analysis URLs built against
  * the years the API actually reports), each previewing its answer when the
@@ -10,20 +10,19 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 
 import { useMeta } from '../api/queries'
-import { AnalysisTypeIcon } from '../components/AnalysisTypeIcon'
 import { ServiceInterruption } from '../components/ServiceInterruption'
 import { useRetryFocus } from '../components/useRetryFocus'
 import { isFullPageError } from '../domain/presentError'
 import { STARTER_EXAMPLES } from '../domain/prewarm'
 import { analysisPath } from '../domain/urlSpec'
-import { HomeChart } from '../features/home/HomeChart'
+import { DayChart, DayChartSpace } from '../features/home/DayChart'
 import { StarterPreview } from '../features/home/StarterPreview'
-
-const STARTER_ICONS = { estimate: 'number', trend: 'line', compare: 'bars' } as const
+import { useNarrowScreen } from '../features/results/useNarrowScreen'
 
 export function HomePage() {
   const meta = useMeta()
   const retry = useRetryFocus(meta.isFetching)
+  const narrow = useNarrowScreen()
 
   useEffect(() => {
     document.title = 'ATUS Explorer'
@@ -39,26 +38,43 @@ export function HomePage() {
     )
   }
 
+  const survey = (
+    <a href="https://www.bls.gov/tus/" rel="noreferrer">
+      American Time Use Survey
+    </a>
+  )
+
   return (
     <div className="home-page">
       <section className="home-hero">
         <h1 tabIndex={-1}>Explore how Americans spend their time.</h1>
-        {years.length > 0 ? <HomeChart years={years} /> : null}
         <p className="home-hero__lead">
-          Every year, the{' '}
-          <a href="https://www.bls.gov/tus/" rel="noreferrer">
-            American Time Use Survey
-          </a>{' '}
-          asks thousands of people to walk through one full day, minute by minute. See what
-          those diaries say about sleep, work, chores, TV and more — for everyone, or for the
-          groups you choose{meta.data ? `, from ${years[0]} to ${years[years.length - 1]}` : ''}
-          .
+          {narrow ? (
+            // One sentence, so the button and the chart's first bars are on a
+            // phone's first screen (review round 7).
+            <>
+              Charts from the {survey}, which asks thousands of people a year to account for one
+              full day.
+            </>
+          ) : (
+            <>
+              Every year, the {survey} asks thousands of people to walk through one full day,
+              minute by minute. See what those diaries say about sleep, work, chores, TV and
+              more — for everyone, or for the groups you choose
+              {meta.data ? `, from ${years[0]} to ${years[years.length - 1]}` : ''}.
+            </>
+          )}
         </p>
         <p className="home-hero__action">
           <Link to="/explore" className="btn btn--primary btn--large">
             Make a chart
           </Link>
         </p>
+        {years.length > 0 ? (
+          <DayChart years={years} />
+        ) : meta.isPending ? (
+          <DayChartSpace />
+        ) : null}
       </section>
 
       <section aria-labelledby="starter-heading" className="home-examples">
@@ -73,12 +89,16 @@ export function HomePage() {
                 <Link
                   key={example.question}
                   className="example-card"
-                  to={analysisPath(example.operation, spec)}
+                  to={analysisPath(example.operation, spec, example.split)}
                 >
-                  <AnalysisTypeIcon kind={STARTER_ICONS[example.operation]} />
                   <span className="example-card__question">{example.question}</span>
                   <span className="field-hint">{example.detail}</span>
-                  <StarterPreview operation={example.operation} spec={spec} />
+                  <StarterPreview
+                    operation={example.operation}
+                    spec={spec}
+                    split={example.split}
+                    years={years}
+                  />
                 </Link>
               )
             })}
@@ -119,7 +139,8 @@ export function HomePage() {
           </li>
           <li>
             <b>2020 is a partial year.</b> The survey paused in spring 2020 because of COVID-19,
-            so 2020 figures cover the rest of the year; charts draw them as a hollow point.
+            so 2020 figures cover the rest of the year; charts draw them as a hollow point with
+            dotted lines.
           </li>
         </ul>
         <p className="field-hint">

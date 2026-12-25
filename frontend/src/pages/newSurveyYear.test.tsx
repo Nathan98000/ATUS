@@ -250,12 +250,14 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
   it('the home page and its starters follow the release, and the About page names it', async () => {
     serve0326()
     renderApp('/')
-    const sleep = await screen.findByRole('link', { name: /How much do Americans sleep\?/ })
+    await screen.findByRole('link', { name: /How has leisure time changed\?/ })
     expect(screen.getByText(/from 2003 to 2026/)).toBeInTheDocument()
 
-    expect(linkSpec(sleep, 'estimate').years).toEqual([2026])
-    const leisure = screen.getByRole('link', { name: /How has leisure time changed\?/ })
-    expect(linkSpec(leisure, 'trend').years).toEqual(YEARS_0326)
+    for (const question of [/How has leisure time changed/, /Are men doing more/]) {
+      expect(linkSpec(screen.getByRole('link', { name: question }), 'trend').years).toEqual(
+        YEARS_0326,
+      )
+    }
     for (const question of [/Who watches more TV/, /Does household work differ/]) {
       expect(linkSpec(screen.getByRole('link', { name: question }), 'compare').years).toEqual([
         2026,
@@ -377,13 +379,12 @@ describe('the prewarm list of a 0326 deploy (§15)', () => {
   })
 
   it('uses 2026 as the latest year and 2003–2026 as the full period', () => {
-    // 121, plus the household starter as the builder re-sends it (review
-    // round 2), plus the home page's chart (review round 4).
-    expect(list).toHaveLength(126)
+    // As many as for 2003–2025 (prewarm.test.ts says what they are).
+    expect(list).toHaveLength(157)
     for (const item of list) {
       const years = item.spec.years
       if (item.name.startsWith('pandemic weights:')) continue
-      if (item.name.startsWith('home chart, 2020:')) {
+      if (/^(?:starter|day chart), 2020:/.test(item.name)) {
         expect(years, item.name).toEqual([2020])
         continue
       }
@@ -399,11 +400,10 @@ describe('the prewarm list of a 0326 deploy (§15)', () => {
       expect(item.spec.weights).toBe('pandemic')
       expect(item.spec.years).toEqual([2020])
     }
-    // Besides those, only the home chart's 2020 points use them.
+    // Besides those, only the 2020 points of the home page's charts use them.
     expect(
       list.filter(
-        (item) =>
-          item.spec.weights === 'pandemic' && !item.name.startsWith('home chart, 2020:'),
+        (item) => item.spec.weights === 'pandemic' && !item.name.includes(', 2020: '),
       ),
     ).toEqual(pandemic)
   })

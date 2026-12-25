@@ -169,7 +169,7 @@ Durable Objects on Workers Free (SQLite backend only; cited terms below). Row co
 | duration | 13,000 GB-s | active only while handling calls | 0.125 GB × 86,400 s = 10,800 GB-s even if never idle |
 | storage | 5 GB per account | 40 day rows, ≤ one row per active prefix, in-flight leases, one state row | < 1 MB |
 
-Static snapshot: free and unmetered requests; about 600–900 files per version (fixture: 564 with two analyses; ~130 prewarmed analyses plus their canonical twins in production), under the 20,000-file limit.
+Static snapshot: free and unmetered requests; about 600–900 files per version (fixture: 564 with two analyses; ~160 prewarmed analyses plus their canonical twins in production), under the 20,000-file limit.
 
 ### Staleness across releases
 

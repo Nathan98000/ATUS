@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import { DAY_PARTS } from '../../domain/dayParts'
 import { renderWithProviders } from '../../test/render'
 import { ActivityPicker } from './ActivityPicker'
 
@@ -42,6 +43,34 @@ describe('ActivityPicker', () => {
         'Includes television and movies (not religious); television (religious)',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('names a part of the home page’s whole day as its bar does (review round 7)', async () => {
+    const value = (name: string) => DAY_PARTS.find((part) => part.name === name)?.activity ?? {}
+    const { unmount } = renderWithProviders(
+      <ActivityPicker value={value('Washing, dressing and self-care')} onChange={() => {}} />,
+    )
+    // Not "Personal care, including sleep", which it leaves out.
+    expect(await screen.findByText('Washing, dressing and self-care')).toBeInTheDocument()
+    expect(
+      screen.getByText('Covers everything the survey counts as personal care, except sleeping'),
+    ).toBeInTheDocument()
+    unmount()
+    renderWithProviders(<ActivityPicker value={value('Working')} onChange={() => {}} />)
+    expect(await screen.findByText(/^Includes working; work-related/)).toBeInTheDocument()
+    expect(screen.queryByText(/codes?\b/)).toBeNull()
+  })
+
+  it('never names a link’s one code without saying what the link leaves out', async () => {
+    renderWithProviders(
+      <ActivityPicker
+        value={{ include: ['01'], exclude: ['0101'], label: 'Grooming' }}
+        onChange={() => {}}
+      />,
+    )
+    expect(await screen.findByText('Grooming')).toBeInTheDocument()
+    expect(screen.getByText('— 1 code, 1 excluded')).toBeInTheDocument()
+    expect(screen.queryByText('Personal care, including sleep')).toBeNull()
   })
 
   it('searches the lexicon and selects with the keyboard', async () => {

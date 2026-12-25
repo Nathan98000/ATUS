@@ -95,7 +95,7 @@ Adopt proposal **P5** from the judge panel: Cloudflare Workers edge, Render Free
 
 In short:
 
-- One workers.dev origin serves the SPA. It also serves a build-time static snapshot of all metadata and about 130 prewarmed analyses, free and without a request quota.
+- One workers.dev origin serves the SPA. It also serves a build-time static snapshot of all metadata and about 160 prewarmed analyses, free and without a request quota.
 - Everything else goes through an origin-locked Worker. The Worker checks a KV cache keyed on the exact request bytes, then a quota governor in a Durable Object, before forwarding `/api/*` to a single Render Free instance.
 - That instance reads the ~0.65 GB serving DB on Neon Free over the direct endpoint.
 
@@ -178,7 +178,7 @@ visitor ──TLS──▶ Cloudflare edge (sets CF-Connecting-IP = visitor)
 
 | Tier | Holds | Survives | Key and version scope | Written by |
 |---|---|---|---|---|
-| **L0 static snapshot** `/snap/<SNAPSHOT_ID>/` | all SPA metadata, about 556 activity-detail files, about 130 prewarmed analyses (4 starters, presets, tier-1 trends, compares by sex, pandemic windows), and a manifest | everything, including Worker daily exhaustion and Render or Neon pauses | `SNAPSHOT_ID = <api_build12>-<sha256(DATA_VERSION)[:16]>`; the manifest is keyed by the same request hash the Worker computes | CI at each deploy. It restores the sha256-verified release dump into `postgres:16` with the production role settings, then runs the exact deployed image digest read-only against it |
+| **L0 static snapshot** `/snap/<SNAPSHOT_ID>/` | all SPA metadata, about 556 activity-detail files, about 160 prewarmed analyses (the home page's starters and whole day, presets, tier-1 trends, compares by sex, pandemic windows), and a manifest | everything, including Worker daily exhaustion and Render or Neon pauses | `SNAPSHOT_ID = <api_build12>-<sha256(DATA_VERSION)[:16]>`; the manifest is keyed by the same request hash the Worker computes | CI at each deploy. It restores the sha256-verified release dump into `postgres:16` with the production role settings, then runs the exact deployed image digest read-only against it |
 | **L1 Workers KV** | runtime analysis results | Render spin-down and Render or Neon monthly pauses; not Worker daily exhaustion | `r1/<CACHE_SCOPE>/<k>`, where `CACHE_SCOPE = hash(EPOCH, api_version, ANALYTICS_VERSION, DATA_VERSION, RESPONSE_FORMAT)`. The git SHA is deliberately excluded, so code deploys don't orphan the keyspace | the Worker, through `waitUntil` |
 | **L2 API in-process LRU** | recent results while the instance is awake | nothing (lost on spin-down) | operation, canonical spec, analytics version and data version (`src/atus_pipeline/api/cache.py`); keying on the resolved computation (F15) is deferred (ADR-012) | the API |
 
@@ -709,7 +709,7 @@ Status codes:
 ## Consequences
 
 - **Share links.** They depend only on the workers.dev hostname. The API host, the database project and the data release can all change behind the Worker without breaking a link.
-- **Quota failures.** Whatever runs out (Worker daily, KV, governor caps, Render monthly or discretionary, Neon monthly), the home page, the starter analyses, presets, metadata and about 130 prewarmed analyses keep working as static files. A browser loads them without invoking the Worker: its page loads are navigations and its fetches name files that exist. A non-navigation request for a path without a file (an unfurler or crawler fetching a share link, a stale tab's missing `/snap/` file) invokes it, and gets the platform's 429 or Error 1027 once the Worker's daily requests are spent (review round 2; "Request flow").
+- **Quota failures.** Whatever runs out (Worker daily, KV, governor caps, Render monthly or discretionary, Neon monthly), the home page, the starter analyses, presets, metadata and about 160 prewarmed analyses keep working as static files. A browser loads them without invoking the Worker: its page loads are navigations and its fetches name files that exist. A non-navigation request for a path without a file (an unfurler or crawler fetching a share link, a stale tab's missing `/snap/` file) invokes it, and gets the platform's 429 or Error 1027 once the Worker's daily requests are spent (review round 2; "Request flow").
 - **What novel analyses pay.** They carry all the cold-start and quota cost, and their messages are honest: waking, rate-limited, daily capacity reached, paused until a date.
 - **Statistics are untouched.** Caches only replay origin responses for the same globally unique version. Cost optimizations (parallel query off, year pushdown) need the §9 proof first.
 - **New code.**

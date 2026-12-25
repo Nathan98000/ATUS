@@ -347,7 +347,7 @@ deferred (ADR-016).
   the edge Worker forwards `/api`; under `npm run dev` and `npm run preview`
   Vite proxies it to the local API, so no CORS setup is needed.
 - **Static snapshot first.** Each deploy publishes, next to the SPA, the
-  exact API responses for all metadata and about 130 prewarmed analyses under
+  exact API responses for all metadata and about 160 prewarmed analyses under
   `/snap/<snapshot_id>/` (ADR-015). `api/snapshot.ts` serves listed requests
   from there, keyed by the same request hash the edge cache uses; everything
   else goes to the API.
@@ -409,7 +409,7 @@ assets and never run Worker code. Only `/api` and `/api/*` do
 
 | Cache tier | Holds | Survives | Keyed by |
 |---|---|---|---|
-| L0 static snapshot (`/snap/`) | metadata, ~130 prewarmed analyses | everything, including Worker quota exhaustion and API or database pauses | snapshot id (API build + data version) |
+| L0 static snapshot (`/snap/`) | metadata, ~160 prewarmed analyses | everything, including Worker quota exhaustion and API or database pauses | snapshot id (API build + data version) |
 | L1 Workers KV | earlier analysis responses, byte for byte | API spin-down and monthly pauses | `CACHE_SCOPE` (a hash of an epoch, the API, analytics and data versions and the response format) + request hash |
 | L2 API in-process LRU (`api/cache.py`) | recent results | nothing (lost on restart) | operation, canonical spec, analytics version, data version |
 

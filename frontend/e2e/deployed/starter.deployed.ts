@@ -1,7 +1,7 @@
 /**
  * Post-deploy browser smoke (playwright.deployed.config.ts): a visitor opens
  * the home page and follows a starter link, and a result renders. Works on
- * any release: it checks that an estimate is shown, not its value (the
+ * any release: it checks that estimates are shown, not their values (the
  * statistics are checked by scripts/ops/deploy_smoke.py and
  * scripts/replay_deployed.py). On the deployed site the starter comes from
  * the static snapshot, so the journey sends at most a handful of /api
@@ -24,15 +24,14 @@ test('a home-page starter analysis renders on the deployed site', async ({ page 
 
   await page.goto('/')
   await expect(page).toHaveTitle('ATUS Explorer')
-  await page.getByRole('link', { name: 'How much do Americans sleep?' }).click()
+  // Its accessible name also carries the card's detail and its answer.
+  await page.getByRole('link', { name: 'Who watches more TV' }).click()
 
-  await expect(page).toHaveURL(/\/analysis\/estimate\?spec=/)
+  await expect(page).toHaveURL(/\/analysis\/compare\?spec=/)
   // A cold origin can take about a minute to wake; the snapshot answers at once.
-  await expect(page.locator('.stat-value')).toBeVisible({ timeout: 180_000 })
-  await expect(page.locator('.stat-value')).not.toHaveText('')
-  // The sleep starter is a duration: its caption (since review round 7 the
-  // page says whom the average covers; "per day, on average" before).
-  await expect(page.getByText('per day, averaged over everyone')).toBeVisible()
+  const labels = page.locator('.compare-chart__label')
+  await expect(labels).toHaveText(['Men', 'Women'], { timeout: 180_000 })
+  await expect(page.locator('.result-lead')).toContainText('watching TV')
 
   expect(policyErrors).toEqual([])
   expect(apiRequests.length).toBeLessThanOrEqual(MAX_API_REQUESTS)

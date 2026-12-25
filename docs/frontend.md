@@ -51,7 +51,8 @@ frontend/src/
               labels, plain-language interpretation), notes.ts (the API's
               warnings and unavailable reasons in plain language),
               presentError.ts,
-              prewarm.ts (starter examples + prewarmed snapshot specs)
+              prewarm.ts (starter examples + prewarmed snapshot specs),
+              dayParts.ts (the thirteen parts of the home page's whole day)
   deploy/     staticHeaders.ts (reads the _headers rules of the static host),
               shareImage.ts (the picture a shared link shows)
   features/
@@ -59,8 +60,8 @@ frontend/src/
                  search), ActivityPicker
     builder/     state.ts (builder ⇄ request spec), BuilderControls,
                  BuilderSummary (the sticky one-line summary with "Show chart")
-    home/        StarterPreview (a starter's answer), HomeChart (the home
-                 page's split trend) — both from the snapshot only
+    home/        StarterPreview (a starter's answer), DayChart (where an
+                 average day goes) — both from the snapshot only
     population/  PopulationFields (generated from population metadata),
                  compareGroups.ts ("compare by" / "split by" choices),
                  CompareGroupsPicker, SplitPicker
@@ -303,7 +304,7 @@ so the strict CSP is unchanged.
 ## Static snapshot
 
 Each deploy publishes, next to the SPA, the exact API responses for all
-metadata and about 130 prewarmed analyses (ADR-011, tier L0). Static files
+metadata and about 160 prewarmed analyses (ADR-011, tier L0). Static files
 never invoke the edge Worker, so they keep working when the API sleeps, when
 a quota is exhausted, and when the Worker's daily allowance runs out.
 
@@ -346,18 +347,23 @@ this way.
 (`scripts/build_snapshot.py`) sends, as `[{name, path, body, key}]`, with
 `body` already serialized by the SPA's own `stableStringify` (send it
 unchanged) and `key` as above. The specs come from `domain/prewarm.ts`:
-the four home-page starters, then — built by the analysis builder's own
-`toRequest`, so the bytes match what visitors send — every preset under every
-measure, a full-period trend per preset and per tier-1 category, a
+the home page's starters, and the sleep estimate it linked until design review
+round 7 (`EARLIER_STARTERS`: published links keep their bytes); for the
+starter split by sex, each group's point-estimate trend and its 2020
+partial-year estimate, in the bytes the split-trend page sends
+(`splitTrendSpecs`; design review round 4); then — built by the analysis
+builder's own `toRequest`, so the bytes match what visitors send — every
+preset under every measure, a full-period trend per preset and per tier-1 category, a
 latest-year estimate per tier-1 category, men vs women per preset and per
 tier-1 category, each preset in 2020 under the pandemic weights (a
 trend's partial year; 2019 under them went with "More options" in design
-review round 5), the home page's chart (household activities split by sex: each
-group's point-estimate trend and its 2020 partial-year estimate, in the
-bytes the split-trend page sends; `homeChartSpecs`; design review round 4),
-and each starter as the builder sends it after "Change this chart"
+review round 5), the home page's whole day (`dayChartSpecs`; design review
+round 7: thirteen latest-year estimates, `variance: "none"` as no bar shows an
+interval, and for the twelve bars that open a chart its full-period trend
+and that trend's 2020; without the trends stored, opening a bar took 14–29 s
+on the local API), and each starter as the builder sends it after "Change this chart"
 without a change (every default stated; for the two comparison starters
-these bytes are otherwise in no list; review round 2) — 126 for the
+these bytes are otherwise in no list; review round 2) — 157 for the
 2003–2025 release. Since review round 6 the children-at-home starter names
 its groups “With children at home” and “Without children at home” (D10):
 its bytes changed with them, so the snapshot each deploy builds holds the
@@ -768,11 +774,32 @@ values and standard errors.
 - The home page's starter cards preview their answers from the static
   snapshot only (`snapshotAnalysis`): a home page visit never wakes the
   analysis service or spends its quota, and without a snapshot (development)
-  the cards show their questions alone. So does its chart (review round 4,
-  `HomeChart`): household activities, men and women, every year — a trend
-  split by sex drawn by the analysis page's own chart, with its answer and
-  a link to open it — beside the headline on a wide screen and straight
-  after it on a phone; without a snapshot it is not shown.
+  the cards show their questions alone. A trend's card crosses 2020 with the
+  charts' dotted link (its partial-year estimate is in the snapshot too), and
+  the split one names each line with its latest value. The cards carry no
+  icons: they repeated the picture beneath them (review round 7).
+- So does its chart, **where an average day goes** (`DayChart`; review round
+  7, in place of a trend of household activities by sex, now the first
+  starter card): thirteen bars, longest first with “Everything else” last,
+  whose three longest make the answer above them. Each is an API estimate of
+  its own, none worked out from the others, and each but the last opens its
+  trend. The parts (`domain/dayParts.ts`) hold every activity code exactly
+  once (a test checks the survey's list), so the unrounded figures add up to
+  24 hours; the small print says so only when they do, and a day with a part
+  missing is not drawn. The chart sits beside the headline on a wide screen,
+  with the words a little above its middle. On a phone it comes last, after
+  the title, one sentence and the button, so the button and the first bars
+  are on the first screen. Its room is held while its figures load
+  (`DayChartSpace`), so the words beside it do not jump. Without a snapshot it
+  is not shown.
+- Nine of the parts have names of the site's own (“Chores and cooking”,
+  “Shopping and services”). `isBuiltInActivity` knows them by name and exact
+  codes, so a chart opened from a bar carries no note about survey codes; a
+  part that joins categories or leaves something out says what it covers in
+  words instead (`coverageNotes`: “‘Shopping and services’ covers shopping,
+  professional and personal services, …”). The builder names it the same way
+  after “Change this chart”, and says how many codes a link of another name
+  leaves out. The same name on other codes is still a link's own name (R14).
 
 ## Accessibility
 
@@ -828,7 +855,7 @@ values and standard errors.
 
 ```bash
 npm test          # unit/component tests (Vitest + Testing Library + MSW)
-npm run test:e2e  # 78 Playwright runs: 52 tests in Chromium desktop, 4 mobile,
+npm run test:e2e  # 80 Playwright runs: 53 tests in Chromium desktop, 5 mobile,
                   # and the 11 @core journeys again in Firefox and in WebKit
                   # (one desktop test runs only in stack mode)
 npx playwright install firefox webkit   # once, for the cross-browser projects
@@ -896,8 +923,10 @@ listing wherever `frontend/node_modules` is installed.
   viewport; and the Phase 5 states with page.route: delayed `/meta`,
   incompatible API, a data release switch (reload notice), a
   `data_version_mismatch` 503, paused database, edge daily limit, rate-limit
-  countdown, the boot fallback with the bundle blocked; a trend split by
-  sex; a release announcing 2026 through `/meta` (the year controls
+  countdown, the boot fallback with the bundle blocked; the home page's
+  whole day from a snapshot made for the test (`withWholeDay`: axe, a bar
+  followed from the keyboard, and on a phone the button and the first bar on
+  the first screen); a trend split by sex; a release announcing 2026 through `/meta` (the year controls
   and starters offer it, the default estimate asks the real API for 2026,
   and the real 2019–2023 trend still shows 2020 as partial); and the headers to
   be deployed: every page carries the `_headers` rules and the `<meta>` CSP,

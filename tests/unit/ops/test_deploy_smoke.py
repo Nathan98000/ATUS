@@ -215,11 +215,19 @@ def test_a_release_that_never_arrives_still_fails_within_the_budget(fake_server,
 
 
 def test_the_starter_mirror_matches_the_spa(fake_server):
-    """STARTERS mirrors frontend/src/domain/prewarm.ts STARTER_EXAMPLES[0] and [2]."""
+    """STARTERS mirrors a spec each of EARLIER_STARTERS and STARTER_EXAMPLES
+    (frontend/src/domain/prewarm.ts)."""
     source = (REPO_ROOT / "frontend" / "src" / "domain" / "prewarm.ts").read_text()
-    block = source[source.index("STARTER_EXAMPLES"):source.index("export function")]
-    starters = re.split(r"\n  \{\n", block)[1:]
-    sleep, tv = starters[0], starters[2]
+
+    def starter(constant: str, question: str) -> str:
+        block = source[source.index(f"export const {constant}"):]
+        block = block[:block.index("\n]\n")]
+        found = [entry for entry in re.split(r"\n  \{\n", block)[1:] if question in entry]
+        assert len(found) == 1, (constant, question)
+        return found[0]
+
+    sleep = starter("EARLIER_STARTERS", "How much do Americans sleep?")
+    tv = starter("STARTER_EXAMPLES", "Who watches more TV")
     assert "operation: 'estimate'" in sleep and "preset: 'sleep'" in sleep
     assert "measure: 'average_minutes_per_day'" in sleep
     assert "operation: 'compare'" in tv and "preset: 'watching_tv'" in tv

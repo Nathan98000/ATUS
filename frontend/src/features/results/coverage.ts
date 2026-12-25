@@ -5,6 +5,7 @@
  * request and the survey's own activity list; nothing is computed.
  */
 import type { AnalysisRequest, CompareRequest, Operation } from '../../api/types'
+import { dayPart } from '../../domain/dayParts'
 import { activityName, dayPhrase } from '../../domain/describe'
 import { includedList, type LexiconIndex } from '../activities/lexicon'
 
@@ -43,7 +44,12 @@ export function coverageNotes({
   // One figure, or several (a trend's years, a comparison's bars).
   const one = operation === 'estimate'
 
-  if (builtInName && index !== null) {
+  const covers = dayPart(activity)?.covers
+  if (covers !== undefined) {
+    // A part of the home page's whole day that joins categories: the
+    // survey's list named two of twenty (review round 7).
+    notes.push(`“${activityName(activity.label)}” covers ${covers}.`)
+  } else if (builtInName && index !== null) {
     const name = activityName(activity.label)
     const { names, unnamed } = index.included(activity.include, activity.exclude)
     // That sleeping includes sleeping says nothing.

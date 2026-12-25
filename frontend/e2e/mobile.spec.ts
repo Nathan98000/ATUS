@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test'
 
-import { expect, test } from './fixtures'
+import { expect, test, withWholeDay } from './fixtures'
 import { analysisUrl } from './helpers'
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -111,4 +111,20 @@ test('the summary bar keeps who and when in view on a phone (review round 6)', a
   // "When" follows a no-break space, so a line never starts with its dot.
   await expect(who).toHaveText(/Everyone age 15 and over\s·\s\d{4}/)
   expect(await who.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+})
+
+test('the home page’s button and first bars are on a phone’s first screen (review round 7)', async ({
+  page,
+}) => {
+  await withWholeDay(page)
+  await page.goto('/')
+  const chart = page.getByRole('region', { name: 'Where an average day goes' })
+  await expect(chart).toBeVisible({ timeout: 15_000 })
+  await expectNoHorizontalScroll(page)
+  const button = page.getByRole('main').getByRole('link', { name: 'Make a chart' })
+  await expect(button).toBeInViewport({ ratio: 1 })
+  const sleeping = chart.getByRole('link', { name: /^Sleeping/ })
+  await expect(sleeping).toBeInViewport({ ratio: 1 })
+  // Rows tall enough to tap (WCAG 2.5.5's 44px).
+  expect((await sleeping.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 })

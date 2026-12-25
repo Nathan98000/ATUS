@@ -411,7 +411,7 @@ test(
     for (const value of bundleCaching) expect(value).toContain('immutable')
 
     await page.goto('/')
-    await expect(page.getByRole('link', { name: 'How much do Americans sleep?' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Who watches more TV' })).toBeVisible()
 
     await page.goto('/explore')
     await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
