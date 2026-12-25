@@ -21,7 +21,7 @@ import { PARTIAL_YEAR, fromRequest, toRequest } from '../builder/state.ts'
 
 export { PARTIAL_YEAR }
 
-interface PresetDefinition {
+export interface PresetDefinition {
   name: string
   label: string
   include: string[]
@@ -42,7 +42,7 @@ const sameCodes = (a: readonly string[], b: readonly string[]) =>
  * its canonical form names its codes under the preset's label — else its
  * codes in a fixed order, so both forms of one link send the same request.
  */
-function stableActivity(
+export function stableActivity(
   activity: ActivitySelection,
   presets: readonly PresetDefinition[],
 ): ActivitySelection {

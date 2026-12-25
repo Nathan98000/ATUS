@@ -17,7 +17,7 @@ import { STARTER_EXAMPLES } from '../domain/prewarm'
 import { analysisPath } from '../domain/urlSpec'
 import { DayChart, DayChartSpace } from '../features/home/DayChart'
 import { StarterPreview } from '../features/home/StarterPreview'
-import { useNarrowScreen } from '../features/results/useNarrowScreen'
+import { useNarrowScreen } from '../components/useScreen'
 
 export function HomePage() {
   const meta = useMeta()

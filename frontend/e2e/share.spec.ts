@@ -54,7 +54,7 @@ test(
     )
     // …and the same reconstructable configuration.
     await expect(freshPage).toHaveTitle(/Sleeping — Ages 25–54 — 2023/)
-    await freshPage.getByRole('link', { name: 'Change this chart' }).click()
+    // The controls beside the chart hold it too.
     await expect(freshPage.getByLabel('Minimum age')).toHaveValue('25')
     await expect(freshPage.getByLabel('Maximum age')).toHaveValue('54')
     await expect(freshPage.getByLabel('Year', { exact: true })).toHaveValue('2023')

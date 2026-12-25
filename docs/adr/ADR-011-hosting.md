@@ -144,7 +144,7 @@ In short:
    - It strips `server`, `x-render-*` and `rndr-id`.
    - Through `waitUntil` it then stores the response in KV if the store gate allows it, and settles the governor charge.
 
-**Prewake.** The SPA sends GET `/api/v1/wake` only on user intent: entering Explore, or opening a share link that is not in the snapshot.
+**Prewake.** The SPA sends GET `/api/v1/wake` only on user intent: entering “Make a chart” (`/explore`), a first change of the controls beside a chart (since design review round 7, when they moved there), or opening a share link that is not in the snapshot.
 
 - The Worker races `fetch(origin /health)` against 1.5 s and replies `{origin: warm|waking}`. If the origin is waking, the fetch stays alive through `waitUntil`, for at most the 30 s Cloudflare allows after the response; a longer spin-up is recorded as still waking.
 - A wake is sent at most once per isolate per 10 minutes once the origin answered warm, and at most once a minute while it was waking or unknown, so a stale "waking" does not keep the cold-start notice up (review round 1). The Worker var `PREWAKE=off` turns the feature off.

@@ -18,8 +18,8 @@ const SIZE = { width: 1200, height: 630 }
 
 /** The card alone, filling the picture; the small print is only its source. */
 const STYLE = `
-  .site-header, .site-footer, .analysis-bar, .chart-footnote > :not(.chart-source) { display: none !important; }
-  main, .analysis-page { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .site-header, .site-footer, .controls, .chart-bar, .analysis-actions, .workspace__note, .chart-footnote > :not(.chart-source) { display: none !important; }
+  main, .workspace { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
   .result-card { box-sizing: border-box; width: 1200px; height: 630px; padding: 38px 56px 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   .analysis-header { margin-bottom: 8px !important; }
   .analysis-header h1 { font-size: 27px !important; }

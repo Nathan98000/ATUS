@@ -31,17 +31,26 @@ test('the home page’s whole day has no serious axe violations, and its bars op
 
 test('explorer has no serious axe violations', async ({ page }) => {
   await page.goto('/explore')
-  // The builder itself: its heading is there in the loading state too.
-  await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
+  // The controls and the first chart: their headings are there while they load.
+  await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible()
+  await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
   await expectNoSeriousViolations(page)
 
   // A search that finds nothing: a listbox with a button after it (review round 7).
-  await page.getByRole('button', { name: 'Change activity' }).click()
+  await page.getByRole('button', { name: /^Activity / }).click()
   await page.getByLabel('Search activities').fill('texas')
   await expect(page.getByText('No activity matches “texas”.')).toBeVisible()
   await expectNoSeriousViolations(page)
   await page.getByRole('button', { name: 'Browse all activities' }).click()
   await expect(page.getByRole('heading', { name: 'Browse all activities' })).toBeFocused()
+  await expectNoSeriousViolations(page)
+
+  // Every kind of field the controls have: two groups with filters of their own.
+  await page.keyboard.press('Escape')
+  await page.getByRole('radio', { name: 'Two groups' }).click()
+  await page.getByLabel('Compare by').selectOption('custom')
+  await expect(page.getByRole('group', { name: 'Group B' })).toBeVisible()
+  await expectNoSeriousViolations(page)
 })
 
 test('the About page, with its privacy and logging statement, has no serious axe violations', async ({
@@ -68,14 +77,14 @@ test('estimate, trend and compare results have no serious axe violations', async
   await expectNoSeriousViolations(page)
 
   await page.goto('/explore')
-  await page.getByRole('radio', { name: 'Change over time' }).click()
+  await page.getByRole('radio', { name: 'Over time' }).click()
   await page.getByLabel('From', { exact: true }).selectOption('2019')
   await analyze(page)
   await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
   await expectNoSeriousViolations(page)
 
   await page.goto('/explore')
-  await page.getByRole('radio', { name: 'Compare two groups' }).click()
+  await page.getByRole('radio', { name: 'Two groups' }).click()
   // Men vs women, the default comparison.
   await page.getByLabel('Year', { exact: true }).selectOption('2023')
   await analyze(page)
@@ -91,34 +100,33 @@ test('the primary workflow is keyboard-operable', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Make a chart' })).toBeFocused()
-  await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible()
 
   // Open the activity picker and select via keyboard only.
-  await page.getByRole('button', { name: 'Change activity' }).focus()
+  await page.getByRole('button', { name: /^Activity / }).focus()
   await page.keyboard.press('Enter')
-  const search = page.getByLabel('Search activities')
-  await search.focus()
+  await expect(page.getByLabel('Search activities')).toBeFocused()
   await page.keyboard.type('sleep')
   await page.keyboard.press('Enter') // first option: the "Sleeping" preset
-  await expect(page.getByText('Includes sleeping; sleeplessness')).toBeVisible()
   // Focus returned to the toggle for a coherent tab order.
-  await expect(page.getByRole('button', { name: 'Change activity' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Activity Sleeping' })).toBeFocused()
 
-  // One number, from the analysis types with the arrow keys (the builder
-  // opens on "Change over time", the first of them).
-  await page.getByRole('radio', { name: 'Change over time' }).focus()
+  // One number, from the kinds of chart with the arrow keys (the page
+  // opens on "Over time", the first of them).
+  await page.getByRole('radio', { name: 'Over time' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'One number' })).toBeChecked()
 
-  // Run the analysis with the keyboard: focus lands on the result's heading
-  // and stays there when the URL is rewritten to the canonical spec.
-  await page.getByRole('button', { name: 'Show chart' }).focus()
+  // Draw it with the keyboard: focus stays on the button, beside the chart,
+  // through the new address and its rewrite to the canonical spec, and a live
+  // region says which chart is ready (review round 7).
+  const update = page.getByRole('button', { name: 'Update chart' })
+  await update.focus()
   await page.keyboard.press('Enter')
-  const resultHeading = page.getByRole('heading', { level: 1 })
-  await expect(resultHeading).toBeFocused()
-  await expect(resultHeading).toContainText('Sleeping')
+  await expect(page).toHaveURL(/\/analysis\/estimate\?spec=/)
   await expect(page.locator('.stat-value')).toHaveText('1h 15m', { timeout: 15_000 })
-  await expect(resultHeading).toBeFocused()
+  await expect(page.getByText(/^Chart ready: Sleeping\./)).toBeAttached()
+  await expect(update).toBeFocused()
 
   // On a fresh page load, the skip link is the first tab stop.
   await page.goto('/')

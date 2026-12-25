@@ -14,7 +14,6 @@ import {
   analysisPath,
   decodeSpec,
   encodeSpec,
-  explorePath,
   parseSplit,
 } from './urlSpec'
 
@@ -348,9 +347,6 @@ describe('split trend links', () => {
   it('carries the split beside the spec, which stays the API request', () => {
     const path = analysisPath('trend', trend, { by: 'age', groups: ['15-24', '65+'] })
     expect(path).toBe(`/analysis/trend?spec=${encodeSpec(trend)}&split=age&groups=15-24,65%2B`)
-    expect(explorePath('trend', trend, { by: 'sex', groups: ['male', 'female'] })).toBe(
-      `/explore?op=trend&spec=${encodeSpec(trend)}&split=sex&groups=male,female`,
-    )
     const params = new URL(`https://x${path}`).searchParams
     expect(parseSplit(params, 'trend')).toEqual({ by: 'age', groups: ['15-24', '65+'] })
   })

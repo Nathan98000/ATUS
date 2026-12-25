@@ -29,7 +29,7 @@ import type {
   TrendResponse,
 } from '../api/types'
 import { prewarmedAnalyses } from '../domain/prewarm'
-import { decodeSpec, encodeSpec, explorePath } from '../domain/urlSpec'
+import { analysisPath, decodeSpec, encodeSpec } from '../domain/urlSpec'
 import {
   activitiesFixture,
   estimatePandemicFixture,
@@ -110,7 +110,7 @@ function renderApp(route: string, client = testQueryClient()) {
 }
 
 async function waitForBuilder() {
-  expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
 }
 
 function optionValues(select: HTMLElement): number[] {
@@ -173,7 +173,7 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
     renderApp('/explore')
     await waitForBuilder()
     // The builder opens on a trend (review round 4).
-    await user.click(screen.getByRole('button', { name: 'Show chart' }))
+    await user.click(screen.getByRole('button', { name: 'Update chart' }))
     expect(await screen.findByTestId('point-2026')).toBeInTheDocument()
     // The trend and, alongside it, its 2020 under the pandemic weights (the
     // mock answers with the leisure trend, so the link's canonical form names
@@ -192,7 +192,7 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
     await user.click(screen.getByRole('link', { name: 'Make a chart' }))
     await waitForBuilder()
     await user.click(screen.getByRole('radio', { name: 'One number' }))
-    await user.click(screen.getByRole('button', { name: 'Show chart' }))
+    await user.click(screen.getByRole('button', { name: 'Update chart' }))
     expect(await screen.findByText('8h 49m')).toBeInTheDocument()
     const later = posted.slice(before)
     expect(later).toHaveLength(1)
@@ -316,8 +316,8 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
       activity: { preset: 'sleep' },
       years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026],
     }
-    const route = explorePath('trend', trend)
-    const dropped = /not in the loaded data release and were dropped/
+    const route = analysisPath('trend', trend)
+    const dropped = /Some years in this link are not in the survey data here/
 
     serve0326()
     const { unmount } = render(

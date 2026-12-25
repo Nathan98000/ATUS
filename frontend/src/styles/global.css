@@ -371,6 +371,29 @@ select {
   min-width: 0;
 }
 
+/* One small arrow for every menu, the activity's included, where each
+   browser would draw its own. */
+select,
+.activity-picker__toggle {
+  appearance: none;
+  padding-right: 1.9rem;
+  line-height: 1.35;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+    linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position:
+    right 1.05rem center,
+    right 0.75rem center;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+}
+
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+  }
+}
+
 fieldset {
   border: none;
   margin: 0;
@@ -1057,27 +1080,170 @@ a.day-chart__row:focus-visible .day-chart__name {
   margin-bottom: 0.45rem;
 }
 
-/* ---------- Explorer / builder ---------- */
+/* ---------- The chart page: controls beside the chart ---------- */
 
-.explore-page {
-  max-width: 74rem;
+/* Where a chart is started and there is no room for two columns, the page's
+   heading is over the chart; it is the controls' own title otherwise. */
+.chart-page > h1 {
+  font-size: 1.5rem;
+  margin-bottom: 0.7rem;
 }
 
-/* What kind of result: three cards, each with a small picture of it. */
-.analysis-types {
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.workspace__chart {
+  min-width: 0;
+}
+
+.workspace__chart > .info-note {
+  margin-bottom: 0.7rem;
+}
+
+/* A link written with settings the site no longer uses (review round 6). */
+.workspace__note {
+  margin: 0 0 0.7rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  max-width: 40rem;
+}
+
+/* Room for both (`useStackedControls`): the chart stays in view while
+   longer controls scroll, as custom groups make them. */
+@media (min-width: 56rem) {
+  .workspace {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .workspace__chart {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* The chart in one line over it, where the controls are below it. */
+.chart-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.55rem 0.5rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-large);
+}
+
+.chart-bar__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.chart-bar__text b {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.chart-bar__when {
+  white-space: nowrap;
+}
+
+.chart-bar .btn {
+  flex: none;
+}
+
+/* The controls: one column of labelled fields, the button last. */
+.controls {
+  padding: 1rem 1.15rem 0.55rem;
+}
+
+.controls__heading {
+  margin-bottom: 0.75rem;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.controls__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.controls__form legend {
+  color: var(--ink-soft);
+}
+
+.controls__errors {
+  padding: 0.7rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.controls__update .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.controls__update output {
+  display: block;
+  min-height: 1.2rem;
+  margin-top: 0.35rem;
+  text-align: center;
+}
+
+.controls__problem p {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+/* While they load: about as tall as they turn out. */
+.controls > .loading-panel {
+  justify-content: center;
+  min-height: 38rem;
+}
+
+/* Under a chart that is about to appear the controls would jump as it does:
+   they wait for it, a moment at most. */
+@media (max-width: 55.99rem) {
+  .workspace:has(.result-card--loading) .controls {
+    animation: controls-wait 0s 1s both;
+  }
+}
+
+@keyframes controls-wait {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* The kind of chart: three joined buttons, radios to a keyboard. */
+.segments {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem;
-  margin: 0.4rem 0 1.2rem;
-  max-width: 50rem;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
 }
 
-.analysis-type {
+.segment {
   position: relative;
   display: flex;
 }
 
-.analysis-type input {
+.segment + .segment {
+  border-left: 1px solid var(--field-border);
+}
+
+.segment input {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -1085,299 +1251,77 @@ a.day-chart__row:focus-visible .day-chart__name {
   cursor: pointer;
 }
 
-.analysis-type__card {
+.segment__label {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
 }
 
-.analysis-type:hover .analysis-type__card {
-  border-color: var(--accent);
+.segment:first-child .segment__label {
+  border-radius: 7px 0 0 7px;
 }
 
-.analysis-type input:checked + .analysis-type__card {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+.segment:last-child .segment__label {
+  border-radius: 0 7px 7px 0;
+}
+
+.segment:hover .segment__label {
   background: var(--accent-soft);
 }
 
-.analysis-type input:focus-visible + .analysis-type__card {
+.segment input:checked + .segment__label {
+  background: var(--accent);
+  color: #fff;
+}
+
+.segment input:focus-visible + .segment__label {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.analysis-type__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.analysis-type__label {
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.analysis-type__hint {
-  font-size: 0.8rem;
-  color: var(--ink-faint);
-}
-
-.analysis-type__icon {
-  flex: none;
-  width: 2.5rem;
-  height: 1.75rem;
-}
-
-.analysis-type__track {
-  fill: var(--chart-empty);
-}
-
-.analysis-type__ink {
-  fill: var(--ink);
-}
-
-.analysis-type__mark {
-  fill: var(--series-1);
-}
-
-.analysis-type__mark-b {
-  fill: var(--series-2);
-}
-
-.analysis-type__axis {
-  stroke: var(--chart-axis);
-  stroke-width: 1.5;
-}
-
-.analysis-type__line {
-  fill: none;
-  stroke: var(--series-1);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-@media (max-width: 560px) {
-  .analysis-types {
-    grid-template-columns: 1fr;
-    gap: 0.45rem;
-  }
-  .analysis-type__card {
-    padding: 0.55rem 0.8rem;
-  }
-}
-
-.builder-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  min-width: 0;
-}
-
-.builder-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1.08rem;
-  margin-bottom: 0.8rem;
-}
-
-.builder-step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-/* The analysis summary with the Analyze button (BuilderSummary) stays in
-   view: a floating bar at the bottom of narrow screens, a sticky panel
-   beside the form on wide ones. Narrow screens use block layout: a sticky
-   grid item could not leave its own grid row. */
-.builder-summary {
-  position: sticky;
-  bottom: 0.6rem;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  margin-top: 0.9rem;
-  padding: 0.6rem 0.65rem 0.6rem 0.95rem;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  box-shadow: 0 6px 24px rgba(23, 32, 28, 0.14);
-}
-
-.builder-summary__heading,
-.builder-summary__hint {
-  /* Narrow screens: one compact line. */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* The chart being built, in one line (review round 4: a list of five
-   labelled rows repeated the form beside it). */
-.builder-summary__text {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.4;
-  color: var(--ink-soft);
-  overflow-wrap: anywhere;
-}
-
-/* Narrow screens: the activity on one line, who and when always on the
-   next; the statistic is the "Show" select under the activity (review round
-   6: two clamped lines hid who and when). */
-.builder-summary__activity {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.builder-summary__measure,
-.builder-summary__who > .builder-summary__sep {
-  display: none;
-}
-
-.builder-summary__who {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.builder-summary__text b {
-  font-weight: 650;
-  color: var(--ink);
-}
-
-.builder-summary__analyze {
-  flex: none;
-  padding: 0.6rem 1rem;
-  font-size: 1.02rem;
-}
-
-.builder-summary__when {
-  white-space: nowrap;
-}
-
-@media (min-width: 64rem) {
-  .builder-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 18.5rem;
-    gap: 1.25rem;
-    align-items: start;
-  }
-
-  .builder-summary {
-    top: 1rem;
-    bottom: auto;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.9rem;
-    margin-top: 0;
-    padding: 1.1rem 1.2rem 1.2rem;
-    border-color: var(--border);
-    box-shadow: var(--shadow);
-  }
-
-  .builder-summary__heading,
-  .builder-summary__hint {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-  }
-
-  .builder-summary__heading {
-    font-size: 1.02rem;
-  }
-
-  .builder-summary__text {
-    display: block;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--ink);
-  }
-
-  .builder-summary__activity,
-  .builder-summary__who {
-    display: inline;
-    white-space: normal;
-  }
-
-  .builder-summary__measure,
-  .builder-summary__who > .builder-summary__sep {
-    display: inline;
-  }
-
-  .builder-summary__analyze {
-    width: 100%;
-  }
-
-  .builder-summary__hint {
-    margin: 0.45rem 0 0;
-    text-align: center;
-  }
-}
-
 /* Population filters: "Everyone" until one is added, then a row each. */
 .population-filters__empty {
-  margin: 0 0 0.6rem;
-  color: var(--ink-soft);
+  margin: 0 0 0.4rem;
 }
 
 .population-filters__list {
   list-style: none;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.6rem;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.1rem;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .population-filter {
   display: flex;
   align-items: flex-end;
-  gap: 0.3rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
 .population-filter__field {
-  width: 13rem;
-  max-width: calc(100vw - 6.5rem);
+  flex: 1;
+}
+
+/* Under "Who", which is the field's own label. */
+.population-filter__field > label {
+  font-size: 0.82rem;
+  font-weight: 500;
 }
 
 .population-filter__remove {
   flex: none;
   width: 2.1rem;
-  height: 2.1rem;
+  height: 2.3rem;
   font: inherit;
   font-size: 1.2rem;
   line-height: 1;
@@ -1393,16 +1337,13 @@ a.day-chart__row:focus-visible .day-chart__name {
   background: var(--error-bg);
 }
 
-.population-filters__add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.8rem;
+.population-filters__add .field-hint {
+  display: block;
+  margin-top: 0.3rem;
 }
 
 .population-filters__add-select {
-  width: auto;
-  padding-right: 2rem;
+  width: 100%;
   border-style: dashed;
   border-color: var(--accent);
   color: var(--accent-ink);
@@ -1418,36 +1359,14 @@ a.day-chart__row:focus-visible .day-chart__name {
 }
 
 .age-pair input {
-  width: 5.2rem;
-}
-
-/* A comparison's filters for both groups, under its two groups. */
-.compare-groups__shared {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-}
-
-.compare-groups__shared-label {
-  margin: 0 0 0.3rem;
-  font-weight: 600;
-  font-size: 0.88rem;
-  color: var(--ink-soft);
+  flex: 1;
 }
 
 /* A trend's lines: one for everyone, or one per group of a dimension. */
 .split-picker {
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.split-picker__by {
-  max-width: 22rem;
-}
-
-.split-picker__groups {
-  margin-top: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
 }
 
 .split-picker__options {
@@ -1475,40 +1394,11 @@ a.day-chart__row:focus-visible .day-chart__name {
   color: var(--accent-ink);
 }
 
-/* A comparison's two groups: "Compare by", then one value for each. */
-.compare-groups__row {
+/* A comparison: what its two groups differ in, then each of them. */
+.compare-groups {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.8rem 1.4rem;
-}
-
-.compare-groups__by {
-  width: 13rem;
-}
-
-/* The pair wraps below "Compare by" rather than shrink: squeezed beside it
-   on a phone, the selects cut off their own values (review round 4). */
-.compare-groups__pair {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.8rem;
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-
-.compare-groups__value {
-  flex: 1 1 12rem;
-  max-width: 18rem;
-}
-
-@media (max-width: 560px) {
-  .compare-groups__by,
-  .compare-groups__value {
-    width: 100%;
-    max-width: none;
-  }
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .compare-groups__value label {
@@ -1528,13 +1418,9 @@ a.day-chart__row:focus-visible .day-chart__name {
   background: var(--series-2);
 }
 
-.compare-groups .group-editors {
-  margin-top: 1rem;
-}
-
+/* Custom groups: one full editor under the other. */
 .group-editors {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 0.9rem;
 }
 
@@ -1542,7 +1428,7 @@ a.day-chart__row:focus-visible .day-chart__name {
   border: 1px solid var(--border);
   border-top: 3px solid var(--group-a);
   border-radius: var(--radius);
-  padding: 0.8rem 0.9rem;
+  padding: 0.6rem 0.75rem 0.75rem;
 }
 
 .group-editor--b {
@@ -1554,17 +1440,41 @@ a.day-chart__row:focus-visible .day-chart__name {
   padding: 0 0.3rem;
 }
 
+.group-editor > .field {
+  margin-bottom: 0.7rem;
+}
+
+/* Below the chart with room to spare: two fields to a line. */
+@media (min-width: 40.01rem) and (max-width: 55.99rem) {
+  .controls__form,
+  .compare-groups,
+  .group-editors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    align-items: start;
+  }
+
+  .controls__kind,
+  .controls__form > :is(.info-note, .activity-picker, .compare-groups),
+  .controls__errors,
+  .controls__update,
+  .compare-groups > :not(.compare-groups__value) {
+    grid-column: 1 / -1;
+  }
+}
+
 .year-range {
   display: flex;
-  gap: 0.9rem;
-  max-width: 16rem;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .year-checkboxes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
   gap: 0.25rem 0.5rem;
-  max-width: 34rem;
+  margin-bottom: 0.35rem;
 }
 
 .year-checkbox {
@@ -1573,18 +1483,6 @@ a.day-chart__row:focus-visible .day-chart__name {
   align-items: center;
   font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
-}
-
-/* What the chart shows, under the activity. */
-.measure-select {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-  max-width: 22rem;
-}
-
-.measure-select .field-hint {
-  margin: 0.3rem 0 0;
 }
 
 /* A button that reads as a link inside a sentence. */
@@ -1600,27 +1498,35 @@ a.day-chart__row:focus-visible .day-chart__name {
 
 /* ---------- Activity picker ---------- */
 
-.activity-picker__current {
-  min-width: 0;
+.activity-picker {
+  position: relative;
 }
 
-/* The name, and the button that changes it right beside it. */
-.activity-picker__line {
+/* Reads as one more menu of the controls. */
+.activity-picker__toggle {
   display: flex;
-  align-items: baseline;
-  gap: 0.4rem 0.75rem;
-  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.42rem 1.9rem 0.42rem 0.6rem;
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  cursor: pointer;
 }
 
-.activity-picker__name {
-  font-weight: 650;
-  font-size: 1.02rem;
+.activity-picker__toggle > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* What the selected activity includes, under its name. */
-.activity-picker__includes {
-  display: block;
-  margin-top: 0.15rem;
+.activity-picker__toggle[aria-expanded='true'] {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
 }
 
 /* Popular choices: a card each, its name and what it includes. The whole
@@ -1630,7 +1536,7 @@ a.day-chart__row:focus-visible .day-chart__name {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
   gap: 0.45rem;
 }
 
@@ -1676,11 +1582,58 @@ a.day-chart__row:focus-visible .day-chart__name {
 }
 
 .activity-picker__panel {
-  margin-top: 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.9rem;
+  position: relative;
+  margin-top: 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-large);
+  padding: 0.9rem 1rem 1rem;
   background: var(--surface-raised);
+}
+
+.activity-picker__close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.4rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.activity-picker__close:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+/* Beside the chart the list is wider than its column: over the chart, the
+   popular choices and the whole list next to each other. */
+@media (min-width: 56rem) {
+  .activity-picker__panel {
+    position: absolute;
+    top: 4rem;
+    left: 0;
+    z-index: 10;
+    width: min(50rem, calc(100vw - 4.8rem));
+    margin: 0;
+    scroll-margin: 0.75rem;
+    box-shadow: 0 10px 32px rgba(23, 32, 28, 0.18);
+  }
+
+  .activity-picker__lists {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.1rem;
+  }
+
+  .activity-picker__lists .activity-tree {
+    max-height: 26rem;
+  }
 }
 
 .activity-picker__heading {
@@ -1789,6 +1742,10 @@ a.day-chart__row:focus-visible .day-chart__name {
   flex: 1;
 }
 
+.activity-tree__select .field-hint {
+  white-space: nowrap;
+}
+
 .activity-tree__select:hover {
   background: var(--accent-soft);
 }
@@ -1813,44 +1770,33 @@ a.day-chart__row:focus-visible .day-chart__name {
 
 /* ---------- Analysis page ---------- */
 
-/* Over the card: what a link's page has to say, and the buttons (which
-   follow the card on a phone). */
-.analysis-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.6rem 1.5rem;
-  margin-bottom: 0.7rem;
-}
-
-/* A link written with settings the site no longer uses (review round 6). */
-.analysis-bar__note {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--ink-soft);
-  max-width: 40rem;
-}
-
 .analysis-actions {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
-  margin-left: auto;
 }
 
 /* The result's topic, one small line over its answer (review round 7: at
-   36px over the answer's 21px it was the louder of the two). */
+   36px over the answer's 21px it was the louder of the two), with the
+   chart's buttons at its right. */
 .analysis-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1.2rem;
+  margin-bottom: 0.45rem;
+}
+
+.analysis-header__topic {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.1rem 0.65rem;
-  margin-bottom: 0.45rem;
+  min-width: 0;
 }
 
-.analysis-header h1 {
+.analysis-header :is(h1, h2) {
   margin: 0;
   font-size: 1.02rem;
   line-height: 1.3;
@@ -1864,12 +1810,21 @@ a.day-chart__row:focus-visible .day-chart__name {
  * of widening the page at phone width, and the flex and grid items holding
  * them may shrink below such a word (review round 1).
  */
-.analysis-page :is(h1, h2, h3, p, li, dd) {
+.chart-page :is(h1, h2, h3, p, li, dd) {
   overflow-wrap: anywhere;
 }
 
-.analysis-header > * {
+.analysis-header__topic > * {
   min-width: 0;
+}
+
+.analysis-header .analysis-actions {
+  flex: none;
+}
+
+/* On a line of their own rather than cut in two. */
+.analysis-header__years {
+  display: inline-block;
 }
 
 .analysis-header__details {
@@ -2505,9 +2460,6 @@ a.day-chart__row:focus-visible .day-chart__name {
 }
 
 @media (max-width: 720px) {
-  .group-editors {
-    grid-template-columns: 1fr;
-  }
   .home-hero h1,
   .home-hero:has(.day-chart) h1 {
     font-size: 2.2rem;
@@ -2541,5 +2493,39 @@ a.day-chart__row:focus-visible .day-chart__name {
   .analysis-actions .share-button {
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* A finger needs 44px (review round 7: they were 33 to 35px tall). */
+@media (max-width: 40rem), (pointer: coarse) {
+  .btn,
+  select,
+  input[type='text'],
+  input[type='number'],
+  input[type='search'],
+  input[type='date'],
+  .activity-picker__toggle,
+  .population-filter__remove,
+  .activity-picker__close,
+  .activity-tree__toggle,
+  .activity-tree__select,
+  .split-picker__option,
+  .year-checkbox {
+    min-height: 44px;
+  }
+
+  .population-filter__remove,
+  .activity-picker__close,
+  .activity-tree__toggle {
+    min-width: 44px;
+  }
+
+  .site-nav a {
+    padding-block: calc((44px - 1.55em) / 2);
+  }
+
+  .site-header__inner {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
   }
 }

@@ -10,7 +10,7 @@ test('configure, run, understand and reshare a comparison', CORE, async ({ page 
   await page.goto('/explore')
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
 
-  await page.getByRole('radio', { name: 'Compare two groups' }).click()
+  await page.getByRole('radio', { name: 'Two groups' }).click()
 
   // One choice and two values: men vs women is where a comparison starts.
   await expect(page.getByLabel('Compare by')).toHaveValue('sex')
@@ -18,7 +18,7 @@ test('configure, run, understand and reshare a comparison', CORE, async ({ page 
   await expect(page.getByLabel('Second group')).toHaveValue('female')
   await page.getByLabel('Year', { exact: true }).selectOption('2023')
 
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
 
   // Fixture: men 100.0 min (1h 40m), women 66.67 min (1h 7m), beside their bars.
   const values = page.locator('.compare-chart__value')

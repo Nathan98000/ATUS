@@ -137,10 +137,10 @@ export function AboutPage() {
         </p>
         <p>
           A new analysis sends only its specification (activity, population, years, statistic)
-          to the analysis service. Opening the analysis builder, or an analysis that is not
-          among the pre-computed ones, also sends one empty request (at most once every 10
-          minutes) that wakes the service up. For each request that reaches the service, it
-          logs:
+          to the analysis service. Opening “Make a chart”, changing a chart's controls, or
+          opening an analysis that is not among the pre-computed ones, also sends one empty
+          request (at most once every 10 minutes) that wakes the service up. For each request
+          that reaches the service, it logs:
         </p>
         <ul>
           <li>

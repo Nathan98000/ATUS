@@ -3,11 +3,11 @@
  * March 18 – May 9, 2020), so the page draws 2020 from its partial-year
  * estimate under the pandemic weights: a hollow point reached by a dotted
  * connector, with a note, never an interpolated or zero value. A year with no estimate at all would still be
- * a labeled gap (src/pages/AnalysisPage.test.tsx covers that fallback).
+ * a labeled gap (src/pages/ChartPage.test.tsx covers that fallback).
  */
 import { expect, test, withoutSnapshot } from './fixtures'
 
-import { CORE } from './helpers'
+import { CORE, analysisUrl } from './helpers'
 
 test(
   '2020 renders as a hollow partial-year point, explained in the small print',
@@ -16,21 +16,22 @@ test(
     // The requests themselves are checked: in stack mode the snapshot would
     // answer the prewarmed 2020 estimate without one.
     await withoutSnapshot(page)
-    await page.goto('/explore')
-    await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-
-    await page.getByRole('radio', { name: 'Change over time' }).click()
-    await page.getByLabel('From', { exact: true }).selectOption('2019')
-    await page.getByLabel('To', { exact: true }).selectOption('2023')
-    // The chart says what 2020 is; the builder no longer does (review round 4).
-    await expect(page.getByText(/2020 is a partial-year estimate/)).toHaveCount(0)
-
     const partial = page.waitForRequest(
       (request) =>
         request.url().endsWith('/api/v1/analysis/estimate') &&
         request.postDataJSON()?.weights === 'pandemic',
     )
-    await page.getByRole('button', { name: 'Show chart' }).click()
+    // The page opens on this very chart, every year (review round 7).
+    await page.goto('/explore')
+    await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
+
+    await page.getByRole('radio', { name: 'Over time' }).click()
+    await page.getByLabel('From', { exact: true }).selectOption('2019')
+    await page.getByLabel('To', { exact: true }).selectOption('2023')
+    // The chart says what 2020 is; the controls do not (review round 4).
+    await expect(page.getByText(/2020 is a partial-year estimate/)).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Update chart' }).click()
     // 2020 alone, under the pandemic weights.
     expect((await partial).postDataJSON()).toMatchObject({ years: [2020], weights: 'pandemic' })
 
@@ -61,14 +62,14 @@ test(
   async ({ page }) => {
     await page.goto('/explore')
     await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-    await page.getByRole('radio', { name: 'Change over time' }).click()
+    await page.getByRole('radio', { name: 'Over time' }).click()
     await page.getByLabel('From', { exact: true }).selectOption('2019')
     await page.getByLabel('To', { exact: true }).selectOption('2023')
-    await page.getByRole('button', { name: 'Show chart' }).click()
+    await page.getByRole('button', { name: 'Update chart' }).click()
 
     const chart = page.getByRole('application', { name: /Average time per day by year/ })
     await expect(chart).toBeVisible({ timeout: 15_000 })
-    // The pointer is still where "Analyze" was; if the chart renders under it,
+    // The pointer is still where "Update chart" was; if the chart renders under it,
     // a hover sets the readout's year (WebKit fires mousemove on layout), and
     // the first ArrowRight would then step from that year, not into 2019.
     // A keyboard user's pointer is elsewhere.
@@ -86,10 +87,10 @@ test(
 test('a trend split by sex draws one line per group, with a legend', CORE, async ({ page }) => {
   await page.goto('/explore')
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Change over time' }).click()
+  await page.getByRole('radio', { name: 'Over time' }).click()
   await page.getByLabel('From', { exact: true }).selectOption('2019')
   await page.getByLabel('To', { exact: true }).selectOption('2023')
-  await page.getByLabel('Compare by').selectOption('sex')
+  await page.getByLabel('Separate lines for').selectOption('sex')
   await expect(page.getByRole('checkbox', { name: 'Men', exact: true })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Women' })).toBeChecked()
 
@@ -98,7 +99,7 @@ test('a trend split by sex draws one line per group, with a legend', CORE, async
   page.on('request', (request) => {
     if (request.url().endsWith('/api/v1/analysis/trend')) sent.push(request.postDataJSON())
   })
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
 
   await expect(page.locator('.chart-legend')).toContainText('Sex', { timeout: 15_000 })
   await expect(page.locator('.chart-legend')).toContainText('Men')
@@ -125,18 +126,19 @@ test('a trend split by sex draws one line per group, with a legend', CORE, async
 test('2020 alone runs under its own partial-year weights (review round 5)', async ({
   page,
 }) => {
-  // No weights to choose: the builder sends the pandemic weights for 2020.
-  // The request is checked, so the snapshot (stack mode) is left out.
+  // No weights to choose: the controls send the pandemic weights for 2020.
+  // The request is checked, so the snapshot (stack mode) is left out, and so
+  // is the page's first chart, whose 2020 point is the same request.
   await withoutSnapshot(page)
-  await page.goto('/explore')
-  await page.getByRole('radio', { name: 'One number' }).click()
+  await page.goto(analysisUrl('estimate', { activity: { preset: 'sleep' }, years: [2023] }))
+  await expect(page.locator('.stat-value')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Year', { exact: true }).selectOption('2020')
   await expect(page.getByText(/2020 is a partial-year estimate/)).toBeVisible()
   await expect(page.getByText('More options')).toHaveCount(0)
   const sent = page.waitForRequest((request) =>
     request.url().endsWith('/api/v1/analysis/estimate'),
   )
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
   expect((await sent).postDataJSON()).toMatchObject({
     years: [2020],
     weights: 'pandemic',

@@ -1,48 +1,123 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DAY_PARTS } from '../../domain/dayParts'
-import { renderWithProviders } from '../../test/render'
+import { narrowScreen, renderWithProviders } from '../../test/render'
 import { ActivityPicker } from './ActivityPicker'
 
 async function openPicker() {
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'Change activity' }))
+  await user.click(screen.getByRole('button', { name: /^Activity / }))
   await waitFor(() => expect(screen.getByLabelText('Search activities')).toBeInTheDocument())
   return user
 }
 
 describe('ActivityPicker', () => {
-  it('shows the current selection with what it includes', async () => {
-    renderWithProviders(
-      <ActivityPicker value={{ include: ['0101'], label: 'Sleeping' }} onChange={() => {}} />,
-    )
-    await waitFor(() =>
-      // Sleeping and sleeplessness; the "n.e.c." catch-all is not offered.
-      expect(screen.getByText('Includes sleeping; sleeplessness')).toBeInTheDocument(),
-    )
-  })
-
-  it('puts "Change activity" right beside the activity’s name (review round 5)', async () => {
-    renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />)
-    const name = await screen.findByText('Sleeping', { selector: '.activity-picker__name' })
-    const line = name.parentElement as HTMLElement
-    expect(line).toHaveClass('activity-picker__line')
-    expect(within(line).getByRole('button', { name: 'Change activity' })).toBe(
-      name.nextElementSibling,
-    )
-  })
-
-  it('says what a selected preset includes (review round 4)', async () => {
+  it('is one more menu: named by its label and the activity, described by what it covers', async () => {
     renderWithProviders(
       <ActivityPicker value={{ preset: 'watching_tv' }} onChange={() => {}} />,
     )
-    expect(
-      await screen.findByText(
-        'Includes television and movies (not religious); television (religious)',
+    const toggle = await screen.findByRole('button', { name: 'Activity Watching TV' })
+    // A few everyday words, not the survey's list (review round 7).
+    expect(toggle).toHaveAccessibleDescription('TV and movies, but not at the cinema')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('reads a chart’s own link, which names a preset’s codes, as that preset', async () => {
+    renderWithProviders(
+      <ActivityPicker value={{ include: ['0101'], label: 'Sleeping' }} onChange={() => {}} />,
+    )
+    const toggle = await screen.findByRole('button', { name: 'Activity Sleeping' })
+    await waitFor(() =>
+      expect(toggle).toHaveAccessibleDescription('Nights, naps and lying awake'),
+    )
+  })
+
+  it('says what an activity without such words includes', async () => {
+    renderWithProviders(
+      <ActivityPicker value={{ include: ['0201'], label: 'Housework' }} onChange={() => {}} />,
+    )
+    // The "n.e.c." catch-all is not offered.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Activity / })).toHaveAccessibleDescription(
+        /^(Includes |Cleaning)/,
       ),
-    ).toBeInTheDocument()
+    )
+  })
+
+  describe('its list, over the chart (review round 7)', () => {
+    async function openBesideAnother() {
+      const user = userEvent.setup()
+      renderWithProviders(
+        <>
+          <ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />
+          <button type="button">next control</button>
+        </>,
+      )
+      const toggle = await screen.findByRole('button', { name: 'Activity Sleeping' })
+      await user.click(toggle)
+      const search = await screen.findByLabelText('Search activities')
+      return { user, toggle, search }
+    }
+    const list = () => screen.queryByRole('group', { name: 'Choose an activity' })
+
+    it('takes the focus, and gives it back when it is closed', async () => {
+      const { user, toggle, search } = await openBesideAnother()
+      expect(search).toHaveFocus()
+      await user.keyboard('{Escape}')
+      expect(list()).not.toBeInTheDocument()
+      expect(toggle).toHaveFocus()
+
+      await user.click(toggle)
+      await user.click(screen.getByRole('button', { name: 'Close the activity list' }))
+      expect(list()).not.toBeInTheDocument()
+      expect(toggle).toHaveFocus()
+    })
+
+    it('Escape clears the search first', async () => {
+      const { user, search } = await openBesideAnother()
+      await user.type(search, 'tv{Escape}')
+      expect(search).toHaveValue('')
+      expect(list()).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+      expect(list()).not.toBeInTheDocument()
+    })
+
+    it('closes when the visitor moves on, by pointer or by Tab', async () => {
+      const { user, toggle } = await openBesideAnother()
+      await user.click(screen.getByRole('button', { name: 'next control' }))
+      expect(list()).not.toBeInTheDocument()
+
+      await user.click(toggle)
+      await screen.findByLabelText('Search activities')
+      fireEvent.focusIn(screen.getByRole('button', { name: 'next control' }))
+      expect(list()).not.toBeInTheDocument()
+    })
+
+    it('stays open in the page where the controls are below the chart', async () => {
+      narrowScreen()
+      const { user, search } = await openBesideAnother()
+      // A phone's keyboard would cover the list as it opens.
+      expect(search).not.toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'next control' }))
+      expect(list()).toBeInTheDocument()
+    })
+
+    it('Enter in the search box never sends the form it is in', async () => {
+      const user = userEvent.setup()
+      const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+      renderWithProviders(
+        <form onSubmit={onSubmit}>
+          <ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />
+          <button type="submit">Update chart</button>
+        </form>,
+      )
+      await user.click(await screen.findByRole('button', { name: 'Activity Sleeping' }))
+      await user.type(await screen.findByLabelText('Search activities'), 'texas{Enter}')
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(list()).toBeInTheDocument()
+    })
   })
 
   it('names a part of the home page’s whole day as its bar does (review round 7)', async () => {
@@ -57,7 +132,7 @@ describe('ActivityPicker', () => {
     ).toBeInTheDocument()
     unmount()
     renderWithProviders(<ActivityPicker value={value('Working')} onChange={() => {}} />)
-    expect(await screen.findByText(/^Includes working; work-related/)).toBeInTheDocument()
+    expect(await screen.findByText('Any job, and looking for one')).toBeInTheDocument()
     expect(screen.queryByText(/codes?\b/)).toBeNull()
   })
 
@@ -69,7 +144,7 @@ describe('ActivityPicker', () => {
       />,
     )
     expect(await screen.findByText('Grooming')).toBeInTheDocument()
-    expect(screen.getByText('— 1 code, 1 excluded')).toBeInTheDocument()
+    expect(screen.getByText('1 code, 1 excluded')).toBeInTheDocument()
     expect(screen.queryByText('Personal care, including sleep')).toBeNull()
   })
 
@@ -118,9 +193,8 @@ describe('ActivityPicker', () => {
     const housework = names.findIndex((name) => name.startsWith('Housework'))
     expect(working).toBeGreaterThanOrEqual(0)
     expect(working).toBeLessThan(housework)
-    // A catch-all the preset lists is counted, never named (review round 6).
     expect(options[working]).toHaveTextContent(
-      'Includes work, main job; work, other job(s); and 1 more',
+      'Popular · Main job and any others, without the commute',
     )
     expect(options[working]).not.toHaveTextContent('n.e.c.')
   })
@@ -136,9 +210,15 @@ describe('ActivityPicker', () => {
     expect(
       within(presets).getAllByRole('button', { name: 'Eating and drinking' }),
     ).toHaveLength(1)
+    // One of each pair of near-twins (review round 7); search finds both.
+    expect(
+      within(presets).getByRole('button', { name: 'Working (main and other jobs)' }),
+    ).toBeInTheDocument()
+    expect(within(presets).getByRole('button', { name: 'Housework' })).toBeInTheDocument()
+    expect(presets).not.toHaveTextContent(/Working and work-related|Household activities/)
     await user.click(screen.getByRole('button', { name: 'Eating and drinking' }))
     expect(onChange).toHaveBeenCalledWith({ preset: 'eating_and_drinking_bls_table' })
-    await user.click(screen.getByRole('button', { name: 'Change activity' }))
+    await user.click(screen.getByRole('button', { name: /^Activity / }))
     await user.click(screen.getByRole('button', { name: 'Leisure and sports' }))
     expect(onChange).toHaveBeenCalledWith({ preset: 'leisure_and_sports_bls_table' })
   })
@@ -148,16 +228,16 @@ describe('ActivityPicker', () => {
       <ActivityPicker value={{ preset: 'leisure_and_sports_bls_table' }} onChange={() => {}} />,
     )
     expect(
-      await screen.findByText('Leisure and sports', { selector: '.activity-picker__name' }),
+      await screen.findByRole('button', { name: 'Activity Leisure and sports' }),
     ).toBeInTheDocument()
   })
 
-  it('offers popular categories as browsing selects them, and says what each includes', async () => {
+  it('offers popular categories as browsing selects them, and says what each covers', async () => {
     const onChange = vi.fn()
     renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={onChange} />)
     const user = await openPicker()
     const volunteering = screen.getByRole('button', { name: 'Volunteering' })
-    expect(volunteering).toHaveAccessibleDescription(/^Includes /)
+    expect(volunteering).toHaveAccessibleDescription('Unpaid work for an organization')
     await user.click(volunteering)
     expect(onChange).toHaveBeenCalledWith({ include: ['15'], label: 'Volunteer Activities' })
   })
@@ -182,9 +262,7 @@ describe('ActivityPicker', () => {
     renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={onChange} />)
     const user = await openPicker()
 
-    expect(
-      screen.getByText(/Selecting a category includes every activity beneath it/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('A category includes everything under it.')).toBeInTheDocument()
     await user.click(
       screen.getByRole('button', { name: /Expand Personal care, including sleep/ }),
     )

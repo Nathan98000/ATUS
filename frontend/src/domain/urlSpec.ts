@@ -158,7 +158,7 @@ const isPopulation = (value: unknown) =>
  * absent or null (unset); any other type is refused here, because the page
  * renders these values and calls string methods on them: a numeric preset
  * crashed the result page into the error boundary, an object label crashed
- * the builder, and a numeric group label made Analyze throw (review round 2).
+ * the controls, and a numeric group label made “Update chart” throw (review round 2).
  */
 const FIELD_TYPES: readonly [path: string, check: (value: unknown) => boolean][] = [
   ['activity.preset', isString],
@@ -297,12 +297,4 @@ export function analysisPath(
   split?: SplitSelection | null,
 ): string {
   return `/analysis/${operation}?spec=${encodeSpec(spec)}${splitQuery(split)}`
-}
-
-export function explorePath(
-  operation: Operation,
-  spec: AnalysisRequest,
-  split?: SplitSelection | null,
-): string {
-  return `/explore?op=${operation}&spec=${encodeSpec(spec)}${splitQuery(split)}`
 }

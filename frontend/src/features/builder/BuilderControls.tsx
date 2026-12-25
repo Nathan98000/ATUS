@@ -1,5 +1,5 @@
 /**
- * Year and statistic controls for the analysis builder. Options are driven
+ * Year and statistic controls of a chart. Options are driven
  * by GET /api/v1/meta (available years, measures) — the UI never invents
  * capabilities. The weights and the confidence interval are not choices:
  * the site sets them (`analysisSettings`, review round 5).
@@ -14,19 +14,19 @@ import { KNOWN_MEASURES, PARTIAL_YEAR, type BuilderState, type Measure } from '.
 const MEASURE_LABELS: Record<Measure, { label: string; hint: string }> = {
   average_minutes_per_day: {
     label: 'Average time per day',
-    hint: 'Across everyone in the population, including people who did not do the activity that day.',
+    hint: 'Everyone is averaged in, including people who did none that day.',
   },
   participation_rate: {
     label: 'Share of people who do it',
-    hint: 'The percentage of people who do the activity on an average day.',
+    hint: 'The percentage who do it on an average day.',
   },
   average_minutes_per_participant: {
     label: 'Time among those who do it',
-    hint: 'Average time among only the people who did the activity that day.',
+    hint: 'Only people who did it that day are averaged.',
   },
   participants_per_day: {
     label: 'Number of people who do it',
-    hint: 'How many people do the activity on an average day.',
+    hint: 'How many do it on an average day.',
   },
 }
 
@@ -51,50 +51,52 @@ export function YearSelector({ state, availableYears, error, onChange }: YearSel
 
   if (state.operation === 'trend') {
     return (
-      <div>
+      <fieldset className="field">
+        <legend>Years</legend>
         <div className="year-range">
-          <div className="field">
-            <label htmlFor={`${id}-from`}>From</label>
-            <select
-              id={`${id}-from`}
-              value={state.trendFrom ?? ''}
-              onChange={(event) => onChange({ trendFrom: Number(event.target.value) })}
-            >
-              {ascending
-                .filter((year) => state.trendTo == null || year <= state.trendTo)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={`${id}-to`}>To</label>
-            <select
-              id={`${id}-to`}
-              value={state.trendTo ?? ''}
-              onChange={(event) => onChange({ trendTo: Number(event.target.value) })}
-            >
-              {ascending
-                .filter((year) => state.trendFrom == null || year >= state.trendFrom)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
-          </div>
+          <label className="visually-hidden" htmlFor={`${id}-from`}>
+            From
+          </label>
+          <select
+            id={`${id}-from`}
+            value={state.trendFrom ?? ''}
+            onChange={(event) => onChange({ trendFrom: Number(event.target.value) })}
+          >
+            {ascending
+              .filter((year) => state.trendTo == null || year <= state.trendTo)
+              .map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+          </select>
+          <span aria-hidden="true">to</span>
+          <label className="visually-hidden" htmlFor={`${id}-to`}>
+            To
+          </label>
+          <select
+            id={`${id}-to`}
+            value={state.trendTo ?? ''}
+            onChange={(event) => onChange({ trendTo: Number(event.target.value) })}
+          >
+            {ascending
+              .filter((year) => state.trendFrom == null || year >= state.trendFrom)
+              .map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+          </select>
         </div>
         {error ? <p className="error-text">{error}</p> : null}
-      </div>
+      </fieldset>
     )
   }
 
   return (
     <div>
       {state.yearsMode === 'single' ? (
-        <div className="field" style={{ maxWidth: '10rem' }}>
+        <div className="field">
           <label htmlFor={`${id}-year`}>Year</label>
           <select
             id={`${id}-year`}
@@ -142,7 +144,7 @@ export function YearSelector({ state, availableYears, error, onChange }: YearSel
         </fieldset>
       )}
       {state.yearsMode === 'single' && state.singleYear === PARTIAL_YEAR ? (
-        <p className="info-note" style={{ marginTop: '0.5rem' }}>
+        <p className="field-hint">
           2020 is a partial-year estimate: the survey paused that spring because of COVID-19, so
           it covers the rest of the year.
         </p>
@@ -169,10 +171,9 @@ interface MeasureSelectorProps {
 }
 
 /**
- * What the chart shows: one select under the activity, with a line saying
- * what the chosen statistic means (review round 4: four radios with a hint
- * each made it the builder's tallest card, though most questions keep the
- * default).
+ * What the chart shows: one select, with a line saying what the chosen
+ * statistic means (review round 4: four radios with a hint each took the
+ * most room, though most questions keep the default).
  */
 export function MeasureSelector({ measures, value, onChange }: MeasureSelectorProps) {
   const id = useId()
@@ -181,7 +182,7 @@ export function MeasureSelector({ measures, value, onChange }: MeasureSelectorPr
   )
   const chosen = known.find((measure) => measure.name === value)
   return (
-    <div className="field measure-select">
+    <div className="field">
       <label htmlFor={`${id}-measure`}>Show</label>
       <select
         id={`${id}-measure`}

@@ -18,7 +18,9 @@ behind `/api/v1`.
   per-user content, and the statistical boundary must stay in the API.
 - **react-router 8 in declarative mode** with four routes (`/`, `/explore`,
   `/analysis/:operation`, `/about`) — analyses are represented in URLs, not
-  in a route hierarchy.
+  in a route hierarchy. Since design review round 7 `/explore` and
+  `/analysis/:operation` are two addresses of one page (a layout route), so
+  the controls beside a chart stay mounted from one chart to the next.
 - **Plain CSS with design tokens** (one global stylesheet) instead of
   Tailwind or CSS-in-JS: the app has one designed surface and a junior
   reader should be able to find any style by class name.

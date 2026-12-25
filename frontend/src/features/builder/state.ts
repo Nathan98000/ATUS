@@ -225,7 +225,7 @@ export function fromRequest(
   )
   if (years.length !== requested.length) {
     state.prefillNote =
-      'Some years in the shared analysis are not in the loaded data release and were dropped from the builder.'
+      'Some years in this link are not in the survey data here, so the controls leave them out.'
   }
   if (operation === 'trend') {
     state.trendFrom = years[0] ?? state.trendFrom
@@ -240,7 +240,7 @@ export function fromRequest(
         ).length
     if (years.length > 0 && !contiguousInData) {
       state.prefillNote =
-        'The shared trend skipped some years; the builder represents trends as full ranges, so the range was filled in.'
+        'This link leaves out some years. The controls show a full range, so updating the chart fills them in.'
     }
   } else if (years.length === 1) {
     state.yearsMode = 'single'

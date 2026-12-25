@@ -32,10 +32,11 @@ contains the canonical `spec` (resubmittable verbatim) and the deterministic
   handles any activity label (tested with non-ASCII), and keeps specs
   (~100–400 chars) far below URL limits. Not encryption and not meant to be:
   specs contain no secrets.
-- The builder edits locally and commits **one** history entry per Analyze —
-  no per-keystroke history pollution; Back returns to the previous analysis.
+- The controls edit locally and commit **one** history entry per “Update
+  chart” — no per-keystroke history pollution; Back returns to the previous
+  analysis, and sets the controls to it.
 - Malformed or truncated links get structural validation and a dedicated
-  "link cannot be opened" page with a path back to the builder.
+  "link cannot be opened" page with a path back to “Make a chart”.
 
 ## Consequences
 

@@ -6,8 +6,8 @@ import { ServiceInterruption } from './ServiceInterruption'
 interface ErrorPanelProps {
   error: unknown
   onRetry?: () => void
-  /** Link target for "Change this chart" (when the request itself is the problem). */
-  adjustHref?: string
+  /** Goes to the chart's controls (when the request itself is the problem). */
+  onAdjust?: () => void
 }
 
 /**
@@ -15,7 +15,7 @@ interface ErrorPanelProps {
  * Paused quotas and an incompatible API are not panel-sized problems: they
  * render the full-page `ServiceInterruption` state instead.
  */
-export function ErrorPanel({ error, onRetry, adjustHref }: ErrorPanelProps) {
+export function ErrorPanel({ error, onRetry, onAdjust }: ErrorPanelProps) {
   const presented = presentError(error)
 
   if (presented.kind === 'paused' || presented.kind === 'incompatible') {
@@ -43,10 +43,10 @@ export function ErrorPanel({ error, onRetry, adjustHref }: ErrorPanelProps) {
             onRetry={onRetry}
           />
         ) : null}
-        {presented.adjustable && adjustHref ? (
-          <a className="btn" href={adjustHref}>
+        {presented.adjustable && onAdjust ? (
+          <button type="button" className="btn" onClick={onAdjust}>
             Change this chart
-          </a>
+          </button>
         ) : null}
       </p>
       {presented.technical ? (

@@ -67,7 +67,7 @@ describe('snapshot-requests.mjs', () => {
       if (starter.split !== undefined) continue // sent group by group (prewarm.test.ts)
       const link = analysisPath(starter.operation, starter.spec(years, latest))
       const encoded = new URL(link, 'http://example.test').searchParams.get('spec') as string
-      // What AnalysisPage decodes from the link and runAnalysis serializes:
+      // What ChartPage decodes from the link and runAnalysis serializes:
       const sent = stableStringify(decodeSpec(encoded, starter.operation))
       const request = printed.find((entry) => entry.name === `starter: ${starter.question}`)
       expect(request?.body).toBe(sent)

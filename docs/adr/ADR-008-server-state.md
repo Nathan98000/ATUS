@@ -30,8 +30,8 @@ reloads.
 - **Retry policy by error class:** metadata retries twice on
   `NetworkError`/503 only; analyses never auto-retry (they can cost ~11 s
   server-side) — the error state offers an explicit "Try again".
-- **UI state stays local:** the builder is one `useState` reducer-style
-  object in the Explore page; committed analyses live in the URL, not in a
+- **UI state stays local:** the chart's controls are one `useState`
+  reducer-style object in the chart page (`ControlsPanel`); committed analyses live in the URL, not in a
   global store. No Redux/Zustand — nothing is genuinely shared.
 
 ## Consequences

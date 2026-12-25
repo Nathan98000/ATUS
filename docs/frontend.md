@@ -57,9 +57,13 @@ frontend/src/
               shareImage.ts (the picture a shared link shows)
   features/
     activities/  lexicon.ts (client index), synonyms.ts (everyday words for
-                 search), ActivityPicker
-    builder/     state.ts (builder ⇄ request spec), BuilderControls,
-                 BuilderSummary (the sticky one-line summary with "Show chart")
+                 search), plainWords.ts (what the common activities cover, in a
+                 few words), ActivityPicker
+    builder/     ControlsPanel (the controls beside the chart, with "Update
+                 chart"), BuilderControls (statistic and years), ChartBar (the
+                 line over the chart where the controls are below it),
+                 drawnChart.ts (the chart on screen ⇄ the controls), state.ts
+                 (the controls' state, "the builder" ⇄ request spec)
     home/        StarterPreview (a starter's answer), DayChart (where an
                  average day goes) — both from the snapshot only
     population/  PopulationFields (generated from population metadata),
@@ -70,12 +74,12 @@ frontend/src/
                  splitComparison (a split trend's way to a confidence
                  interval), combineYears + FewDiaries (a figure from few
                  diaries, and the latest years combined),
-                 chartScale, useElementWidth, useNarrowScreen
+                 chartScale, useElementWidth
   components/ AppShell, ErrorBoundary, LoadingPanel, ErrorPanel, WarningBanner,
-              AnalysisTypeIcon,
+              useScreen (a phone; controls below the chart),
               ServiceNotice (waking / reload notices), ServiceInterruption
               (full-page paused-quota and incompatible-API states)
-  pages/      Home, Explore (builder), Analysis (result), About, NotFound
+  pages/      Home, Chart (a chart and its controls), About, NotFound
   utils/      format.ts (precision policy), stableStringify.ts
   styles/     global.css (design tokens)
   test/       MSW server (+ snapshot publisher), captured fixtures, render helpers
@@ -225,9 +229,11 @@ new snapshot.
 Analyses are retried automatically only in the cold-start cases below;
 superseded requests are aborted via TanStack Query's signal, and stale
 responses cannot overwrite newer ones because every spec is its own key.
-A failed background refetch never unmounts the builder or hides a displayed
+A failed background refetch never unmounts the controls or hides a displayed
 result: pages show a page-level error only while nothing is loaded (F26),
-and Explore's "Try again" refetches every failed query (F63). The activity
+and "Try again" refetches every failed query (F63). Where only the list of
+filters failed, the chart stays, and the controls offer their own "Try again"
+(review round 7). The activity
 picker fetches a failed activity list or preset list again when it opens
 and from its own "Try again" (review round 2).
 
@@ -270,8 +276,9 @@ reports no progress, so none is invented. A shared link whose analysis is
 still waiting for `/meta` says "Preparing the analysis…", never
 "Calculating…": no analysis has been sent yet.
 
-**Prewake.** On user intent only — entering Explore, or opening an analysis
-the static snapshot does not hold — the app sends `GET /api/v1/wake`
+**Prewake.** On user intent only — entering “Make a chart”, a first change of
+the controls beside a chart (review round 7), or opening an analysis the static
+snapshot does not hold — the app sends `GET /api/v1/wake`
 (fire-and-forget, at most once per 10 minutes) so the host's spin-up
 overlaps with the time spent building a spec. The edge Worker answers it
 without touching the database. It is only sent where that Worker exists,
@@ -361,8 +368,7 @@ review round 5), the home page's whole day (`dayChartSpecs`; design review
 round 7: thirteen latest-year estimates, `variance: "none"` as no bar shows an
 interval, and for the twelve bars that open a chart its full-period trend
 and that trend's 2020; without the trends stored, opening a bar took 14–29 s
-on the local API), and each starter as the builder sends it after "Change this chart"
-without a change (every default stated; for the two comparison starters
+on the local API), and each starter as the controls send it when it is asked for again (every default stated; for the two comparison starters
 these bytes are otherwise in no list; review round 2) — 157 for the
 2003–2025 release. Since review round 6 the children-at-home starter names
 its groups “With children at home” and “Without children at home” (D10):
@@ -388,8 +394,8 @@ stateless. The URL encodes exactly that:
 /analysis/<operation>?spec=<base64url(UTF-8 JSON, keys sorted)>
 ```
 
-- The builder never touches the URL while editing; pressing **Show chart**
-  commits one history entry.
+- Changing the controls never touches the URL; pressing **Update chart**
+  commits one history entry, and only for another chart than the one drawn.
 - Opening a share link: decode → structural validation (nonsense links get a
   friendly error page) → POST → render. Refresh reproduces the analysis.
   Every field the page shows must have the JSON type the page reads it as,
@@ -422,8 +428,16 @@ stateless. The URL encodes exactly that:
   time) and does not rewrite such a link to a canonical spec. A malformed
   split is an invalid link; a split the release's population metadata does
   not offer is refused with its own message.
-- “Change this chart” opens `/explore?op=…&spec=…`, which rebuilds builder
-  state from the spec (`features/builder/state.ts: fromRequest`).
+- The controls beside a chart are set from its spec
+  (`features/builder/drawnChart.ts: controlsFor`, over `state.ts: fromRequest`)
+  whenever another chart is opened: a link, Back or Forward. The page's own
+  rewrites of a link, and “Update chart” itself, leave them as they are
+  (review round 7).
+- `/explore` is one more address of the same page: the first chart (sleeping,
+  every year), under the heading “Make a chart”. Its URL stays `/explore`, and
+  “Copy link” copies the chart's own. `/explore?op=…&spec=…`, where “Change this
+  chart” led until review round 7, is rewritten to the chart's own link; one
+  that cannot be read shows the first chart with a note that says so.
 - **No short links** ([ADR-016](adr/ADR-016-short-share-links.md)): they
   would need server-side state — a store the edge Worker must reach to
   resolve every link, written from the same 1,000-writes/day KV quota as the
@@ -471,13 +485,13 @@ values and standard errors.
   other year they cover), which uses the pandemic weights and says it is a
   partial-year estimate. A trend always uses the multi-year weights; its
   2020 is the separate request above, and it says so on its chart, not in
-  the builder (review round 4). A shared link written with other settings
+  the controls (review round 4). A shared link written with other settings
   (90% or 99%, no interval, 2019 under the pandemic weights) runs under the
   site's and its URL is rewritten to say so (`withAnalysisSettings`); a
   setting the link leaves out counts as the API's default, so a link
   already under the site's settings — a home-page starter's — keeps its
   bytes and its snapshot entry. Several years combined is no longer offered
-  in the builder; a link that combines years shows them under “Years to
+  in the controls; a link that combines years shows them under “Years to
   combine”, with “Use one year instead”, and 2020 combines only with 2019.
 - **Filters are opt-in** (`PopulationFields`): “Everyone age 15 and over”
   until one is added from “+ Add a filter”, which offers only sex, age,
@@ -553,7 +567,7 @@ values and standard errors.
   diaries” with no caveat). A one-year estimate or comparison then links to the
   same analysis over the latest three years combined, leaving out 2020 —
   or 2019 with 2020 for 2020 (`combineYearsLink`, under the site's
-  settings): the remedy the builder no longer offers as a control. A click
+  settings): the remedy the controls no longer offer. A click
   is a request (combined years are not prewarmed); viewing costs none.
 - API `warnings` always render visibly, in plain language
   (`domain/notes.ts`): caveats about the particular result (pooled years,
@@ -637,10 +651,10 @@ values and standard errors.
   legend names the groups. Where the groups are ages, which need not cover
   everyone aged 15 and over, the people are “Americans”.
 - One card (`.result-card`) holds the page from loading to answer, so the
-  heading a click has focused stays in place. “Copy link” and “Change this
-  chart” sit above the card, and under it on a phone (`useNarrowScreen`: the
-  order in the page, not only on screen, so the keyboard meets them there
-  too), where an estimate's “See every year, 2003–2025” leads them.
+  heading a click has focused stays in place. “Copy link” is at the card's
+  top right, and under the card on a phone (`useNarrowScreen`: the order in the
+  page, not only on screen, so the keyboard meets it there too), where an
+  estimate's “See every year, 2003–2025” leads it.
 - Every result leads with a one-sentence plain-language answer, a
   deterministic template over response fields (`interpretEstimate`,
   `interpretTrend`, `interpretSplitTrend`, `describeDifference`) —
@@ -723,32 +737,55 @@ values and standard errors.
   up to four lines and room for them each line's end is labeled with its
   group and latest value — unless two labels would touch, when the legend
   alone names them (labels are never nudged off their lines).
-- The builder asks a comparison for one “Compare by” dimension and two of
+- The controls ask a comparison for one “Compare by” dimension and two of
   its values (`CompareGroupsPicker`; group names are the values' plain
   descriptions); “Custom groups…” opens the two full group editors, and a
-  link whose groups are not one such choice opens there. On a phone the
+  link whose groups are not one such choice opens there. The
   two values stack under “Compare by” at full width (review round 4: beside
-  it they shrank to 82px). A trend's split uses the same words (“Compare
-  by”, “No comparison (one line)”) and choices.
-- The builder (review round 4) opens on “Change over time”, the first of
-  its three types: the default trend of each preset is prewarmed. It asks
-  “Doing what?” (the activity, with its “Change activity” button right
-  beside its name since review round 5, and “Show:”, the statistic, as one
-  select under it), “For whom?” and “When?” (one year for a single number
-  or a comparison; a trend's “From” offers the years up to “To” and “To”
-  the years from “From” on, so a range cannot run backwards — review round
-  6). There is no “More options” (review round 5): the
-  weights and the interval are the site's (above). The sticky summary is one line
-  (“Sleeping · Average time per day · Everyone age 15 and over ·
-  2003–2025”) with “Show chart”; on a phone's floating bar the activity
-  takes one line and who and when always the next, without the statistic
-  (review round 6: clamped to two lines, it hid who and when). Request
-  bytes are unchanged (`toRequest`).
+  it, on a phone, they shrank to 82px), and so do the two custom groups. A
+  trend's split has the same choices under “Separate lines for” (“Nothing (one
+  line)”, “Men and women”, …).
+- **One page for a chart and its controls** (`ChartPage`; review round 7:
+  every follow-up question meant leaving the chart for a page of its own). The
+  controls are a 280px column and the chart is beside them, both on one
+  1280×800 screen; the chart stays in view while longer controls scroll. Under
+  56rem (`useStackedControls`) the chart comes first, under a line that says what
+  it shows, with “Change” leading to the controls below it, two fields to a
+  line on a tablet.
+- The controls (`ControlsPanel`) ask for the kind of chart (“Over time”, “One
+  number”, “Two groups”), “Activity”, “Who”, “Separate lines for”, “Show” (the
+  statistic) and “Years” (one year for a number or a comparison; a trend's
+  first year offers the years up to its last, and its last the years from its
+  first on, so a range cannot run backwards — review round 6). There is no
+  “More options” (review round 5): the weights and the interval are the site's
+  (above). Request bytes are unchanged (`toRequest`), except that an activity
+  that is exactly a preset is sent as that preset, which the snapshot holds
+  (`stableActivity`).
+- Nothing is sent until “Update chart”: a chart nobody has asked for before can
+  take over ten seconds and counts toward the daily limits. Until then a line
+  under the button says “The chart doesn't show this yet.”; pressing it for the
+  chart already drawn sends nothing and says so.
+- `/explore` opens on the first chart, not on an empty form. It is the default
+  trend of the sleep preset, with its 2020 point: both are in the snapshot, so
+  the page still makes no API request but the prewake
+  (`serviceStates.test.tsx`).
+- The activity list (`ActivityPicker`) needs more room than the column, so it
+  opens over the chart, with the popular activities and the whole list next to
+  each other; it closes on a choice, Escape, a click elsewhere or Tab past its
+  end. Below the chart it opens in the page instead. “Popular” lists one of
+  each pair of near-twins (“Housework”, not also “Household activities”;
+  “Working (main and other jobs)”, not also “Working and work-related
+  activities”; search finds both), and says what each covers in a few everyday
+  words (`plainWords.ts`) instead of the survey's list.
+- On a touch screen or a phone every button, menu and field is at least 44px
+  tall (review round 7: they were 33 to 35px).
 - One word for what the site makes: “chart” (review round 6, the owner's
-  decision D8): “Make a chart” (the builder's heading and, since review
-  round 7, its title, the menu's link to it and the home page's button:
-  the menu said “Explore” and the button “Make your own chart”), “Show chart”, “Change
-  this chart” (the result's button, and the request-problem panels'), “Each
+  decision D8): “Make a chart” (the heading and title of `/explore` and, since review
+  round 7, the menu's link to it and the home page's button: the menu said
+  “Explore” and the button “Make your own chart”), “Update chart” (“Show chart”
+  until review round 7), “Change this chart” (the controls' heading beside any
+  other chart, and the button that leads to them on a phone and in the
+  request-problem panels), “Each
   chart gets its own link to share.”, “Getting the chart ready…”, “Chart
   ready.” (the live region). “Analysis service” still names the server in
   the technical states, and “new analyses” the quotas.
@@ -797,9 +834,8 @@ values and standard errors.
   codes, so a chart opened from a bar carries no note about survey codes; a
   part that joins categories or leaves something out says what it covers in
   words instead (`coverageNotes`: “‘Shopping and services’ covers shopping,
-  professional and personal services, …”). The builder names it the same way
-  after “Change this chart”, and says how many codes a link of another name
-  leaves out. The same name on other codes is still a link's own name (R14).
+  professional and personal services, …”). The controls name it the same way, and say how many codes a link of another
+  name leaves out. The same name on other codes is still a link's own name (R14).
 
 ## Accessibility
 
@@ -825,12 +861,17 @@ values and standard errors.
   focus to the page's heading (`<h1 tabIndex={-1}>`; on Home, the starter
   examples' heading) before the retry and, until it settles, back to the
   heading the page then shows whenever focus fell to `<body>` (review
-  round 1). Explore keeps its "Make a chart" heading mounted in the
+  round 1). `/explore` keeps its "Make a chart" heading mounted in the
   loading and error states too, so focus stays on it while a retry runs and
-  after one that fails again (review round 2).
-- After an in-app navigation (a link, "Show chart", Back/Forward) focus moves to
+  after one that fails again (review round 2). The controls' own "Try again"
+  returns focus to the controls' heading.
+- After an in-app navigation (a link, Back/Forward) focus moves to
   the new page's `<h1>` (`AppShell`), so the change of page is announced and
-  the next Tab continues from it. Not on the first page of a visit, and not
+  the next Tab continues from it. "Update chart" beside the chart leaves the
+  focus on its button, so the next change is a Tab away, and the live region
+  names the chart that is ready ("Chart ready: Sleeping. Average time per day
+  · …"); below the chart it goes up to the chart and focuses its heading
+  (review round 7). Not on the first page of a visit, and not
   when the analysis page only replaces its query string with the canonical
   spec (review round 2). When a full-page state (a paused quota or API, the
   edge's daily limit) then replaces the page and its focused heading, focus
@@ -855,8 +896,8 @@ values and standard errors.
 
 ```bash
 npm test          # unit/component tests (Vitest + Testing Library + MSW)
-npm run test:e2e  # 80 Playwright runs: 53 tests in Chromium desktop, 5 mobile,
-                  # and the 11 @core journeys again in Firefox and in WebKit
+npm run test:e2e  # 84 Playwright runs: 54 tests in Chromium desktop, 6 mobile,
+                  # and the 12 @core journeys again in Firefox and in WebKit
                   # (one desktop test runs only in stack mode)
 npx playwright install firefox webkit   # once, for the cross-browser projects
 ../scripts/e2e_in_container.sh --project firefox   # Firefox where it cannot launch
@@ -870,7 +911,7 @@ test report gives the per-run counts.
 listing wherever `frontend/node_modules` is installed.
 
 - Unit: formatters, URL spec round-trips (including non-ASCII labels and
-  malformed links), builder state ⇄ spec conversion, lexicon index, API
+  malformed links), controls ⇄ spec conversion, lexicon index, API
   client error mapping (envelopes, non-JSON 429/5xx, `Retry-After`,
   `X-Data-Version`, time-outs, exact body bytes), the API base and build
   configuration, the API version check, the retry policy and budget (fake
@@ -886,7 +927,9 @@ listing wherever `frontend/node_modules` is installed.
   `vite preview` applying them, the “compare by” and “split by” choices and
   split links, the About page's logging statement, and the boot shell (no inline
   script/style; replaced by React).
-- Component: ActivityPicker (search/keyboard/presets/browse), warning and
+- Component: ActivityPicker (search/keyboard/presets/browse, and the list over
+  the chart: focus, Escape, closing by itself), the controls beside the chart
+  (`ChartControls.test.tsx`: what they send, what opening another chart sets), warning and
   error panels (incl. the `Retry-After` countdown), TrendChart partial-year and gap
   rendering and keyboard access.
 - Integration (MSW, fixtures = captured real payloads): result pages render
@@ -911,7 +954,7 @@ listing wherever `frontend/node_modules` is installed.
   and the prewarm list use 2026, results are cached under the 0326 version
   tag, and a shared link through 2026 opens unchanged (under the 0325
   release it loses 2026, with the note). The 2020 rules still hold: the
-  builder's 2020 note follows the year and the weights, a trend through 2026
+  controls' 2020 note follows the year and the weights, a trend through 2026
   shows 2020 as its partial-year point, pandemic weights stay 2019–2020
   only.
 - E2E (real API + fixture database via `scripts/e2e_backend.py`; every
@@ -919,8 +962,9 @@ listing wherever `frontend/node_modules` is installed.
   under the production CSP): the full first-time-user scenario, the
   comparison scenario, share-link reproduction in a fresh browser context,
   refresh, the 2020 partial-year point, error handling incl. backend-down recovery after the
-  cold-start budget (page clock), axe checks, keyboard operation, mobile
-  viewport; and the Phase 5 states with page.route: delayed `/meta`,
+  cold-start budget (page clock), a follow-up question asked beside the chart,
+  axe checks, keyboard operation, mobile viewport (the chart first, then its
+  controls; 44px targets); and the Phase 5 states with page.route: delayed `/meta`,
   incompatible API, a data release switch (reload notice), a
   `data_version_mismatch` 503, paused database, edge daily limit, rate-limit
   countdown, the boot fallback with the bundle blocked; the home page's
@@ -940,8 +984,8 @@ listing wherever `frontend/node_modules` is installed.
   deployed smoke collected them, so the compare view, the share and JSON
   actions, the error, quota, waking and version pages, the boot fallback and
   the phone layout ran unchecked.
-- Cross-browser: tests tagged `@core` — the first-time-user estimate, the
-  comparison, share links (copy, refresh, invalid), the 2020 partial-year point and chart
+- Cross-browser: tests tagged `@core` — the first-time-user estimate, a
+  follow-up question asked beside the chart, the comparison, share links (copy, refresh, invalid), the 2020 partial-year point and chart
   keyboard access, the split trend, the waking notice, and the headers/CSP
   journey — also run in Firefox and WebKit (`playwright.config.ts`). On the
   development machine (macOS 27) Playwright's Firefox build exits at launch
@@ -1238,7 +1282,7 @@ then replaces the metadata API calls).
 | Requests for the home page | 4 total, 1 API call (`/meta`) |
 | Route transition to /explore | ~97 ms, 3 API calls (population metadata, lexicon, presets — then cached for the session) |
 | Activity search keystrokes | 0 network requests |
-| Analysis requests | only on **Show chart** — never per keystroke |
+| Analysis requests | only on **Update chart** — never per keystroke |
 
 Slow analyses show an explanatory loading state. Uncached full-period
 variance took about 11 s on the Phase 4 laptop; the Phase 5 audit measured

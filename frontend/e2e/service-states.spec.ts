@@ -57,7 +57,7 @@ test(
     // Before the 3 s timer fires, the region is already in the page, empty:
     // text added to an existing live region is announced, a region mounted
     // together with its text often is not (review round 1).
-    await expect(page.getByText('Loading the chart builder…')).toBeVisible()
+    await expect(page.getByText('Loading the controls…')).toBeVisible()
     const regions = page.locator('output.service-notice-region')
     await expect(regions).toHaveCount(2)
     await expect(regions.first()).toBeEmpty()
@@ -82,8 +82,8 @@ test(
       await tabTo(page, page.getByRole('link', { name: 'Skip to content' }), 3)
     }
 
-    // The builder itself (its heading is there in every state).
-    await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible({
+    // The controls themselves (their heading is there in every state).
+    await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible({
       timeout: 15_000,
     })
     await expect(page.getByText(WAKING)).toHaveCount(0)
@@ -100,7 +100,9 @@ test('a share link waiting on /meta is "preparing", and sends nothing until /met
     await route.continue()
   })
   await page.goto(sleep2023)
-  await expect(page.locator('.loading-panel')).toContainText('Getting the chart ready…')
+  await expect(page.locator('.result-card .loading-panel')).toContainText(
+    'Getting the chart ready…',
+  )
   await expect(page.getByText('Working out the number…')).toHaveCount(0)
   expect(posts()).toBe(0)
   await expect(page.locator('.stat-value')).toHaveText('1h 15m', { timeout: 15_000 })
@@ -275,12 +277,12 @@ test('an exhausted database quota is one honest, accessible page', async ({ page
 })
 
 test(
-  'a paused page reached with "Show chart" takes the focus the navigation gave the analysis (review round 4)',
+  'a paused page reached with "Update chart" takes the focus its button had (review round 4)',
   CORE,
   async ({ page, browserName }) => {
-    // The navigation focuses the analysis heading; the paused state that then
-    // replaced the page unmounted it, and focus fell to <body>. The request is
-    // held until the heading has focus, so no timing is involved.
+    // The paused state replaces the page, the focused button with it, and
+    // focus fell to <body>. The request is held until the chart's own address
+    // is open, so no timing is involved.
     await withoutSnapshot(page)
     let release = () => {}
     const held = new Promise<void>((resolve) => {
@@ -301,11 +303,12 @@ test(
       })
     })
     await page.goto('/explore')
-    await page.getByRole('button', { name: 'Show chart' }).focus()
+    await page.getByRole('button', { name: 'Update chart' }).focus()
     await page.keyboard.press('Enter')
-    const analysisHeading = page.getByRole('heading', { level: 1 })
-    await expect(analysisHeading).toContainText('Sleeping', { timeout: 15_000 })
-    await expect(analysisHeading).toBeFocused()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Sleeping', {
+      timeout: 15_000,
+    })
+    await expect(page.getByRole('button', { name: 'Update chart' })).toBeFocused()
 
     release()
     const paused = page.getByRole('heading', {
@@ -425,7 +428,7 @@ test(
     await expect(page.getByTestId('day-fill')).toBeVisible()
 
     await page.goto('/explore')
-    await page.getByRole('radio', { name: 'Change over time' }).click()
+    await page.getByRole('radio', { name: 'Over time' }).click()
     await page.getByLabel('From', { exact: true }).selectOption('2019')
     await analyze(page)
     await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })

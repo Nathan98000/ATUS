@@ -673,7 +673,7 @@ Status values:
 | I11 | Applied | ADR-014: never alert on `atus_db_pool_requests_waiting` alone | — |
 | I12 | Applied | The scale floor of the criterion (F40) | see F40 |
 | I13 | Partly | The version has one source: `pyproject.toml` reads `atus_pipeline.__version__` (3278134). `deploy.yml` deploys only `vMAJOR.MINOR.PATCH` tags and does not compare the tag with `__version__`. No tag exists yet | `test_workflows.py::test_deploy_runs_only_on_tags_or_by_hand` |
-| I14 | Applied | Explore fetches the lexicon in parallel with `/meta` (`frontend/src/pages/ExplorePage.tsx`) | — |
+| I14 | Applied | Explore fetches the lexicon in parallel with `/meta` (`frontend/src/pages/ChartPage.tsx`) | — |
 
 ### What remains open
 

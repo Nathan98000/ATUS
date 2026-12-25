@@ -6,28 +6,29 @@
  *
  * Search finds the presets and everyday words too ("tv", "chores";
  * `synonyms.ts`), and every popular choice and selection says what it
- * includes, in plain names (review round 4).
+ * covers, in a few everyday words (`plainWords.ts`).
+ *
+ * The choice reads as one more menu of the chart's controls; its list needs
+ * more room than their column, so it opens over the chart beside them, and
+ * in the column's place where the controls are below the chart (review
+ * round 7).
  *
  * The search results implement the WAI-ARIA combobox/listbox pattern, which
  * a native <select> cannot express — the two rules below flag exactly that
  * pattern, so they are disabled for this file only.
  */
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-element-to-interactive-role */
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { refetchFailed, useActivities, useActivityPresets } from '../../api/queries'
 import type { ActivityEntry, ActivitySelection } from '../../api/types'
 import { dayPart } from '../../domain/dayParts'
+import { useStackedControls } from '../../components/useScreen'
 import { activityName, offeredPresets } from '../../domain/describe'
+import { stableActivity, type PresetDefinition } from '../results/partial2020'
 import { buildLexiconIndex, includedList, type LexiconIndex } from './lexicon'
+import { plainWords } from './plainWords'
 import { matchingSynonyms } from './synonyms'
-
-interface PresetDefinition {
-  name: string
-  label: string
-  include: string[]
-  exclude: string[]
-}
 
 /**
  * Top-level categories people ask about that no preset covers, offered
@@ -37,6 +38,14 @@ interface PresetDefinition {
  * category (its latest year and its full trend).
  */
 const POPULAR_CATEGORIES = ['15', '13', '03', '07']
+
+/**
+ * Presets that read as another popular one's twin: "Household activities"
+ * beside "Housework", and "Working and work-related activities" beside
+ * "Working (main and other jobs)" (review round 7). Search still finds both
+ * of each pair.
+ */
+const POPULAR_TWINS = ['household_activities_bls_table', 'work_related_bls_table']
 
 /** "Includes sleeping; sleeplessness", or '' when nothing is known. */
 function includesHint(included: Parameters<typeof includedList>[0]): string {
@@ -56,10 +65,15 @@ interface ActivityPickerProps {
 }
 
 export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) {
+  const id = useId()
   const activities = useActivities()
   const presets = useActivityPresets()
   const [open, setOpen] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // Over the chart, or in the page's own flow where the controls are below it.
+  const over = !useStackedControls()
 
   const index = useMemo(
     () => (activities.data ? buildLexiconIndex(activities.data.activities) : null),
@@ -67,10 +81,13 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
   )
   const presetList = presets.data?.presets ?? []
 
-  const select = (selection: ActivitySelection) => {
-    onChange(selection)
+  const close = () => {
     setOpen(false)
     toggleRef.current?.focus()
+  }
+  const select = (selection: ActivitySelection) => {
+    onChange(selection)
+    close()
   }
 
   // The lists are fetched once per page and never refetched in the
@@ -78,25 +95,83 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
   // panel opens, and from its "Try again" (review round 2).
   const retryFailedLists = () => refetchFailed(activities, presets)
 
+  // The panel opens where there is room for all of it.
+  useEffect(() => {
+    if (open) panelRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [open])
+
+  // On the document, so the search box clears itself first (its own Escape).
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setOpen(false)
+      toggleRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  // Over the chart it hides what is under it, so it closes when the visitor
+  // moves on: a click elsewhere, or Tab past its end. In the page's flow it
+  // stays: closing would pull the page up from under a finger.
+  const closesByItself = open && over
+  useEffect(() => {
+    if (!closesByItself) return
+    const outside = (target: EventTarget | null) =>
+      target instanceof Node && pickerRef.current?.contains(target) === false
+    const onLeave = (event: Event) => {
+      if (outside(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onLeave)
+    document.addEventListener('focusin', onLeave)
+    return () => {
+      document.removeEventListener('pointerdown', onLeave)
+      document.removeEventListener('focusin', onLeave)
+    }
+  }, [closesByItself])
+
+  const { name, hint } = selected(value, index, presetList)
   return (
-    <div className="activity-picker">
-      <SelectionSummary value={value} index={index} presets={presetList}>
-        <button
-          ref={toggleRef}
-          type="button"
-          className="btn btn--small"
-          aria-expanded={open}
-          onClick={() => {
-            if (!open) retryFailedLists()
-            setOpen(!open)
-          }}
-        >
-          {open ? 'Close' : 'Change activity'}
-        </button>
-      </SelectionSummary>
+    <div className="field activity-picker" ref={pickerRef}>
+      <span className="field__label" id={`${id}-label`}>
+        Activity
+      </span>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="activity-picker__toggle"
+        aria-labelledby={`${id}-label ${id}-name`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) retryFailedLists()
+          setOpen(!open)
+        }}
+      >
+        <span id={`${id}-name`}>{name}</span>
+      </button>
+      {hint ? (
+        <p className="field-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      ) : null}
       {error ? <p className="error-text">{error}</p> : null}
       {open ? (
-        <div className="activity-picker__panel">
+        <div
+          className="activity-picker__panel"
+          ref={panelRef}
+          role="group"
+          aria-label="Choose an activity"
+        >
+          <button
+            type="button"
+            className="activity-picker__close"
+            aria-label="Close the activity list"
+            onClick={close}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
           {activities.isPending || presets.isPending ? (
             <output className="field-hint" style={{ display: 'block' }}>
               Loading the activity list…
@@ -120,11 +195,10 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
             <PickerPanel
               index={index}
               presets={presetList}
+              // A phone's keyboard would cover the list as it opens.
+              focusSearch={over}
               onSelect={select}
-              onClose={() => {
-                setOpen(false)
-                toggleRef.current?.focus()
-              }}
+              onClose={close}
             />
           )}
         </div>
@@ -133,42 +207,20 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
   )
 }
 
-/**
- * The selected activity: its name with the button that changes it right
- * beside it (review round 5: at the card's far edge it read as unrelated),
- * then what it includes.
- */
-function SelectionSummary({
-  value,
-  index,
-  presets,
-  children,
-}: {
-  value: ActivitySelection
-  index: LexiconIndex | null
-  presets: readonly PresetDefinition[]
-  /** The "Change activity" button. */
-  children: ReactNode
-}) {
-  const layout = (name: ReactNode, hint: string) => (
-    <div className="activity-picker__current">
-      <div className="activity-picker__line">
-        {name}
-        {children}
-      </div>
-      {hint ? <span className="field-hint activity-picker__includes">{hint}</span> : null}
-    </div>
-  )
+/** The selected activity: its name, and in a few words what it covers. */
+function selected(
+  selection: ActivitySelection,
+  index: LexiconIndex | null,
+  presets: readonly PresetDefinition[],
+): { name: string; hint: string } {
+  // A chart's own link names a preset's codes, not the preset.
+  const value = stableActivity(selection, presets)
   if (value.preset != null) {
     const preset = presets.find((candidate) => candidate.name === value.preset)
-    const hint =
-      preset && index ? includesHint(index.included(preset.include, preset.exclude)) : ''
-    return layout(
-      <span className="activity-picker__name">
-        {activityName(preset?.label ?? value.preset)}
-      </span>,
-      hint,
-    )
+    return {
+      name: activityName(preset?.label ?? value.preset),
+      hint: preset ? presetHint(preset, index) : plainWords({ preset: value.preset }),
+    }
   }
   const codes = value.include ?? []
   const part = dayPart(value)
@@ -176,39 +228,44 @@ function SelectionSummary({
     // Opened from a bar of the home page's whole day (review round 7), under
     // its bar's name: the survey's own name for one code would leave out
     // what the part leaves out ("Personal care, including sleep").
-    const hint =
-      part.covers === undefined
-        ? index
-          ? includesHint(index.included(codes))
-          : ''
-        : `Covers ${part.covers}`
-    return layout(<span className="activity-picker__name">{part.name}</span>, hint)
+    return {
+      name: part.name,
+      hint:
+        part.covers !== undefined
+          ? `Covers ${part.covers}`
+          : index
+            ? codeHint(codes[0] as string, index)
+            : '',
+    }
   }
   const excluded = value.exclude?.length ?? 0
   // A link's exclusions are said, so its one code is not named alone.
   if (codes.length === 1 && excluded === 0 && index) {
     const code = codes[0] as string
     const entry = index.byCode.get(code)
-    const hint = index.offeredLeafCount(code) > 1 ? includesHint(index.included(codes)) : ''
-    return layout(
-      <span className="activity-picker__name">
-        {entry ? activityName(entry.name) : `Activity ${code}`}
-      </span>,
-      hint,
-    )
+    return {
+      name: entry ? activityName(entry.name) : `Activity ${code}`,
+      hint: codeHint(code, index),
+    }
   }
-  return layout(
-    <span>
-      <span className="activity-picker__name">
-        {value.label != null ? activityName(value.label) : 'Custom selection'}
-      </span>
-      <span className="field-hint">
-        {' '}
-        — {codes.length} {codes.length === 1 ? 'code' : 'codes'}
-        {excluded > 0 ? `, ${excluded} excluded` : ''}
-      </span>
-    </span>,
-    '',
+  return {
+    name: value.label != null ? activityName(value.label) : 'Custom selection',
+    hint: `${codes.length} ${codes.length === 1 ? 'code' : 'codes'}${excluded > 0 ? `, ${excluded} excluded` : ''}`,
+  }
+}
+
+function presetHint(preset: PresetDefinition, index: LexiconIndex | null): string {
+  return (
+    plainWords({ preset: preset.name }) ||
+    (index ? includesHint(index.included(preset.include, preset.exclude)) : '')
+  )
+}
+
+/** What one code covers: nothing to add for a single activity. */
+function codeHint(code: string, index: LexiconIndex): string {
+  return (
+    plainWords({ code }) ||
+    (index.offeredLeafCount(code) > 1 ? includesHint(index.included([code])) : '')
   )
 }
 
@@ -219,31 +276,42 @@ interface PickerOption {
   /** The path above an entry, outermost first. */
   path: string[]
   hint: string
+  /** Whether "Popular activities" lists it, as far as the presets go. */
+  popular?: boolean
   selection: ActivitySelection
 }
 
 function PickerPanel({
   index,
   presets,
+  focusSearch,
   onSelect,
   onClose,
 }: {
   index: LexiconIndex
   presets: readonly PresetDefinition[]
+  /** Whether the search box takes the focus as the list opens. */
+  focusSearch: boolean
   onSelect: (selection: ActivitySelection) => void
   onClose: () => void
 }) {
   const listboxId = useId()
+  const searchRef = useRef<HTMLInputElement>(null)
   const browseRef = useRef<HTMLHeadingElement>(null)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const offered = useMemo(() => offeredPresets(presets), [presets])
 
+  useEffect(() => {
+    if (focusSearch) searchRef.current?.focus()
+  }, [focusSearch])
+
   const presetOption = (preset: PresetDefinition): PickerOption => ({
     key: `preset-${preset.name}`,
     name: activityName(preset.label),
     path: [],
-    hint: includesHint(index.included(preset.include, preset.exclude)),
+    hint: presetHint(preset, index),
+    popular: !POPULAR_TWINS.includes(preset.name),
     selection: { preset: preset.name },
   })
   const entryOption = (entry: ActivityEntry): PickerOption => ({
@@ -324,6 +392,8 @@ function PickerPanel({
       else onClose()
       return
     }
+    // Enter chooses here; it never sends the form the box is in.
+    if (event.key === 'Enter') event.preventDefault()
     if (results.length === 0) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -332,7 +402,6 @@ function PickerPanel({
       event.preventDefault()
       setActiveIndex((current) => Math.max(current - 1, 0))
     } else if (event.key === 'Enter') {
-      event.preventDefault()
       const option = results[activeIndex]
       if (option) onSelect(option.selection)
     }
@@ -345,12 +414,11 @@ function PickerPanel({
   }
 
   const popular = [
-    ...offered.map(presetOption),
+    ...offered.map(presetOption).filter((option) => option.popular),
     ...POPULAR_CATEGORIES.flatMap((code) => {
       const entry = index.byCode.get(code)
       if (!entry || index.offeredLeafCount(code) === 0) return []
-      const option = entryOption(entry)
-      return [{ ...option, hint: includesHint(index.included([code])) }]
+      return [{ ...entryOption(entry), hint: codeHint(code, index) }]
     }),
   ]
 
@@ -360,6 +428,7 @@ function PickerPanel({
         <label htmlFor={`${listboxId}-input`}>Search activities</label>
         <input
           id={`${listboxId}-input`}
+          ref={searchRef}
           type="search"
           role="combobox"
           aria-expanded={query.trim() !== ''}
@@ -428,11 +497,9 @@ function PickerPanel({
                   {option.path.map((ancestor) => `${ancestor} › `).join('')}
                   <b>{option.name}</b>
                 </span>
-                {option.hint || option.key.startsWith('preset-') ? (
+                {option.hint || option.popular ? (
                   <span className="field-hint">
-                    {option.key.startsWith('preset-')
-                      ? ['Popular', option.hint].filter(Boolean).join(' · ')
-                      : option.hint}
+                    {[option.popular ? 'Popular' : '', option.hint].filter(Boolean).join(' · ')}
                   </span>
                 ) : null}
               </button>
@@ -440,42 +507,48 @@ function PickerPanel({
           ))}
         </ul>
       ) : (
-        <>
-          <h3 className="activity-picker__heading">Popular activities</h3>
-          <ul className="popular-options" aria-label="Popular activities">
-            {popular.map((option) => (
-              <li key={option.key} className="popular-option">
-                <button
-                  type="button"
-                  className="popular-option__button"
-                  aria-describedby={option.hint ? `${listboxId}-${option.key}` : undefined}
-                  onClick={() => onSelect(option.selection)}
-                >
-                  {option.name}
-                </button>
-                {option.hint ? (
-                  <span className="popular-option__hint" id={`${listboxId}-${option.key}`}>
-                    {option.hint}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <h3 className="activity-picker__heading" ref={browseRef} tabIndex={-1}>
-            Browse all activities
-          </h3>
-          <p className="field-hint">Selecting a category includes every activity beneath it.</p>
-          <ul className="activity-tree" aria-label="Activity categories">
-            {index.topLevel.map((entry) => (
-              <TreeNode
-                key={entry.code}
-                entry={entry}
-                index={index}
-                onSelect={(chosen) => onSelect({ include: [chosen.code], label: chosen.name })}
-              />
-            ))}
-          </ul>
-        </>
+        <div className="activity-picker__lists">
+          <div>
+            <h3 className="activity-picker__heading">Popular activities</h3>
+            <ul className="popular-options" aria-label="Popular activities">
+              {popular.map((option) => (
+                <li key={option.key} className="popular-option">
+                  <button
+                    type="button"
+                    className="popular-option__button"
+                    aria-describedby={option.hint ? `${listboxId}-${option.key}` : undefined}
+                    onClick={() => onSelect(option.selection)}
+                  >
+                    {option.name}
+                  </button>
+                  {option.hint ? (
+                    <span className="popular-option__hint" id={`${listboxId}-${option.key}`}>
+                      {option.hint}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="activity-picker__heading" ref={browseRef} tabIndex={-1}>
+              Browse all activities
+            </h3>
+            <p className="field-hint">A category includes everything under it.</p>
+            <ul className="activity-tree" aria-label="Activity categories">
+              {index.topLevel.map((entry) => (
+                <TreeNode
+                  key={entry.code}
+                  entry={entry}
+                  index={index}
+                  onSelect={(chosen) =>
+                    onSelect({ include: [chosen.code], label: chosen.name })
+                  }
+                />
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
   )

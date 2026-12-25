@@ -338,8 +338,8 @@ database under the equivalence criterion (ADR-013, Decision 10).
 ## Frontend
 
 ATUS Explorer (`frontend/`) is a client-side React 19 + TypeScript SPA built
-with Vite (ADR-007): an analysis builder, result views with uncertainty and
-methodology, hand-rolled SVG charts with explicit 2020 gaps (ADR-010), and
+with Vite (ADR-007): one page with a chart and its controls, result views with
+uncertainty, hand-rolled SVG charts with explicit 2020 gaps (ADR-010), and
 shareable URLs that encode the canonical spec (ADR-009). Short links are
 deferred (ADR-016).
 

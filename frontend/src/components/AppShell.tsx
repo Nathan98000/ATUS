@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, NavigationType, useLocation, useNavigationType } from 'react-router'
 
+import type { ChartHistoryState } from '../domain/historyState'
 import { ServiceNotice } from './ServiceNotice'
 import { NavigationFocus, PAGE_HEADING } from './useRetryFocus'
 
@@ -10,7 +11,9 @@ import { NavigationFocus, PAGE_HEADING } from './useRetryFocus'
  * Tab continues from it instead of from the top of the document (review
  * round 2). Not on the first page of a visit (the browser's own load), and
  * not when only the query string is replaced: that is the analysis page
- * rewriting its URL to the canonical spec, not a new page. A link to a part
+ * rewriting its URL to the canonical spec, not a new page. Nor when "Update
+ * chart" draws a chart beside its controls: focus stays on them for the next
+ * change, and the page announces the chart (review round 7). A link to a part
  * of a page ("/about#how-sure", from a result's "What does 95% mean?") moves
  * focus, and so the view, to that part instead — on the first page of a
  * visit too, since the browser cannot scroll to a part not yet drawn
@@ -21,7 +24,8 @@ import { NavigationFocus, PAGE_HEADING } from './useRetryFocus'
  * heading moves focus to its own (review round 4).
  */
 function useFocusOnNavigation(): RefObject<boolean> {
-  const { pathname, search, hash } = useLocation()
+  const { pathname, search, hash, state } = useLocation()
+  const updatedBeside = (state as ChartHistoryState | null)?.updated === 'beside'
   const navigationType = useNavigationType()
   // No part of a page is shown yet: a first visit to "#how-sure" goes there.
   const shown = useRef({ pathname, search, hash: '' })
@@ -38,9 +42,10 @@ function useFocusOnNavigation(): RefObject<boolean> {
       hash.length > 1 && (newPage || hash !== before.hash)
         ? document.getElementById(decodeURIComponent(hash.slice(1)))
         : null
+    const stays = updatedBeside && navigationType === NavigationType.Push
     if (part !== null) part.focus()
-    else if (newPage) document.querySelector<HTMLElement>(PAGE_HEADING)?.focus()
-  }, [pathname, search, hash, navigationType])
+    else if (newPage && !stays) document.querySelector<HTMLElement>(PAGE_HEADING)?.focus()
+  }, [pathname, search, hash, navigationType, updatedBeside])
   return navigated
 }
 

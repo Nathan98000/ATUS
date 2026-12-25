@@ -1,6 +1,6 @@
 /**
- * The primary end-to-end scenario: home → explore → search activity →
- * population → year → statistic → run → understand result (spec §138).
+ * The primary end-to-end scenario: home → make a chart → search activity →
+ * population → year → statistic → update → understand result (spec §138).
  */
 import { expect, test } from './fixtures'
 
@@ -22,7 +22,7 @@ test('a first-time user completes an estimate from the home page', CORE, async (
 
   await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).click()
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-  // The builder opens on a trend; this visitor wants one number.
+  // The page opens on a trend; this visitor wants one number.
   await chooseOneNumber(page)
 
   // The activity lexicon is discovered from the API and searchable.
@@ -72,6 +72,60 @@ test('the loading state announces the calculation', async ({ page }) => {
   await expect(page.getByText('Working out the number…').first()).toBeVisible()
   await expect(page.locator('.stat-value')).toBeVisible({ timeout: 15_000 })
 })
+
+test(
+  'a follow-up question is asked beside the chart (review round 7)',
+  CORE,
+  async ({ page }) => {
+    // As the site writes its links, every setting stated: no note above the chart.
+    await page.goto(
+      analysisUrl('estimate', {
+        measure: 'average_minutes_per_day',
+        activity: { preset: 'sleep' },
+        years: [2023],
+        population: {},
+        weights: 'multiyear',
+        variance: 'replicate',
+        confidence_level: 0.95,
+      }),
+    )
+    const figure = page.locator('.stat-value')
+    await expect(figure).toHaveText('1h 15m', { timeout: 15_000 })
+    const update = page.getByRole('button', { name: 'Update chart' })
+    const year = page.getByLabel('Year', { exact: true })
+    // Chart and controls on one screen, side by side.
+    for (const part of [figure, year]) await expect(part).toBeInViewport()
+    const [controls, card] = [
+      await page.locator('.controls').boundingBox(),
+      await page.locator('.result-card').boundingBox(),
+    ]
+    expect((controls?.x ?? 0) + (controls?.width ?? 0)).toBeLessThan(card?.x ?? 0)
+    expect(controls?.y).toBe(card?.y)
+
+    // Nothing changes until it is asked for; then the chart does, in place.
+    await year.selectOption('2019')
+    await expect(page.getByText("The chart doesn't show this yet.")).toBeVisible()
+    await expect(figure).toHaveText('1h 15m')
+    await update.click()
+    await expect(figure).toHaveText('4h', { timeout: 15_000 })
+    await expect(year).toHaveValue('2019')
+    await expect(page.getByText("The chart doesn't show this yet.")).toHaveCount(0)
+
+    // The activity list opens over the chart, wider than the controls, and
+    // closes when the visitor turns to something else.
+    await page.getByRole('button', { name: 'Activity Sleeping' }).click()
+    const list = page.getByRole('group', { name: 'Choose an activity' })
+    await expect(list).toBeInViewport({ ratio: 0.99 })
+    expect((await list.boundingBox())?.width ?? 0).toBeGreaterThan(600)
+    await page.locator('.result-lead').click({ position: { x: 5, y: 5 } })
+    await expect(list).toHaveCount(0)
+
+    // Back is the earlier chart, with its controls.
+    await page.goBack()
+    await expect(figure).toHaveText('1h 15m', { timeout: 15_000 })
+    await expect(year).toHaveValue('2023')
+  },
+)
 
 test('an estimate can be viewed as a trend across all available years', async ({ page }) => {
   await page.goto('/explore')

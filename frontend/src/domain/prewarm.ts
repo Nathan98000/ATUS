@@ -298,7 +298,7 @@ export function prewarmedAnalyses(input: PrewarmInput): PrewarmedAnalysis[] {
     }
   }
 
-  // "Adjust analysis" then Analyze, unchanged: the builder states every
+  // Asked for again from the controls: the builder states every
   // default, so a starter comes back in other bytes. Estimate and trend
   // starters land on entries above; a comparison starter keeps its own
   // labels and would otherwise miss the snapshot (review round 2). A split

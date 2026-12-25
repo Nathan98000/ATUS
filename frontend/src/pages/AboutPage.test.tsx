@@ -75,13 +75,14 @@ describe('About page: privacy and logs', () => {
     expect(text).toMatch(/restore deleted data for up to 30 days/)
   })
 
-  it('names both triggers of the empty wake request and its rate (review round 2)', () => {
-    // prewake() runs on entering Explore and from runAnalysis for any analysis
-    // the static snapshot does not hold, at most once per PREWAKE_INTERVAL_MS.
+  it('names every trigger of the empty wake request and its rate (review round 2)', () => {
+    // prewake() runs on entering /explore, on a first change of the controls
+    // (review round 7), and from runAnalysis for any analysis the static
+    // snapshot does not hold, at most once per PREWAKE_INTERVAL_MS.
     renderWithProviders(<AboutPage />)
     const text = (privacySection().textContent ?? '').replace(/\s+/g, ' ')
     expect(text).toMatch(
-      /Opening the analysis builder, or an analysis that is not among the pre-computed ones, also sends one empty request/,
+      /Opening “Make a chart”, changing a chart's controls, or opening an analysis that is not among the pre-computed ones, also sends one empty request/,
     )
     expect(text).toContain(`at most once every ${PREWAKE_INTERVAL_MS / 60_000} minutes`)
   })

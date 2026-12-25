@@ -24,7 +24,7 @@ import { COLD_START_BUDGET_MS } from '../api/resilience'
 import { LocationProbe, narrowScreen, testQueryClient, withFakeClock } from '../test/render'
 import { analysisHeaders, api, errorResponse, server } from '../test/server'
 import { withAnalysisSettings } from '../features/builder/state'
-import { AnalysisPage } from './AnalysisPage'
+import { ChartPage } from './ChartPage'
 
 const sleepSpec: EstimateRequest = {
   measure: 'average_minutes_per_day',
@@ -47,13 +47,21 @@ function renderAnalysisRoute(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[route]}>
         <Routes>
-          <Route path="/analysis/:operation" element={<AnalysisPage />} />
+          <Route element={<ChartPage />}>
+            <Route path="/explore" element={null} />
+            <Route path="/analysis/:operation" element={null} />
+          </Route>
         </Routes>
         {navTo ? <Link to={navTo}>go-to-next</Link> : null}
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+/** The small line beside the chart's topic: what is shown, for whom, when. */
+function details(): HTMLElement {
+  return screen.getByRole('heading', { level: 1 }).nextElementSibling as HTMLElement
 }
 
 describe('estimate results', () => {
@@ -100,12 +108,11 @@ describe('estimate results', () => {
     ).toBeTruthy()
   })
 
-  it('puts the buttons before the chart, and after it on a phone (review round 7)', async () => {
+  it('puts the buttons before the answer, and after it on a phone (review round 7)', async () => {
     const follows = () => {
-      const card = screen.getByRole('region', { name: 'Estimate' })
+      const figure = screen.getByText('8h 49m')
       const copy = screen.getByRole('button', { name: 'Copy link' })
-      expect(screen.getByRole('link', { name: 'Change this chart' })).toBeInTheDocument()
-      return Boolean(card.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING)
+      return Boolean(figure.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING)
     }
     const route = `/analysis/estimate?spec=${encodeSpec(sleepSpec)}`
     const { unmount } = renderAnalysisRoute(route)
@@ -243,9 +250,9 @@ describe('trend and compare results', () => {
     expect(screen.queryByText(/Activity codes/)).not.toBeInTheDocument()
     // The heading drops the definition parenthetical altogether.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Leisure and sports$/)
-    expect(
-      screen.getByText('Average time per day · Americans age 15 and over · 2003–2025'),
-    ).toBeInTheDocument()
+    expect(details()).toHaveTextContent(
+      /^Average time per day · Americans age 15 and over · 2003–2025$/,
+    )
     expect(screen.queryByText(/BLS table/)).not.toBeInTheDocument()
     // The answer leads, from full-year estimates only: latest and first year
     // in words, and no range beside a partial year (review round 5).
@@ -316,9 +323,9 @@ describe('trend and compare results', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       /^Household activities: Household children present vs No household children$/,
     )
-    expect(
-      screen.getByText('Average time per day · Americans age 15 and over · 2025'),
-    ).toBeInTheDocument()
+    expect(details()).toHaveTextContent(
+      /^Average time per day · Americans age 15 and over · 2025$/,
+    )
   })
 
   it("names a comparison's shared population outside the collapsed panels (review round 3)", async () => {
@@ -338,8 +345,8 @@ describe('trend and compare results', () => {
     await screen.findByTestId('difference')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/: Men vs Women$/)
     expect(document.title).toMatch(/Men vs Women — Ages 65 and over — 2025 · ATUS Explorer$/)
-    const line = screen.getByText(/Both groups: Ages 65 and over · 2025$/)
-    expect(line.closest('details')).toBeNull()
+    expect(details()).toHaveTextContent(/Both groups: Ages 65 and over · 2025$/)
+    expect(details().closest('details')).toBeNull()
   })
 })
 
@@ -415,7 +422,9 @@ describe('error handling', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('not statistically supported')
     expect(alert).toHaveTextContent(/data collection was suspended/)
-    expect(screen.getAllByRole('link', { name: 'Change this chart' }).length).toBeGreaterThan(0)
+    // The controls are on the page: the button leads to them (review round 7).
+    await userEvent.click(within(alert).getByRole('button', { name: 'Change this chart' }))
+    expect(screen.getByRole('heading', { name: 'Change this chart' })).toHaveFocus()
   })
 
   it('distinguishes a down backend from an invalid request', async () => {
@@ -513,10 +522,7 @@ describe('error handling', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Today’s capacity for long analyses is used up')
     expect(alert).toHaveTextContent('Analyses of up to 7 years')
-    expect(within(alert).getByRole('link', { name: 'Change this chart' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^\/explore\?op=trend&spec=/),
-    )
+    expect(within(alert).getByRole('button', { name: 'Change this chart' })).toBeInTheDocument()
     expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })
@@ -586,9 +592,9 @@ describe('a trend split into groups', () => {
     // A legend names the lines; no band is drawn for several.
     expect(screen.getByText('Sex')).toHaveClass('chart-legend__title')
     expect(screen.queryByTestId('ci-band')).not.toBeInTheDocument()
-    expect(
-      screen.getByText('Average time per day by sex · Americans age 15 and over · 2003–2025'),
-    ).toBeInTheDocument()
+    expect(details()).toHaveTextContent(
+      /^Average time per day by sex · Americans age 15 and over · 2003–2025$/,
+    )
     expect(
       screen.getByText(/^In 2025, men spent 5 hours 10 minutes a day on leisure and sports/),
     ).toBeInTheDocument()
@@ -616,10 +622,8 @@ describe('a trend split into groups', () => {
     expect(screen.getByTestId('location').textContent).toContain(
       '&split=sex&groups=male,female',
     )
-    expect(screen.getByRole('link', { name: 'Change this chart' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('&split=sex&groups=male,female'),
-    )
+    // The controls hold it too.
+    expect(await screen.findByLabelText('Separate lines for')).toHaveValue('sex')
   })
 
   it('a split this release does not offer is an invalid link', async () => {

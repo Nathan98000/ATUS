@@ -1,11 +1,11 @@
 /**
  * Mobile viewport (Pixel 7): the core workflow must remain usable —
- * stacked controls, no horizontal page scrolling, readable results.
+ * controls below the chart, no horizontal page scrolling, readable results.
  */
 import type { Page } from '@playwright/test'
 
 import { expect, test, withWholeDay } from './fixtures'
-import { analysisUrl } from './helpers'
+import { analysisUrl, analyze } from './helpers'
 
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -23,20 +23,20 @@ test('the core workflow works on a phone without horizontal scrolling', async ({
 
   await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).click()
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible()
   await noHorizontalScroll()
 
   await page.getByRole('radio', { name: 'One number' }).click()
   await page.getByLabel('Year', { exact: true }).selectOption('2023')
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
   await expect(page.locator('.stat-value')).toHaveText('1h 15m', { timeout: 15_000 })
   await noHorizontalScroll()
 
   // The trend chart scales to the viewport.
   await page.goto('/explore')
-  await page.getByRole('radio', { name: 'Change over time' }).click()
+  await page.getByRole('radio', { name: 'Over time' }).click()
   await page.getByLabel('From', { exact: true }).selectOption('2019')
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
   await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
   await noHorizontalScroll()
 
@@ -47,15 +47,15 @@ test('the core workflow works on a phone without horizontal scrolling', async ({
 test('comparison groups stack vertically and stay readable', async ({ page }) => {
   await page.goto('/explore')
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Compare two groups' }).click()
+  await page.getByRole('radio', { name: 'Two groups' }).click()
 
   const first = page.getByLabel('First group')
   const second = page.getByLabel('Second group')
   await expect(first).toBeVisible()
   const boxA = await first.boundingBox()
   const boxB = await second.boundingBox()
-  // Stacked, not side by side — and wide enough to show their values: beside
-  // "Compare by" they shrank to 82px and read "Ages" (review round 4).
+  // Stacked, not side by side — and wide enough to show their values: they
+  // once shrank to 82px and read "Ages" (review round 4).
   expect(boxB?.y ?? 0).toBeGreaterThan((boxA?.y ?? 0) + (boxA?.height ?? 0) - 1)
   expect(boxA?.width ?? 0).toBeGreaterThan(200)
   await page.getByLabel('Compare by').selectOption('age')
@@ -64,7 +64,7 @@ test('comparison groups stack vertically and stay readable', async ({ page }) =>
   await expectNoHorizontalScroll(page)
 
   await page.getByLabel('Year', { exact: true }).selectOption('2023')
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
   await expect(page.getByTestId('difference')).toBeVisible({ timeout: 15_000 })
 })
 
@@ -99,18 +99,66 @@ test('long labels without spaces wrap instead of widening the page (review round
   await expectNoHorizontalScroll(page)
 })
 
-test('the summary bar keeps who and when in view on a phone (review round 6)', async ({
+test('the chart comes first on a phone, and "Change" leads to its controls (review round 7)', async ({
   page,
 }) => {
+  await page.goto(analysisUrl('estimate', { activity: { preset: 'sleep' }, years: [2023] }))
+  await expect(page.locator('.stat-value')).toBeInViewport({ timeout: 15_000 })
+  const bar = page.locator('.chart-bar')
+  await expect(bar).toHaveText(/^Sleeping\s· Everyone\s· 2023/)
+
+  // The controls are below the chart; the button brings them up.
+  const controls = page.getByRole('region', { name: 'Change this chart' })
+  const year = controls.getByLabel('Year', { exact: true })
+  await expect(year).toBeVisible()
+  await bar.getByRole('button', { name: 'Change this chart' }).click()
+  await expect(controls.getByRole('heading', { name: 'Change this chart' })).toBeInViewport()
+
+  // Updating goes back up to the chart, which has the focus.
+  await year.selectOption('2019')
+  await analyze(page)
+  await expect(page.locator('.stat-value')).toHaveText('4h', { timeout: 15_000 })
+  await expect(page.locator('.stat-value')).toBeInViewport()
+  await expect(bar).toContainText('2019')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
+test('buttons and menus are tall enough for a finger on a phone (review round 7)', async ({
+  page,
+}) => {
+  /**
+   * Controls under 44px in one direction (WCAG 2.5.5); links in text may be.
+   * A popular activity's button covers its whole card.
+   */
+  const tooSmall = () =>
+    page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          'main button:not(.popular-option__button), .popular-option, main select, main input:not([type="radio"], [type="checkbox"]), .site-header nav a, .segment, .split-picker__option',
+        ),
+      )
+        .filter((element) => {
+          const box = element.getBoundingClientRect()
+          const inText = element.matches('.link-button')
+          return box.width > 0 && !inText && (box.height < 43.5 || box.width < 43.5)
+        })
+        .map((element) => `${element.className} ${element.textContent?.trim().slice(0, 30)}`),
+    )
   await page.goto('/explore')
-  await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
-  // The activity takes one line; who and when always the next (two clamped
-  // lines used to end at "Everyone age 15 and…").
-  const who = page.locator('.builder-summary__who')
-  await expect(who).toBeVisible()
-  // "When" follows a no-break space, so a line never starts with its dot.
-  await expect(who).toHaveText(/Everyone age 15 and over\s·\s\d{4}/)
-  expect(await who.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+  await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible()
+  await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
+  await page.getByLabel('Separate lines for').selectOption('sex')
+  await page.getByLabel('Add a filter').selectOption('age')
+  await page.getByLabel('Age', { exact: true }).selectOption('other')
+  await page.getByRole('button', { name: /^Activity / }).click()
+  await expect(page.getByRole('list', { name: 'Activity categories' })).toBeVisible()
+  expect(await tooSmall()).toEqual([])
+  await expectNoHorizontalScroll(page)
+
+  await page.getByRole('radio', { name: 'Two groups' }).click()
+  await page.getByLabel('Compare by').selectOption('custom')
+  expect(await tooSmall()).toEqual([])
+  await expectNoHorizontalScroll(page)
 })
 
 test('the home page’s button and first bars are on a phone’s first screen (review round 7)', async ({

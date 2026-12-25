@@ -76,7 +76,7 @@ Everything in this section is **PROJECTION**. It is an assumption about how a po
 | Visits | 30 per typical day, over about 12 waking hours, plus one spike day per month with 300 visits (for example, a social-media share). A month = 30 typical days + 1 spike day = 1,200 visits |
 | Static requests per visit | about 10 (HTML, JS, CSS, snapshot files). Unmetered |
 | Analyses viewed per visit | 3: 1.5 from the static snapshot, 0.5 KV hits (repeated share links), 1.0 uncached (reaches Render and Neon) |
-| Wake calls per visit | 0.5 (entering Explore, or opening a share link that is not in the snapshot) |
+| Wake calls per visit | 0.5 (entering “Make a chart”, a first change of a chart's controls, or opening a share link that is not in the snapshot) |
 | Worker requests per visit | 2.0 = 1.5 analysis POSTs + 0.5 wake calls. Metadata is static |
 | Uncached analyses | 1,200 per month; 30% multi-year ("heavy") |
 | Visits with at least one uncached analysis | about 60%, i.e. 18 per typical day |

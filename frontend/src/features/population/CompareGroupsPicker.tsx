@@ -1,7 +1,7 @@
 /**
  * The two groups of a comparison: "Compare by" one dimension and pick its
- * two values, or build custom groups with the full filters. Filters that
- * apply to both groups sit below, added one at a time.
+ * two values, or build custom groups with the full filters, one under the
+ * other. Filters that apply to both groups sit below, added one at a time.
  */
 import { useId } from 'react'
 
@@ -73,49 +73,45 @@ export function CompareGroupsPicker({
 
   return (
     <div className="compare-groups">
-      <div className="compare-groups__row">
-        <div className="field compare-groups__by">
-          <label htmlFor={`${id}-by`}>Compare by</label>
-          <select
-            id={`${id}-by`}
-            value={compareBy}
-            onChange={(event) => chooseDimension(event.target.value as CompareBy)}
-          >
-            {choices.map((candidate) => (
-              <option key={candidate.by} value={candidate.by}>
-                {candidate.label}
-              </option>
-            ))}
-            <option value="custom">Custom groups…</option>
-          </select>
-        </div>
-        {choice ? (
-          <div className="compare-groups__pair">
-            {(['A', 'B'] as const).map((group, index) => (
-              <div key={group} className="field compare-groups__value">
-                <label htmlFor={`${id}-${group}`}>
-                  <span
-                    className={`compare-groups__swatch compare-groups__swatch--${group.toLowerCase()}`}
-                    aria-hidden="true"
-                  />
-                  {index === 0 ? 'First group' : 'Second group'}
-                </label>
-                <select
-                  id={`${id}-${group}`}
-                  value={keyOf(choice, group === 'A' ? state.labelA : state.labelB)}
-                  onChange={(event) => chooseValue(choice, group, event.target.value)}
-                >
-                  {choice.options.map((candidate) => (
-                    <option key={candidate.key} value={candidate.key}>
-                      {candidate.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        ) : null}
+      <div className="field">
+        <label htmlFor={`${id}-by`}>Compare by</label>
+        <select
+          id={`${id}-by`}
+          value={compareBy}
+          onChange={(event) => chooseDimension(event.target.value as CompareBy)}
+        >
+          {choices.map((candidate) => (
+            <option key={candidate.by} value={candidate.by}>
+              {candidate.label}
+            </option>
+          ))}
+          <option value="custom">Custom groups…</option>
+        </select>
       </div>
+      {choice
+        ? (['A', 'B'] as const).map((group, index) => (
+            <div key={group} className="field compare-groups__value">
+              <label htmlFor={`${id}-${group}`}>
+                <span
+                  className={`compare-groups__swatch compare-groups__swatch--${group.toLowerCase()}`}
+                  aria-hidden="true"
+                />
+                {index === 0 ? 'First group' : 'Second group'}
+              </label>
+              <select
+                id={`${id}-${group}`}
+                value={keyOf(choice, group === 'A' ? state.labelA : state.labelB)}
+                onChange={(event) => chooseValue(choice, group, event.target.value)}
+              >
+                {choice.options.map((candidate) => (
+                  <option key={candidate.key} value={candidate.key}>
+                    {candidate.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))
+        : null}
 
       {choice && state.labelA === state.labelB ? (
         <p className="error-text">Choose two different groups.</p>
@@ -144,7 +140,7 @@ export function CompareGroupsPicker({
               className={`group-editor group-editor--${group.key.toLowerCase()}`}
             >
               <legend>Group {group.key}</legend>
-              <div className="field" style={{ marginBottom: '0.6rem' }}>
+              <div className="field">
                 <label htmlFor={`group-label-${group.key}`}>Name</label>
                 <input
                   id={`group-label-${group.key}`}
@@ -175,8 +171,8 @@ export function CompareGroupsPicker({
       ) : null}
 
       {/* Filters for both groups: opt-in rows, each always visible once set. */}
-      <fieldset className="compare-groups__shared">
-        <legend className="compare-groups__shared-label">Both groups</legend>
+      <fieldset>
+        <legend>Both groups</legend>
         <PopulationFields
           dimensions={dimensions.filter(
             (dimension) => !choiceDimensions(compareBy).includes(dimension.name),

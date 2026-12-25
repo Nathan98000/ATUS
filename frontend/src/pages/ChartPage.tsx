@@ -1,7 +1,15 @@
 /**
- * Shareable analysis result page: /analysis/:operation?spec=<encoded spec>,
- * plus `&split=…&groups=…` for a trend split into one line per group (one
- * point-estimate trend request per group; such links are not rewritten).
+ * The one page a chart is made and read on (review round 7): its controls in
+ * a column, the chart beside them. Where there is no room for two columns
+ * the chart comes first, under a line that says what it shows and leads to
+ * the controls below it.
+ *
+ * Two addresses open it. `/explore` is where a chart is started: the
+ * default chart, which the static snapshot holds. `/analysis/:operation?
+ * spec=<encoded spec>` is one chart's shareable link, plus `&split=…&groups=…`
+ * for a trend split into one line per group (one point-estimate trend
+ * request per group; such links are not rewritten). `/explore?op=…&spec=…`,
+ * the link to an earlier separate builder, opens as that chart's own.
  *
  * The URL alone reconstructs the analysis (decode → validate → run → render),
  * under the site's own weights and 95% confidence interval
@@ -13,10 +21,19 @@
  * analyses. The already-fetched result is seeded into the query cache under
  * the canonical key, so the rewrite never refetches.
  */
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import {
+  Link,
+  NavigationType,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useNavigationType,
+  useSearchParams,
+} from 'react-router'
 
+import { prewake } from '../api/prewake'
 import {
   analysisQueryKey,
   refetchFailed,
@@ -43,7 +60,8 @@ import { isOperation } from '../api/types'
 import { ErrorPanel } from '../components/ErrorPanel'
 import { LoadingPanel } from '../components/LoadingPanel'
 import { ServiceInterruption } from '../components/ServiceInterruption'
-import { useRetryFocus } from '../components/useRetryFocus'
+import { PAGE_HEADING, useRetryFocus } from '../components/useRetryFocus'
+import { useNarrowScreen, useStackedControls } from '../components/useScreen'
 import {
   activityLabelFromSpec,
   activityName,
@@ -53,6 +71,7 @@ import {
   resultHeading,
   sharedPopulationPhrase,
 } from '../domain/describe'
+import type { ChartHistoryState } from '../domain/historyState'
 import { isFullPageError } from '../domain/presentError'
 import {
   CUT_OFF,
@@ -60,9 +79,7 @@ import {
   analysisPath,
   decodeSpec,
   encodeSpec,
-  explorePath,
   parseSplit,
-  type SplitSelection,
 } from '../domain/urlSpec'
 import {
   choiceDimensions,
@@ -75,84 +92,118 @@ import { CompareView } from '../features/results/CompareView'
 import { EstimateView } from '../features/results/EstimateView'
 import { ShareButton } from '../features/results/ShareButton'
 import { SplitTrendView, TrendView, type SplitSeries } from '../features/results/TrendView'
-import { withAnalysisSettings } from '../features/builder/state'
+import { ChartBar } from '../features/builder/ChartBar'
+import { CONTROLS_HEADING_ID, ControlsPanel } from '../features/builder/ControlsPanel'
+import type { DrawnChart } from '../features/builder/drawnChart'
+import { defaultBuilderState, toRequest, withAnalysisSettings } from '../features/builder/state'
 import { needsPartial2020, partial2020Spec } from '../features/results/partial2020'
 import { combineYearsLink } from '../features/results/combineYears'
 import { coverageNotes } from '../features/results/coverage'
 import { participantsLink } from '../features/results/participantsLink'
 import { splitComparison } from '../features/results/splitComparison'
-import { useNarrowScreen } from '../features/results/useNarrowScreen'
+
+interface ParsedChart extends DrawnChart {
+  /** Whether the address is written otherwise than the chart's own link. */
+  rewritten: boolean
+  /** Whether it had other settings than the site's (review round 6: say so). */
+  resettled: boolean
+}
 
 type ParsedLink =
+  | ParsedChart
   | { invalid: string }
-  | {
-      operation: Operation
-      spec: AnalysisRequest
-      split: SplitSelection | null
-      /** Whether the link's own spec is written otherwise than it runs. */
-      rewritten: boolean
-      /** Whether it had other settings than the site's (review round 6: say so). */
-      resettled: boolean
-    }
+  /** `/explore`: the default chart, with a note when its link could not be read. */
+  | { start: true; note: string | null }
 
-export function AnalysisPage() {
-  const params = useParams()
+/** Shown when /explore?op=…&spec=… cannot be read (review round 2). */
+const UNUSABLE_PREFILL_NOTE =
+  "The chart in this link could not be opened, so this is the site's first chart instead."
+
+/** Reads a chart from a link; throws `InvalidShareLinkError` for one it cannot. */
+function readChart(operation: Operation, params: URLSearchParams): ParsedChart {
+  const encoded = params.get('spec')
+  if (!encoded) throw new InvalidShareLinkError(CUT_OFF)
+  const decoded = decodeSpec(encoded, operation)
+  const spec = withAnalysisSettings(operation, decoded)
+  return {
+    operation,
+    spec,
+    split: parseSplit(params, operation),
+    rewritten: encodeSpec(spec) !== encoded,
+    // Only the settings: a link whose keys are in another order is
+    // rewritten too, but runs as written.
+    resettled: encodeSpec(spec) !== encodeSpec(decoded),
+  }
+}
+
+function parseLink(operation: string | undefined, params: URLSearchParams): ParsedLink {
+  if (operation === undefined) {
+    if (!params.has('spec')) return { start: true, note: null }
+    const asked = params.get('op') ?? undefined
+    try {
+      if (isOperation(asked)) return { ...readChart(asked, params), rewritten: true }
+    } catch {
+      // Never silently: the visitor followed a link to a particular chart.
+    }
+    return { start: true, note: UNUSABLE_PREFILL_NOTE }
+  }
+  if (!isOperation(operation)) {
+    return { invalid: 'It points to a kind of chart this site does not make.' }
+  }
+  try {
+    return readChart(operation, params)
+  } catch (error) {
+    return {
+      invalid:
+        error instanceof InvalidShareLinkError
+          ? error.message
+          : 'It is not valid, or no longer supported.',
+    }
+  }
+}
+
+/** The chart `/explore` opens on, once the site knows which years there are. */
+function startingChart(years: readonly number[]): DrawnChart {
+  const state = defaultBuilderState(years)
+  return { operation: state.operation, spec: toRequest(state, years), split: null }
+}
+
+export function ChartPage() {
+  // Both addresses render this one component, so the controls stay as they
+  // are when "Update chart" goes from `/explore` to a chart's own link.
+  const operation = useMatch('/analysis/:operation')?.params.operation
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const meta = useMeta()
+  const years = meta.data?.data.years
 
-  const parsed = useMemo((): ParsedLink => {
-    const operation = params.operation
-    if (!isOperation(operation)) {
-      return { invalid: 'It points to a kind of chart this site does not make.' }
-    }
-    const encoded = searchParams.get('spec')
-    if (!encoded) {
-      return { invalid: CUT_OFF }
-    }
-    try {
-      const decoded = decodeSpec(encoded, operation)
-      const spec = withAnalysisSettings(operation, decoded)
-      return {
-        operation,
-        spec,
-        split: parseSplit(searchParams, operation),
-        rewritten: encodeSpec(spec) !== encoded,
-        // Only the settings: a link whose keys are in another order is
-        // rewritten too, but runs as written.
-        resettled: encodeSpec(spec) !== encodeSpec(decoded),
-      }
-    } catch (error) {
-      return {
-        invalid:
-          error instanceof InvalidShareLinkError
-            ? error.message
-            : 'It is not valid, or no longer supported.',
-      }
-    }
-  }, [params.operation, searchParams])
+  const parsed = useMemo(() => parseLink(operation, searchParams), [operation, searchParams])
+  const chart = useMemo(() => {
+    if ('invalid' in parsed) return null
+    if ('start' in parsed) return years === undefined ? null : startingChart(years)
+    return parsed
+  }, [parsed, years])
 
   // The link shows what runs: one written with other settings is rewritten,
   // and the page says so (review round 6).
   useEffect(() => {
-    if ('invalid' in parsed || !parsed.rewritten) return
+    if (!('rewritten' in parsed) || !parsed.rewritten) return
     navigate(analysisPath(parsed.operation, parsed.spec, parsed.split), {
       replace: true,
-      state: { resettled: parsed.resettled } satisfies LinkState,
+      state: { resettled: parsed.resettled } satisfies ChartHistoryState,
     })
   }, [parsed, navigate])
 
   if ('invalid' in parsed) {
     return <InvalidLink message={parsed.invalid} />
   }
-  return <AnalysisRunner operation={parsed.operation} spec={parsed.spec} split={parsed.split} />
-}
-
-/**
- * What a result page carries in its history entry: whether its link was
- * written with settings the site no longer uses (review round 6).
- */
-interface LinkState {
-  resettled?: boolean
+  return (
+    <Workspace
+      chart={chart}
+      start={'start' in parsed}
+      startNote={'start' in parsed ? parsed.note : null}
+    />
+  )
 }
 
 /**
@@ -194,19 +245,27 @@ const UNKNOWN_SPLIT = 'It splits the trend into groups that this data release do
 const PREPARING_MESSAGE = 'Getting the chart ready…'
 const WAKING_LOADING_MESSAGE = 'Waiting for the analysis service to wake up…'
 
-function AnalysisRunner({
-  operation,
-  spec,
-  split,
+/** What the page describes until /meta says which years the first chart covers. */
+const NO_YEARS_YET = startingChart([])
+
+function Workspace({
+  chart,
+  start,
+  startNote,
 }: {
-  operation: Operation
-  spec: AnalysisRequest
-  split: SplitSelection | null
+  /** Null on `/explore` until /meta answers. */
+  chart: DrawnChart | null
+  /** Whether this is `/explore`, where a chart is started. */
+  start: boolean
+  startNote: string | null
 }) {
+  const { operation, spec, split } = chart ?? NO_YEARS_YET
   const meta = useMeta()
   const versions = useVersionTag()
   const location = useLocation()
-  const resettled = (location.state as LinkState | null)?.resettled === true
+  const navigationType = useNavigationType()
+  const history = location.state as ChartHistoryState | null
+  const resettled = history?.resettled === true
   const presets = useActivityPresets()
   const populationMetadata = usePopulationMetadata()
   const navigate = useNavigate()
@@ -216,7 +275,7 @@ function AnalysisRunner({
     split !== null && populationMetadata.data !== undefined
       ? resolveSplit(populationMetadata.data.dimensions, split)
       : null
-  const single = useAnalysis(operation, split === null ? spec : null)
+  const single = useAnalysis(operation, chart !== null && split === null ? spec : null)
   const seriesSpecs = resolved
     ? resolved.options.map((option) => seriesSpec(spec, resolved, option))
     : []
@@ -327,7 +386,7 @@ function AnalysisRunner({
   )
 
   // A split trend's title names its groups, up to three.
-  const title =
+  const chartTitle =
     resolved !== null
       ? [
           activityName(activityLabel),
@@ -344,6 +403,7 @@ function AnalysisRunner({
           .filter((part) => part != null)
           .join(' — ')
       : analysisTitle(operation, spec, activityLabel)
+  const title = start ? 'Make a chart' : chartTitle
 
   useEffect(() => {
     document.title = `${title} · ATUS Explorer`
@@ -352,10 +412,20 @@ function AnalysisRunner({
     }
   }, [title])
 
-  // Canonicalize the URL from the API's own canonical spec (estimate/trend;
-  // a split trend's link names its groups and stays as written).
+  // Starting a chart signals intent to run a new analysis: let a sleeping
+  // API host start waking while the visitor chooses (the controls do the same
+  // on a first change).
   useEffect(() => {
-    if (!result || operation === 'compare' || split !== null || versions === null) return
+    if (start) void prewake()
+  }, [start])
+
+  // Canonicalize the URL from the API's own canonical spec (estimate/trend;
+  // a split trend's link names its groups and stays as written, and so does
+  // `/explore`, which is no one chart's link).
+  useEffect(() => {
+    if (start || !result || operation === 'compare' || split !== null || versions === null) {
+      return
+    }
     const canonical = (result as EstimateResponse | TrendResponse).spec as AnalysisRequest
     const canonicalEncoded = encodeSpec(canonical)
     if (canonicalEncoded === encodeSpec(spec)) return
@@ -365,6 +435,7 @@ function AnalysisRunner({
       state: location.state,
     })
   }, [
+    start,
     result,
     operation,
     spec,
@@ -376,7 +447,48 @@ function AnalysisRunner({
     location.state,
   ])
 
-  const adjustHref = explorePath(operation, spec, split)
+  // Another chart opened by a link, Back or Forward sets the controls to it.
+  // Not one the controls themselves asked for, nor the same chart under its
+  // rewritten link: what the visitor chose since stays as it is.
+  const [opened, setOpened] = useState({ entry: location.key, count: 0 })
+  if (opened.entry !== location.key) {
+    const sameControls =
+      navigationType === NavigationType.Replace ||
+      (navigationType === NavigationType.Push && history?.updated !== undefined)
+    setOpened({
+      entry: location.key,
+      count: sameControls ? opened.count : opened.count + 1,
+    })
+  }
+
+  // Below the chart, "Update chart" is a screen or more from what it changed:
+  // go up to it. The page's shell then puts the focus on the chart's heading.
+  const stacked = useStackedControls()
+  const updatedBelow =
+    navigationType === NavigationType.Push && history?.updated === 'below' ? location.key : null
+  useEffect(() => {
+    if (updatedBelow !== null) showTop()
+  }, [updatedBelow])
+
+  const updateChart = (next: DrawnChart) => {
+    // A chart of its own needs its own link; the one on screen has it already.
+    if (next === chart && !start) {
+      if (stacked) {
+        showTop()
+        document.querySelector<HTMLElement>(PAGE_HEADING)?.focus()
+      }
+      return
+    }
+    navigate(analysisPath(next.operation, next.spec, next.split), {
+      state: { updated: stacked ? 'below' : 'beside' } satisfies ChartHistoryState,
+    })
+  }
+  const goToControls = () => {
+    const controls = document.getElementById(CONTROLS_HEADING_ID)
+    controls?.focus({ preventScroll: true })
+    controls?.closest('section')?.scrollIntoView?.({ block: 'start' })
+  }
+
   const trendPath =
     operation === 'estimate' && meta.data && trendShortcut(spec)
       ? analysisPath(
@@ -421,7 +533,7 @@ function AnalysisRunner({
   const trendAnswered = trendPath !== null && query.data !== undefined && !query.isError
   // On a phone the buttons follow the chart, so the answer comes first
   // (review round 7), and lead with the next question, every year (review
-  // round 6); on a wide screen they sit above it.
+  // round 6); on a wide screen they are at the card's top right.
   const actions = (
     <div className="analysis-actions">
       {narrow && trendAnswered ? (
@@ -429,10 +541,7 @@ function AnalysisRunner({
           See every year, {allYears}
         </Link>
       ) : null}
-      <ShareButton />
-      <Link className="btn btn--small" to={adjustHref}>
-        Change this chart
-      </Link>
+      <ShareButton path={start ? analysisPath(operation, spec, split) : undefined} />
       {!narrow && trendPath !== null ? (
         <Link className="btn btn--small" to={trendPath}>
           View {allYears} trend
@@ -469,7 +578,7 @@ function AnalysisRunner({
       <ErrorPanel
         error={query.error}
         onRetry={() => retry(() => query.refetch())}
-        adjustHref={adjustHref}
+        onAdjust={goToControls}
       />
     )
   } else if (query.series !== undefined && resolved) {
@@ -503,52 +612,113 @@ function AnalysisRunner({
     )
   }
 
-  return (
-    <div className="analysis-page">
-      {resettled || !narrow ? (
-        <div className="analysis-bar">
-          {resettled ? (
-            <p className="analysis-bar__note" data-testid="resettled-note">
-              This link was made with older settings. It now uses the site's current ones, so
-              its numbers may differ slightly from when it was shared.
-            </p>
-          ) : null}
-          {narrow ? null : actions}
-        </div>
-      ) : null}
-      {/* One card from loading to answer, so its heading keeps the focus it
-          was given and nothing jumps when the chart arrives (review round 4:
-          it loads at a chart's height). The heading is in it, small, over
-          the answer (review round 7: the topic was larger than the answer,
-          and a picture of the card did not say whom it covers). */}
-      <section
-        className={`card result-card${region === 'Loading' ? ' result-card--loading' : ''}`}
-        aria-label={region}
-      >
-        <header className="analysis-header">
-          <h1 tabIndex={-1}>{heading.title}</h1>
-          {/* A line may end with a dot, never begin with one. */}
+  // One card from loading to answer, so its heading keeps the focus it was
+  // given and nothing jumps when the chart arrives (review round 4: it loads
+  // at a chart's height). The heading is in it, small, over the answer
+  // (review round 7: the topic was larger than the answer, and a picture of
+  // the card did not say whom it covers). It is the page's own heading, but
+  // for the page where a chart is started, which has one of its own.
+  const Topic = start ? 'h2' : 'h1'
+  // The years come last, and stay on one line.
+  const yearsAt = heading.details.lastIndexOf(' · ') + 3
+  const card = (
+    <section
+      className={`card result-card${region === 'Loading' ? ' result-card--loading' : ''}`}
+      aria-label={region}
+    >
+      <header className="analysis-header">
+        <div className="analysis-header__topic">
+          <Topic tabIndex={-1}>{heading.title}</Topic>
           <p className="analysis-header__details">
-            {heading.details.replaceAll(' · ', '\u00a0· ')}
+            {/* A line may end with a dot, never begin with one. */}
+            {heading.details.slice(0, yearsAt).replaceAll(' · ', '\u00a0· ')}
+            <span className="analysis-header__years">{heading.details.slice(yearsAt)}</span>
           </p>
-        </header>
-        {body}
-      </section>
-      {narrow ? actions : null}
+        </div>
+        {narrow || chart === null ? null : actions}
+      </header>
+      {body}
+    </section>
+  )
+
+  const answer = (
+    <div key="chart" className="workspace__chart">
+      {startNote !== null ? <p className="info-note">{startNote}</p> : null}
+      {resettled ? (
+        <p className="workspace__note" data-testid="resettled-note">
+          This link was made with older settings. It now uses the site's current ones, so its
+          numbers may differ slightly from when it was shared.
+        </p>
+      ) : null}
+      {card}
+      {narrow && chart !== null ? actions : null}
       {/* Persistent live region: reliably announces the start and end of a
           potentially ~10 s computation (content mounted with its text
-          already present is often not announced by screen readers). */}
+          already present is often not announced by screen readers). A chart
+          updated beside its controls, where the focus stays, is named too:
+          one that is ready at once would otherwise change nothing here. */}
       <p className="visually-hidden" aria-live="polite">
         {metaFailed || query.isError
           ? 'The chart could not be drawn.'
           : meta.data === undefined || query.isPending
             ? announcedLoadingMessage
-            : 'Chart ready.'}
+            : history?.updated === 'beside'
+              ? `Chart ready: ${heading.title}. ${heading.details}`
+              : 'Chart ready.'}
       </p>
+    </div>
+  )
+  const controls = (
+    <ControlsPanel
+      key="controls"
+      heading={
+        start && !stacked
+          ? { level: 'h1', text: 'Make a chart' }
+          : { level: 'h2', text: 'Change this chart' }
+      }
+      drawn={chart}
+      opened={opened.count}
+      onRetry={
+        metaFailed
+          ? null
+          : () =>
+              retry(() => refetchFailed(meta, populationMetadata), `#${CONTROLS_HEADING_ID}`)
+      }
+      onUpdate={updateChart}
+    />
+  )
+
+  return (
+    <div className="chart-page">
+      {start && stacked ? <h1 tabIndex={-1}>Make a chart</h1> : null}
+      {stacked && !metaFailed ? (
+        <ChartBar
+          operation={operation}
+          spec={spec}
+          split={resolved}
+          shared={
+            operation === 'compare' || resolved !== null
+              ? sharedPopulationPhrase({
+                  ...spec,
+                  population: sharedBySplit as PopulationRequest,
+                })
+              : null
+          }
+          activityLabel={activityLabel}
+          onChange={goToControls}
+        />
+      ) : null}
+      {/* In the order they are seen, so they read and tab in it too; keyed,
+          so a page that changes width keeps what the controls hold. */}
+      <div className="workspace">{stacked ? [answer, controls] : [controls, answer]}</div>
     </div>
   )
 }
 
+/** Brings the top of the page's own content into view. */
+function showTop() {
+  document.getElementById('main')?.scrollIntoView?.({ block: 'start' })
+}
 /**
  * Whether an estimate offers its full-period trend: under the multi-year
  * weights, or a 2020 estimate under the pandemic weights (the site's

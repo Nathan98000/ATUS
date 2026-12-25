@@ -43,6 +43,7 @@ import {
   errorResponse,
   installSnapshot,
   server,
+  type SnapshotPostFixture,
 } from '../test/server'
 import { SNAPSHOT_POINTER_PATH } from '../api/snapshot'
 import { stableStringify } from '../utils/stableStringify'
@@ -100,7 +101,7 @@ describe('cold start (F11, F12)', () => {
         }),
       )
       renderApp('/explore')
-      expect(screen.getByText('Loading the chart builder…')).toBeInTheDocument()
+      expect(screen.getByText('Loading the controls…')).toBeInTheDocument()
       // The live region exists, empty, before its text arrives: text added to
       // a region already in the page is announced; a region mounted together
       // with its text often is not (review round 1).
@@ -121,7 +122,7 @@ describe('cold start (F11, F12)', () => {
       expect(document.activeElement).toBe(document.body)
 
       await vi.advanceTimersByTimeAsync(17_000)
-      expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
       expect(screen.queryByText(WAKING_MESSAGE)).not.toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
@@ -146,7 +147,7 @@ describe('cold start (F11, F12)', () => {
       await vi.advanceTimersByTimeAsync(100)
       expect(screen.getByText(WAKING_MESSAGE)).toBeInTheDocument()
       await vi.advanceTimersByTimeAsync(10_000)
-      expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
       expect(calls).toBe(3)
       expect(screen.queryByText(WAKING_MESSAGE)).not.toBeInTheDocument()
     })
@@ -165,7 +166,7 @@ describe('cold start (F11, F12)', () => {
       )
       renderApp('/explore')
       await vi.advanceTimersByTimeAsync(16_000)
-      expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
   })
@@ -260,7 +261,7 @@ describe('API version check (F25)', () => {
     ).not.toBeInTheDocument()
     loaded = true
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
   })
 })
 
@@ -451,7 +452,7 @@ describe('analysis errors (F13, F64)', () => {
     renderApp(sleepRoute)
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This analysis took too long')
-    expect(within(alert).getByRole('link', { name: 'Change this chart' })).toBeInTheDocument()
+    expect(within(alert).getByRole('button', { name: 'Change this chart' })).toBeInTheDocument()
     expect(posts).toBe(1)
   })
 })
@@ -779,7 +780,7 @@ describe('no background metadata refetch (F62)', () => {
     await withFakeClock(async () => {
       const requests = countRequests()
       renderApp('/explore')
-      await screen.findByRole('button', { name: 'Show chart' })
+      await screen.findByRole('button', { name: 'Update chart' })
       expect(requests('GET /api/v1/meta')).toBe(1)
       // Before Phase 5, /meta went stale after 5 minutes and refetched on focus.
       await vi.advanceTimersByTimeAsync(30 * 60_000)
@@ -992,7 +993,11 @@ describe('focus after "Try again" (review round 1)', () => {
 describe('focus after in-app navigation (review round 2)', () => {
   // Client-side navigation left focus on <body>: nothing said the page had
   // changed, and the next Tab started from the top of the document.
-  it('moves focus to the new page’s heading, Home → Make a chart → result', async () => {
+  it.each([
+    ['beside the chart, stays on "Update chart"', false],
+    ['below the chart, goes up to its heading', true],
+  ])('Home → Make a chart: the page’s heading, then focus %s', async (_, narrow) => {
+    if (narrow) narrowScreen()
     const user = userEvent.setup()
     renderApp('/')
     // The page's own button; the menu has the same name (review round 7).
@@ -1007,15 +1012,23 @@ describe('focus after in-app navigation (review round 2)', () => {
     })
     await waitFor(() => expect(document.activeElement).toBe(exploreHeading))
 
-    // One number: the builder opens on a trend (review round 4).
+    // One number: the page opens on a trend (review round 4).
     await user.click(await screen.findByRole('radio', { name: 'One number' }))
-    const analyze = await screen.findByRole('button', { name: 'Show chart' })
+    const analyze = await screen.findByRole('button', { name: 'Update chart' })
     analyze.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
-    )
-    expect(document.activeElement).toHaveTextContent('Sleeping')
+    // The controls stay as they are beside the chart, so the next change is
+    // one Tab away; a live region says the chart is ready (review round 7).
+    expect(await screen.findByText('8h 49m')).toBeInTheDocument()
+    if (narrow) {
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+      )
+      expect(document.activeElement).toHaveTextContent('Sleeping')
+    } else {
+      expect(document.activeElement).toBe(analyze)
+      expect(screen.getByText(/^Chart ready: Sleeping/)).toBeInTheDocument()
+    }
   })
 
   it('the canonical URL rewrite (a replace) does not move focus', async () => {
@@ -1032,7 +1045,7 @@ describe('focus after in-app navigation (review round 2)', () => {
 
   it('the first page of a visit keeps focus where the browser puts it', async () => {
     renderApp('/explore')
-    expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
     expect(document.activeElement).toBe(document.body)
   })
 
@@ -1051,7 +1064,7 @@ describe('focus after in-app navigation (review round 2)', () => {
     ],
     ['database_paused', null, 'The analysis database is paused'],
   ] as const)(
-    'a %s page that replaces the analysis after "Show chart" takes the focus (review round 4)',
+    'a %s page that replaces the analysis after "Update chart" takes the focus (review round 4)',
     async (code, details, name) => {
       const user = userEvent.setup()
       server.use(
@@ -1062,11 +1075,11 @@ describe('focus after in-app navigation (review round 2)', () => {
       )
       renderApp('/explore')
       await user.click(await screen.findByRole('radio', { name: 'One number' }))
-      const analyze = await screen.findByRole('button', { name: 'Show chart' })
+      const analyze = await screen.findByRole('button', { name: 'Update chart' })
       analyze.focus()
       await user.keyboard('{Enter}')
-      // The navigation focused the analysis heading first.
-      await waitFor(() => expect(document.activeElement).toHaveTextContent(/^Sleeping/))
+      // The focus was still on the button, which the page replaces.
+      expect(document.activeElement).toBe(analyze)
       const heading = await screen.findByRole('heading', { level: 1, name })
       await waitFor(() => expect(document.activeElement).toBe(heading))
     },
@@ -1199,17 +1212,17 @@ describe('offline (review round 1)', () => {
 })
 
 describe('background failures and retries (F26, F63)', () => {
-  it('a failed background /meta refetch keeps the builder and its edits', async () => {
+  it('a failed background /meta refetch keeps the controls and their edits', async () => {
     const user = userEvent.setup()
     const client = renderApp('/explore')
-    await screen.findByRole('button', { name: 'Show chart' })
+    await screen.findByRole('button', { name: 'Update chart' })
     await user.selectOptions(screen.getByLabelText('Add a filter'), 'sex')
     await user.selectOptions(screen.getByLabelText('Sex'), 'female')
 
     server.use(http.get(api('/meta'), () => errorResponse(500, 'internal_error', 'Boom.')))
     await client.refetchQueries({ queryKey: ['meta'] })
 
-    expect(screen.getByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update chart' })).toBeInTheDocument()
     expect(screen.getByLabelText('Sex')).toHaveValue('female')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -1245,9 +1258,37 @@ describe('background failures and retries (F26, F63)', () => {
 
     failing = false
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
     expect(requests('GET /api/v1/meta')).toBe(2)
     expect(requests('GET /api/v1/population/metadata')).toBe(2)
+  })
+
+  it('a chart stays while its controls could not be loaded, and "Try again" loads them', async () => {
+    const user = userEvent.setup()
+    let failing = true
+    server.use(
+      http.get(api('/population/metadata'), () =>
+        failing
+          ? errorResponse(500, 'internal_error', 'Boom.')
+          : HttpResponse.json(populationMetadataFixture),
+      ),
+    )
+    renderApp(sleepRoute)
+    expect(await screen.findByText('8h 49m')).toBeInTheDocument()
+    const controls = screen.getByRole('region', { name: 'Change this chart' })
+    expect(
+      await within(controls).findByText(/The controls could not be loaded/),
+    ).toBeInTheDocument()
+    failing = false
+    await user.click(within(controls).getByRole('button', { name: 'Try again' }))
+    expect(
+      await within(controls).findByRole('button', { name: 'Update chart' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('8h 49m')).toBeInTheDocument()
+    // The button is gone: focus stays in the controls, on their heading.
+    expect(document.activeElement).toBe(
+      within(controls).getByRole('heading', { name: 'Change this chart' }),
+    )
   })
 
   // Review round 2: the picker said "Close and reopen to retry", but its
@@ -1265,8 +1306,8 @@ describe('background failures and retries (F26, F63)', () => {
       ),
     )
     renderApp('/explore')
-    await screen.findByRole('button', { name: 'Show chart' })
-    await user.click(screen.getByRole('button', { name: 'Change activity' }))
+    await screen.findByRole('button', { name: 'Update chart' })
+    await user.click(screen.getByRole('button', { name: /^Activity / }))
     expect(await screen.findByText(/The activity list could not be loaded/)).toBeInTheDocument()
     const sent = requests('GET /api/v1/activities')
     return {
@@ -1285,15 +1326,15 @@ describe('background failures and retries (F26, F63)', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByLabelText('Search activities')).toBeInTheDocument()
     expect(requests('GET /api/v1/activities')).toBe(sent + 1)
-    // Focus stays next to the panel, on its toggle, not on <body>.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+    // The list that replaced the button takes the focus, as when it opens.
+    expect(document.activeElement).toBe(screen.getByLabelText('Search activities'))
   })
 
   it('reopening the activity picker retries a failed activity list', async () => {
     const { user, sent, requests, recover } = await openFailedPicker()
     recover()
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    await user.click(screen.getByRole('button', { name: 'Change activity' }))
+    await user.click(screen.getByRole('button', { name: 'Close the activity list' }))
+    await user.click(screen.getByRole('button', { name: /^Activity / }))
     expect(await screen.findByLabelText('Search activities')).toBeInTheDocument()
     expect(requests('GET /api/v1/activities')).toBe(sent + 1)
   })
@@ -1319,7 +1360,7 @@ describe('background failures and retries (F26, F63)', () => {
 })
 
 describe('static snapshot and prewake', () => {
-  async function installMetadataSnapshot() {
+  async function installMetadataSnapshot(post?: SnapshotPostFixture[]) {
     return installSnapshot({
       get: {
         '/api/v1/meta': metaFixture,
@@ -1327,11 +1368,39 @@ describe('static snapshot and prewake', () => {
         '/api/v1/activities': activitiesFixture,
         '/api/v1/activities/presets': presetsFixture,
       },
+      post,
     })
   }
 
-  it('entering Explore builds from the snapshot and prewakes the API once', async () => {
-    await installMetadataSnapshot()
+  /** The analyses every deploy stores, as `prewarm.ts` lists them. */
+  function prewarmed() {
+    return prewarmedAnalyses({
+      years: metaFixture.data.years,
+      presets: metaFixture.capabilities.activity_presets,
+      measures: metaFixture.capabilities.measures.map((measure) => measure.name),
+      weightSchemes: metaFixture.capabilities.weight_schemes.map((scheme) => scheme.name),
+      tier1: activitiesFixture.activities
+        .filter((activity) => activity.level === 1)
+        .map((activity) => ({ code: activity.code, name: activity.name })),
+    })
+  }
+
+  it('"Make a chart" opens on a chart from the snapshot and prewakes the API once', async () => {
+    // Its first chart, the 2020 point included, costs the API nothing
+    // (review round 7: the page opens on a chart, not on an empty form).
+    await installMetadataSnapshot(
+      prewarmed().flatMap(({ operation, spec }) =>
+        operation === 'compare'
+          ? []
+          : [
+              {
+                path: `/api/v1/analysis/${operation}`,
+                body: stableStringify(spec),
+                response: operation === 'trend' ? trendLeisureFixture : estimatePandemicFixture,
+              },
+            ],
+      ),
+    )
     let wakes = 0
     server.use(
       http.get(api('/wake'), () => {
@@ -1341,10 +1410,13 @@ describe('static snapshot and prewake', () => {
     )
     const requests = countRequests()
     renderApp('/explore')
-    expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
     await waitFor(() => expect(wakes).toBe(1))
     expect(requests('GET /api/v1/meta')).toBe(0)
     expect(requests('GET /api/v1/population/metadata')).toBe(0)
+    expect(await screen.findByRole('region', { name: 'Trend' })).toBeInTheDocument()
+    expect(requests('POST /api/v1/analysis/trend')).toBe(0)
+    expect(requests('POST /api/v1/analysis/estimate')).toBe(0)
     // Nothing is waiting on the API, so no waking notice yet.
     expect(screen.queryByText(WAKING_MESSAGE)).not.toBeInTheDocument()
   })
@@ -1352,7 +1424,7 @@ describe('static snapshot and prewake', () => {
   it('without a snapshot (development, E2E) no prewake is sent', async () => {
     const requests = countRequests()
     renderApp('/explore')
-    expect(await screen.findByRole('button', { name: 'Show chart' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Update chart' })).toBeInTheDocument()
     expect(requests('GET /api/v1/wake')).toBe(0)
   })
 
@@ -1374,43 +1446,27 @@ describe('static snapshot and prewake', () => {
     expect(screen.queryByText(WAKING_MESSAGE)).not.toBeInTheDocument()
   })
 
-  // Review round 2: "Adjust analysis" then Analyze on a comparison starter
-  // sends the builder's form of it (every default stated), which no prewarm
-  // entry held, so it went to the API although the snapshot had the result.
-  // This drives the real pages against a snapshot of the prewarm list, so it
-  // also catches the builder and the list drifting apart.
+  // Review round 2: a comparison starter asked for again from the controls is
+  // sent in their form of it (every default stated), which no prewarm entry
+  // held, so it went to the API although the snapshot had the result. This
+  // drives the real pages against a snapshot of the prewarm list, so it also
+  // catches the controls and the list drifting apart.
   it.each(
     STARTER_EXAMPLES.filter((starter) => starter.operation === 'compare').map(
       (starter) => starter.question,
     ),
   )(
-    'the starter "%s" re-run unchanged from the builder is served by the snapshot',
+    'the starter "%s" asked for again from the controls is served by the snapshot',
     async (question) => {
-      const years = metaFixture.data.years
-      const prewarmed = prewarmedAnalyses({
-        years,
-        presets: metaFixture.capabilities.activity_presets,
-        measures: metaFixture.capabilities.measures.map((measure) => measure.name),
-        weightSchemes: metaFixture.capabilities.weight_schemes.map((scheme) => scheme.name),
-        tier1: activitiesFixture.activities
-          .filter((activity) => activity.level === 1)
-          .map((activity) => ({ code: activity.code, name: activity.name })),
-      })
-      const requested = await installSnapshot({
-        get: {
-          '/api/v1/meta': metaFixture,
-          '/api/v1/population/metadata': populationMetadataFixture,
-          '/api/v1/activities': activitiesFixture,
-          '/api/v1/activities/presets': presetsFixture,
-        },
-        post: prewarmed
+      const requested = await installMetadataSnapshot(
+        prewarmed()
           .filter((item) => item.operation === 'compare')
           .map((item) => ({
             path: '/api/v1/analysis/compare',
             body: stableStringify(item.spec),
             response: compareChildrenFixture,
           })),
-      })
+      )
       server.use(http.get(api('/wake'), () => HttpResponse.json({ origin: 'warm' })))
       const requests = countRequests()
       const user = userEvent.setup()
@@ -1422,19 +1478,26 @@ describe('static snapshot and prewake', () => {
       const barLabel = () =>
         screen.findByText(compareChildrenFixture.label_a, { selector: '.compare-chart__label' })
       expect(await barLabel()).toBeInTheDocument()
-      await user.click(screen.getByRole('link', { name: 'Change this chart' }))
-      await user.click(await screen.findByRole('button', { name: 'Show chart' }))
+      // Another year, which only the API has, and back to the starter's.
+      const update = await screen.findByRole('button', { name: 'Update chart' })
+      const latest = String(Math.max(...metaFixture.data.years))
+      await user.selectOptions(screen.getByLabelText('Year'), '2023')
+      await user.click(update)
+      await waitFor(() => expect(requests('POST /api/v1/analysis/compare')).toBe(1))
+      expect(await barLabel()).toBeInTheDocument()
+      await user.selectOptions(screen.getByLabelText('Year'), latest)
+      await user.click(update)
       expect(await barLabel()).toBeInTheDocument()
 
-      // Snapshot entries only, no API call: the home page's previews of the
-      // comparison starters (the clicked starter's bytes among them), then
-      // the builder's bytes.
+      // Snapshot entries only, no other API call: the home page's previews of
+      // the comparison starters (the clicked starter's bytes among them), then
+      // the controls' bytes.
       const compareStarters = STARTER_EXAMPLES.filter(
         (starter) => starter.operation === 'compare',
       )
-      const postFiles = new Set(requested.filter((file) => file.startsWith('post/')))
-      expect(postFiles.size).toBe(compareStarters.length + 1)
-      expect(requests('POST /api/v1/analysis/compare')).toBe(0)
+      const postFiles = () => new Set(requested.filter((file) => file.startsWith('post/')))
+      await waitFor(() => expect(postFiles().size).toBe(compareStarters.length + 1))
+      expect(requests('POST /api/v1/analysis/compare')).toBe(1)
     },
   )
 

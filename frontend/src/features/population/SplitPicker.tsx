@@ -1,14 +1,21 @@
 /**
  * A trend's "split into groups": one dimension, then which of its groups
- * to draw — one line each. It is labeled "Compare by", in the comparison's
- * own words and choices (review round 4: "Lines" was not where a reader
- * looked for "men and women over time").
+ * to draw — one line each. "Separate lines for" men and women, age groups
+ * and so on: what a reader who wants "men and women over time" looks for
+ * (review rounds 4 and 7).
  */
 import { useId } from 'react'
 
 import type { PopulationDimension } from '../../api/types'
 import type { BuilderState } from '../builder/state'
 import { choiceDimensions, compareChoices, type CompareBy } from './compareGroups'
+
+/** Each choice as what the lines are for; sex and day type name their two groups. */
+const LINES_FOR: Partial<Record<CompareBy, string>> = {
+  sex: 'Men and women',
+  age: 'Age groups',
+  day_type: 'Weekdays and weekends',
+}
 
 interface SplitPickerProps {
   state: BuilderState
@@ -53,24 +60,24 @@ export function SplitPicker({ state, dimensions, error, onChange }: SplitPickerP
 
   return (
     <div className="split-picker">
-      <div className="field split-picker__by">
-        <label htmlFor={`${id}-split`}>Compare by</label>
+      <div className="field">
+        <label htmlFor={`${id}-split`}>Separate lines for</label>
         <select
           id={`${id}-split`}
           value={choice?.by ?? 'none'}
           onChange={(event) => chooseSplit(event.target.value)}
         >
-          <option value="none">No comparison (one line)</option>
+          <option value="none">Nothing (one line)</option>
           {choices.map((candidate) => (
             <option key={candidate.by} value={candidate.by}>
-              {candidate.label}
+              {LINES_FOR[candidate.by] ?? candidate.label}
             </option>
           ))}
         </select>
       </div>
       {choice ? (
         <fieldset className="split-picker__groups">
-          <legend>Show groups</legend>
+          <legend>Groups</legend>
           <div className="split-picker__options">
             {choice.options.map((option) => (
               <label key={option.key} className="split-picker__option">

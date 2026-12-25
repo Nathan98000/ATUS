@@ -26,7 +26,7 @@ export async function expectNoSeriousViolations(page: Page) {
 
 /** Selects the sleep activity through search, as a user would. */
 export async function pickSleepBySearch(page: Page) {
-  await page.getByRole('button', { name: 'Change activity' }).click()
+  await page.getByRole('button', { name: /^Activity / }).click()
   await page.getByLabel('Search activities').fill('sleep')
   // The lexicon's own entry (under its category), not the "Sleeping" preset
   // the search offers first.
@@ -34,7 +34,7 @@ export async function pickSleepBySearch(page: Page) {
     .getByRole('option', { name: /› Sleeping/ })
     .first()
     .click()
-  await expect(page.getByText('Includes sleeping; sleeplessness')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Activity Sleeping' })).toBeFocused()
 }
 
 /**
@@ -54,13 +54,14 @@ export async function setAge(page: Page, min: number, max: number) {
   await page.getByLabel('Maximum age').fill(String(max))
 }
 
-/** One number rather than the builder's default trend (review round 4). */
+/** One number rather than the trend the page opens on (review round 4). */
 export async function chooseOneNumber(page: Page) {
   await page.getByRole('radio', { name: 'One number' }).click()
 }
 
+/** Draws the chart the controls ask for. */
 export async function analyze(page: Page) {
-  await page.getByRole('button', { name: 'Show chart' }).click()
+  await page.getByRole('button', { name: 'Update chart' }).click()
 }
 
 /** A share URL for an arbitrary spec (the app's encoding: base64url of sorted-keys JSON). */

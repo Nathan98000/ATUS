@@ -2,8 +2,7 @@ import { Route, Routes } from 'react-router'
 
 import { AppShell } from './components/AppShell'
 import { AboutPage } from './pages/AboutPage'
-import { AnalysisPage } from './pages/AnalysisPage'
-import { ExplorePage } from './pages/ExplorePage'
+import { ChartPage } from './pages/ChartPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -12,8 +11,11 @@ export function App() {
     <AppShell>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/explore" element={<ExplorePage />} />
-        <Route path="/analysis/:operation" element={<AnalysisPage />} />
+        {/* One page at both addresses: it stays as it is from one to the other. */}
+        <Route element={<ChartPage />}>
+          <Route path="/explore" element={null} />
+          <Route path="/analysis/:operation" element={null} />
+        </Route>
         <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

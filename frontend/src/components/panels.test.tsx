@@ -73,13 +73,13 @@ describe('ErrorPanel', () => {
       null,
       'req-1',
     )
-    render(
-      <ErrorPanel error={error} adjustHref="/explore?op=estimate&spec=x" onRetry={() => {}} />,
-    )
+    const onAdjust = vi.fn()
+    render(<ErrorPanel error={error} onAdjust={onAdjust} onRetry={() => {}} />)
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('not statistically supported')
     expect(alert).toHaveTextContent('TUFNWGTP (the multi-year weight) is undefined')
-    expect(screen.getByRole('link', { name: 'Change this chart' })).toBeInTheDocument()
+    screen.getByRole('button', { name: 'Change this chart' }).click()
+    expect(onAdjust).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
     expect(alert).toHaveTextContent('HTTP 422 · unsupported_analysis · request req-1')
   })
@@ -87,12 +87,12 @@ describe('ErrorPanel', () => {
   it('offers retry for network failures without blaming the request', () => {
     const onRetry = vi.fn()
     render(
-      <ErrorPanel error={new NetworkError('boom')} onRetry={onRetry} adjustHref="/explore" />,
+      <ErrorPanel error={new NetworkError('boom')} onRetry={onRetry} onAdjust={() => {}} />,
     )
     expect(screen.getByRole('alert')).toHaveTextContent('could not be reached')
     screen.getByRole('button', { name: 'Try again' }).click()
     expect(onRetry).toHaveBeenCalled()
-    expect(screen.queryByRole('link', { name: 'Change this chart' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change this chart' })).not.toBeInTheDocument()
   })
 
   it('treats 503 as temporary unavailability with retry', () => {
@@ -159,7 +159,7 @@ describe('validation details (review finding: field errors surfaced)', () => {
       },
       null,
     )
-    render(<ErrorPanel error={error} adjustHref="/explore" />)
+    render(<ErrorPanel error={error} onAdjust={() => {}} />)
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent(
       'population.age_min: Input should be less than or equal to 130',
