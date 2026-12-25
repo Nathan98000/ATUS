@@ -686,7 +686,9 @@ Changing a default is a code and ADR change. This record makes no code change to
 
 ## 11. Raw files
 
-Raw bundles stayed outside the repository: per-request records, PostgreSQL and API logs, the `docker stats` streams and per-stage secrets. `loadtests/results/raw/` holds compact copies with no logs and no secrets. Each bundle was scanned for the stage's secret values before export.
+Raw bundles stayed outside the repository: per-request records, PostgreSQL and API logs, the `docker stats` streams and per-stage secrets. `loadtests/results/raw/` held compact copies with no logs and no secrets. Each bundle was scanned for the stage's secret values before export.
+
+The copies were removed from the repository on 2026-12-25 and stay in its history ([at fa1cc4f](https://github.com/Nathan98000/ATUS/tree/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/loadtests/results/raw)). To run the commands of this record that read them, bring them back with `git restore --source fa1cc4f -- loadtests/results/raw`.
 
 | Bundle | Profile | What ran (k6 settings; API overrides besides the daily cap) |
 |---|---|---|

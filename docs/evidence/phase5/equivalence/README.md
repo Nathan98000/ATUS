@@ -7,7 +7,7 @@ The 3-way HTTP replay of the generated equivalence corpus, run with `scripts/equ
 | File | Content |
 |---|---|
 | [`summary.md`](summary.md) | The harness's summary of this run, unedited |
-| [`report.json`](report.json) | The per-spec report: each target's status and code, and per pair the outcome, values compared, `max_relative`, `max_scaled` and mismatches with JSON paths |
+| [`report.json`](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/evidence/phase5/equivalence/report.json) (in git history, at fa1cc4f) | The per-spec report: each target's status and code, and per pair the outcome, values compared, `max_relative`, `max_scaled` and mismatches with JSON paths |
 | [`specs/`](specs/) | The 544 replayed specs, byte-identical to the run's input (sha256 in `report.json` → `inputs.spec_files`) |
 | [`phase5-ca2f5cc/`](phase5-ca2f5cc/) | A supplementary run of the same corpus against the `phase5` branch head (see the [last section](#supplementary-run-on-the-phase5-head-ca2f5cc)) |
 
@@ -111,4 +111,4 @@ The same corpus and GETs were replayed against that code with the same harness, 
 
 **Result: PASS.** All 544 specs and 84 GETs passed. a vs b: 621 equivalent and 7 intended differences, the same 7 GET differences as above. b vs c: 628 equivalent. Max scaled SE/CI difference: 7.25e-15 for a vs b and 5.13e-15 for b vs c. No whitelisted value differed, and b met every expectation.
 
-Both hazard specs answered in this run. The finding above still applies, because the SQL and plan are unchanged. [`phase5-ca2f5cc/summary.md`](phase5-ca2f5cc/summary.md) and [`phase5-ca2f5cc/report.json`](phase5-ca2f5cc/report.json) are that run's unedited output, checked for secrets like the main run.
+Both hazard specs answered in this run. The finding above still applies, because the SQL and plan are unchanged. [`phase5-ca2f5cc/summary.md`](phase5-ca2f5cc/summary.md) and [`phase5-ca2f5cc/report.json`](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/evidence/phase5/equivalence/phase5-ca2f5cc/report.json) (in git history, at fa1cc4f) are that run's unedited output, checked for secrets like the main run.

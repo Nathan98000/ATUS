@@ -16,7 +16,7 @@ loadtests/out/):
   scenario  one scenario (or a --sweep of it) against the running stack
   baseline  the laptop baseline: the same image, unconstrained, against the
             FULL database on 127.0.0.1:5434 (read-only transactions)
-  export    copy a bundle's compact results into loadtests/results/<name>/
+  export    copy a bundle's compact results into --to (e.g. loadtests/out/<name>/)
   status    what the stage has running
   down      stop the stack (--purge also deletes its database volume)
 

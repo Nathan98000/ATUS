@@ -135,11 +135,11 @@ In run order. Throttled and periods are cgroup `cpu.stat` counts after start-up.
 
 ## Files
 
-- [`raw/20261021T102143Z-coldstart/`](raw/20261021T102143Z-coldstart/), exported with `loadtests/export_raw.py`:
+- [`raw/20261021T102143Z-coldstart/`](https://github.com/Nathan98000/ATUS/tree/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/loadtests/results/raw/20261021T102143Z-coldstart) (in git history, at fa1cc4f), exported with `loadtests/export_raw.py`:
   - `cold_start.json`: every start, the warm-ups included, with timings, polls, cgroup counters, PID 1's memory and the first log lines; both images' descriptions; summaries per image (`by_image`);
   - `environment.json`: the ran-alone checks before and after, the host and git;
   - `background_stats.csv`: the other containers, once a minute.
-- [`raw/precondition/precondition-coldstart-ab-before.json`](raw/precondition/precondition-coldstart-ab-before.json) and [`-after.json`](raw/precondition/precondition-coldstart-ab-after.json).
+- [`raw/precondition/precondition-coldstart-ab-before.json`](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/loadtests/results/raw/precondition/precondition-coldstart-ab-before.json) and [`-after.json`](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/loadtests/results/raw/precondition/precondition-coldstart-ab-after.json) (also at fa1cc4f).
 - The raw directory stays outside the repository. It was scanned for the stage's secret values, and nothing was found.
 
 ## Commands, in order

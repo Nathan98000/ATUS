@@ -1,8 +1,8 @@
 /** Render helpers: fresh QueryClient per test, in-memory router. */
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { vi } from 'vitest'
 
 export function testQueryClient(): QueryClient {
@@ -28,15 +28,6 @@ export function renderWithProviders(
 export function LocationProbe() {
   const location = useLocation()
   return <output data-testid="location">{location.pathname + location.search}</output>
-}
-
-/** Routes wrapper for page-level tests. */
-export function routesFor(children: ReactNode) {
-  return (
-    <Routes>
-      <Route path="*" element={<>{children}</>} />
-    </Routes>
-  )
 }
 
 /** A phone's width for the rest of the test, where the page asks for it (`useNarrowScreen`). */

@@ -23,7 +23,6 @@ import {
 } from './serviceStatus'
 import { snapshotGet, snapshotPost } from './snapshot'
 import type {
-  ActivityDetailResponse,
   ActivityListResponse,
   ActivityPresetsResponse,
   AnalysisRequest,
@@ -96,15 +95,6 @@ export async function fetchActivityPresets(
   signal?: AbortSignal,
 ): Promise<ActivityPresetsResponse> {
   return (await getMetadata<ActivityPresetsResponse>('/activities/presets', signal)).data
-}
-
-export async function fetchActivityDetail(
-  code: string,
-  signal?: AbortSignal,
-): Promise<ActivityDetailResponse> {
-  return (
-    await getMetadata<ActivityDetailResponse>(`/activities/${encodeURIComponent(code)}`, signal)
-  ).data
 }
 
 export async function runAnalysis<Op extends Operation>(

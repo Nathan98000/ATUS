@@ -87,13 +87,3 @@ class InMemoryAnalysisCache:
     def __len__(self) -> int:
         with self._lock:
             return len(self._entries)
-
-
-class NullAnalysisCache:
-    """No-op cache: correctness without caching (graceful degradation)."""
-
-    def get(self, key: str) -> dict | None:
-        return None
-
-    def put(self, key: str, value: dict) -> None:
-        return None

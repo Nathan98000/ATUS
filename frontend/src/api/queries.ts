@@ -33,13 +33,12 @@
  * goes stale (`staleTime: Infinity`), so a reconnect refetches nothing that
  * has data.
  */
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 
 import type { ApiResult } from './client'
 import { isOfflineFailure } from './resilience'
 import {
   fetchActivities,
-  fetchActivityDetail,
   fetchActivityPresets,
   fetchMeta,
   fetchPopulationMetadata,
@@ -107,21 +106,6 @@ export function useVersionTag(): string | null {
   return query.data ?? null
 }
 
-function selectDataVersion(loaded: LoadedMeta): string {
-  return loaded.dataVersion
-}
-
-/** The data version the page's metadata came from (`LoadedMeta.dataVersion`), or null. */
-export function useLoadedDataVersion(): string | null {
-  const query = useQuery({
-    queryKey: META_QUERY_KEY,
-    queryFn: fetchLoadedMeta,
-    select: selectDataVersion,
-    ...METADATA_QUERY,
-  })
-  return query.data ?? null
-}
-
 export function usePopulationMetadata() {
   return useQuery({
     queryKey: ['population-metadata'],
@@ -142,16 +126,6 @@ export function useActivityPresets() {
   return useQuery({
     queryKey: ['activity-presets'],
     queryFn: ({ signal }) => fetchActivityPresets(signal),
-    ...METADATA_QUERY,
-  })
-}
-
-export function useActivityDetail(code: string | null) {
-  return useQuery({
-    queryKey: ['activity-detail', code],
-    queryFn: ({ signal }) => fetchActivityDetail(code as string, signal),
-    enabled: code !== null,
-    placeholderData: keepPreviousData,
     ...METADATA_QUERY,
   })
 }
@@ -256,12 +230,6 @@ export function useSnapshotAnalyses<Op extends Operation>(
   return useQueries({
     queries: specs.map((spec) => snapshotAnalysisQuery(operation, spec, versions)),
   })
-}
-
-/** Imperative refetch helper for error-state "Try again" buttons. */
-export function useInvalidateAnalysis() {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['analysis'] })
 }
 
 /** "Try again" for a page that depends on several queries: refetch every one that failed (F63). */

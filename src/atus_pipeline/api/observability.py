@@ -65,10 +65,6 @@ def end_request(token) -> None:
     _CURRENT.reset(token)
 
 
-def current_stats() -> RequestStats | None:
-    return _CURRENT.get()
-
-
 def note_statement() -> None:
     stats = _CURRENT.get()
     if stats is not None:

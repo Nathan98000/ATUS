@@ -19,8 +19,6 @@ export type CompareRequest = Schemas['CompareRequest']
 
 // Responses
 export type EstimateValue = Schemas['EstimateValueModel']
-export type ActivityInfo = Schemas['ActivityInfoModel']
-export type WeightInfo = Schemas['WeightInfoModel']
 export type EstimateResponse = Schemas['EstimateResponse']
 export type TrendPoint = Schemas['TrendPointModel']
 export type TrendResponse = Schemas['TrendResponse']
@@ -29,19 +27,13 @@ export type CompareResponse = Schemas['CompareResponse']
 // Discovery / metadata
 export type ActivityEntry = Schemas['ActivityEntry']
 export type ActivityListResponse = Schemas['ActivityListResponse']
-export type ActivityDetailResponse = Schemas['ActivityDetailResponse']
-export type ActivityPreset = Schemas['ActivityPreset']
 export type ActivityPresetsResponse = Schemas['ActivityPresetsResponse']
 export type PopulationDimension = Schemas['PopulationDimension']
 export type PopulationMetadataResponse = Schemas['PopulationMetadataResponse']
 export type MeasureInfo = Schemas['MeasureInfo']
-export type WeightSchemeInfo = Schemas['WeightSchemeInfo']
-export type CapabilitiesInfo = Schemas['CapabilitiesInfo']
-export type DataInfo = Schemas['DataInfo']
 export type MetaResponse = Schemas['MetaResponse']
 
 // Errors
-export type ErrorDetail = Schemas['ErrorDetail']
 export type ErrorResponse = Schemas['ErrorResponse']
 
 /** The three analysis operations, matching POST /api/v1/analysis/{operation}. */
@@ -56,8 +48,6 @@ export interface OperationContract {
   trend: { request: TrendRequest; response: TrendResponse }
   compare: { request: CompareRequest; response: CompareResponse }
 }
-
-export const OPERATIONS: readonly Operation[] = ['estimate', 'trend', 'compare']
 
 export function isOperation(value: string | undefined): value is Operation {
   return value === 'estimate' || value === 'trend' || value === 'compare'

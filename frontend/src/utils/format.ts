@@ -92,36 +92,15 @@ export function formatProportionAsPercent(proportion: number): string {
   return `${adaptiveScaled(proportion * 100)}%`
 }
 
-/**
- * A DIFFERENCE of two proportions is percentage points, never "%".
- * −0.023 → "−2.3 pp". Non-proportion differences keep the estimate scale.
- */
-export function formatDifferenceValue(value: number, unit: string): string {
-  if (unit === 'proportion_of_population') return `${adaptiveScaled(value * 100)} pp`
-  return formatValueShort(value, unit)
-}
-
 /** A difference of proportions in a sentence: 0.062 → "6.2 percentage points" (or "6.2"). */
 export function formatPercentagePoints(value: number, withUnit = true): string {
   const points = adaptiveScaled(value * 100)
   return withUnit ? `${points} percentage points` : points
 }
 
-export function formatDifferenceInterval(lower: number, upper: number, unit: string): string {
-  if (unit === 'proportion_of_population') {
-    return `${adaptiveScaled(lower * 100)} to ${adaptiveScaled(upper * 100)} pp`
-  }
-  return formatConfidenceInterval(lower, upper, unit)
-}
-
 /** 272912483 → "272.9 million"; 41200 → "41,200". */
 export function formatPeople(count: number): string {
   if (Math.abs(count) >= 1_000_000) return `${ONE_DECIMAL.format(count / 1_000_000)} million`
-  return INTEGER.format(count)
-}
-
-/** 2597 → "2,597". */
-export function formatCount(count: number): string {
   return INTEGER.format(count)
 }
 
@@ -188,12 +167,6 @@ export function formatValueShort(value: number, unit: string): string {
     default:
       return ONE_DECIMAL.format(value)
   }
-}
-
-/** SE in the estimate's scale: percentages become percentage points. */
-export function formatStandardError(se: number, unit: string): string {
-  if (unit === 'proportion_of_population') return `${adaptiveScaled(se * 100)} pp`
-  return formatValueShort(se, unit)
 }
 
 export function formatConfidenceInterval(lower: number, upper: number, unit: string): string {

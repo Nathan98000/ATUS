@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Compact raw summaries of timed bundles, for committing (loadtests/results/raw/).
+"""Compact raw summaries of timed bundles, small enough to keep.
 
-  python3 loadtests/export_raw.py <bundle> [...] --to loadtests/results/raw
+  python3 loadtests/export_raw.py <bundle> [...] --to loadtests/out/raw
+
+The exports behind the 2026-10-21 results are in git history
+(loadtests/results/raw/ at fa1cc4f).
 
 For each bundle, into <to>/<bundle name>/:
   environment.json                  as written by run.py (redacted)

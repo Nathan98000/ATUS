@@ -6,7 +6,6 @@
  * the captured payloads satisfy the frontend's type definitions.
  */
 import type {
-  ActivityDetailResponse,
   ActivityListResponse,
   ActivityPresetsResponse,
   CompareResponse,
@@ -18,12 +17,9 @@ import type {
 } from '../api/types'
 
 import activitiesJson from './fixtures/activities.json'
-import activityDetailJson from './fixtures/activity_0101.json'
 import presetsJson from './fixtures/activity_presets.json'
 import compareChildrenJson from './fixtures/compare_children.json'
 import error2020Json from './fixtures/error_2020_multiyear.json'
-import errorInvalidSpecJson from './fixtures/error_invalid_spec.json'
-import errorUnknownActivityJson from './fixtures/error_unknown_activity.json'
 import estimatePandemicJson from './fixtures/estimate_pandemic.json'
 import estimateSleepJson from './fixtures/estimate_sleep.json'
 import estimateTvJson from './fixtures/estimate_tv_participation.json'
@@ -35,7 +31,6 @@ export const metaFixture = metaJson as MetaResponse
 export const populationMetadataFixture = populationMetadataJson as PopulationMetadataResponse
 export const activitiesFixture = activitiesJson as ActivityListResponse
 export const presetsFixture = presetsJson as ActivityPresetsResponse
-export const activityDetailFixture = activityDetailJson as ActivityDetailResponse
 
 /** Sleep, ages 25–54, 2025: 528.754… min/day, SE 2.938…, n=2,597. */
 export const estimateSleepFixture = estimateSleepJson as EstimateResponse
@@ -49,5 +44,3 @@ export const trendLeisureFixture = trendLeisureJson as TrendResponse
 export const compareChildrenFixture = compareChildrenJson as CompareResponse
 
 export const error2020Fixture = error2020Json as ErrorResponse
-export const errorUnknownActivityFixture = errorUnknownActivityJson as ErrorResponse
-export const errorInvalidSpecFixture = errorInvalidSpecJson as ErrorResponse

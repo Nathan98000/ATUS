@@ -99,7 +99,6 @@ RETRYABLE_CODES = frozenset({
 # only differ if the data does). Header names are compared lower-case.
 MATCHED_HEADERS = ("content-type", "cache-control", "x-analytics-version", "x-response-format")
 
-OUTCOMES = ("equivalent", "intended_difference", "mismatch")
 SPEC_STATUSES = ("equivalent", "intended_difference", "mismatch", "server_error",
                  "incomplete")
 PASSING = frozenset({"equivalent", "intended_difference"})
@@ -508,7 +507,7 @@ def _mismatch(text: str) -> dict:
 @dataclass
 class PairResult:
     pair: str
-    outcome: str = "equivalent"            # one of OUTCOMES
+    outcome: str = "equivalent"            # or intended_difference, mismatch
     mismatches: list[dict] = field(default_factory=list)   # {path, detail}
     classification: dict | None = None     # the intended difference, if one explains it
     whitelisted: list[dict] = field(default_factory=list)  # whitelisted values that differed

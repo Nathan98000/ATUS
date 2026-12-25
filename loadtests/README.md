@@ -20,9 +20,9 @@ Reproducible load tests for the ATUS API, run **locally** against the production
 | `analyze.py` | prints a bundle (or an exported results directory) as tables |
 | `precondition.py` | waits (polling, up to 3 h) until no other ATUS workload runs and the project's databases are idle, and writes the evidence |
 | `report.py` | Markdown tables from timed bundles or exports: one table over several runs (`--combine`), per spec kind (`--kinds`), a sweep by level (`--saturation`), a split by endpoint or view kind (`--breakdown`), the ran-alone attestation (`--ran-alone`), the `statement_timeout` calibration (`--calibrate`), computed analyses by the API's lane class (`--lanes`) |
-| `export_raw.py` | compact, committable copies of timed bundles for `results/raw/`: summaries, per-request CSV, `docker stats` CSV; no logs; secret-scanned |
+| `export_raw.py` | compact copies of timed bundles, small enough to keep: summaries, per-request CSV, `docker stats` CSV; no logs; secret-scanned |
 | `ltcommon.py` | shared helpers: PostgreSQL log attribution, `docker stats` sampling, statistics, the "ran alone" check, secret scan |
-| `results/` | committed, compact results (see [`results/README.md`](results/README.md)) |
+| `results/` | the written results (see [`results/README.md`](results/README.md)) |
 
 Unit tests for the parts that turn raw output into numbers: `tests/unit/test_loadtests.py`.
 
@@ -30,7 +30,7 @@ Unit tests for the parts that turn raw output into numbers: `tests/unit/test_loa
 
 - Docker Desktop (the stack runs in its VM), `docker compose` v2.
 - k6 (`/opt/homebrew/bin/k6`, or set `ATUS_LT_K6`). run.py always passes `--no-usage-report`, so k6 sends nothing to Grafana. The scripts import nothing remote.
-- Python 3.11 or newer on the host. The tools use the standard library only.
+- Python 3.12 or newer on the host. The tools use the standard library only.
 - The serving dump: a `pg_dump -Fc` file from `atus build-serving-db`, with its `.sha256` and `.manifest.json` next to it. Load tests always use the **real serving database**, never the fixture.
 
 ## Running
@@ -56,9 +56,9 @@ python3 loadtests/run.py scenario --stage s1 uncached \
 # 4. The laptop baseline: same image, unconstrained, FULL database (5434).
 python3 loadtests/run.py baseline --stage s1 --scenarios uncached,worstcase
 
-# 5. Read, then copy the compact files into the repository.
+# 5. Read, then copy the compact files out of the bundle.
 python3 loadtests/analyze.py <out-root>/s1/<bundle>
-python3 loadtests/run.py export <out-root>/s1/<bundle> --to loadtests/results/<name>
+python3 loadtests/run.py export <out-root>/s1/<bundle> --to loadtests/out/<name>
 
 python3 loadtests/run.py down --stage s1            # --purge also deletes the database volume
 ```

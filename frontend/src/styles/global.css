@@ -399,25 +399,6 @@ legend {
   margin-bottom: 0.3rem;
 }
 
-.radio-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  padding: 0.28rem 0;
-}
-
-.radio-row input {
-  translate: 0 2px;
-}
-
-.radio-row__text b {
-  font-weight: 600;
-}
-
-.radio-row__text .field-hint {
-  margin-top: 0.1rem;
-}
-
 .error-text {
   color: var(--error-ink);
   font-size: 0.85rem;
@@ -593,9 +574,6 @@ legend {
   .spinner {
     animation-duration: 2.5s;
   }
-  details.panel > summary::before {
-    transition: none;
-  }
 }
 
 /* ---------- Stat display ---------- */
@@ -620,39 +598,6 @@ legend {
 .stat-secondary {
   color: var(--ink-soft);
   font-size: 1.2rem;
-}
-
-/* ---------- Details ---------- */
-
-details.panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-large);
-  padding: 0;
-}
-
-details.panel > summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0.85rem 1.2rem;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-details.panel > summary::before {
-  content: '▸';
-  color: var(--ink-faint);
-  transition: rotate 120ms ease;
-}
-
-details.panel[open] > summary::before {
-  rotate: 90deg;
-}
-
-details.panel > .panel__body {
-  padding: 0 1.2rem 1.1rem;
 }
 
 /* ---------- Responsive ---------- */

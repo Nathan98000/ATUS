@@ -9,7 +9,7 @@ This prototype serving-database build was produced during the Phase 5 audit. It 
 - Target: container `atus-emu-pg`, image `postgres:16` (PostgreSQL 16.15), host port 5441, volume `atus-emu-pgdata`. The container was left running for the implementation phase.
 - Source: the full database `atus` on port 5434. It was read in one `REPEATABLE READ READ ONLY` snapshot and never written by the builder.
 
-**Raw outputs** are in `docs/evidence/phase5/audit/exp-serving-proto/`, called `$P` below. This is session scratch space and is not committed. The three source files are reproduced verbatim at the end of this document.
+**Raw outputs** were in `docs/evidence/phase5/audit/exp-serving-proto/`, called `$P` below. They were removed from the repository on 2026-12-25 and stay in its history ([at fa1cc4f](https://github.com/Nathan98000/ATUS/tree/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/evidence/phase5/audit/exp-serving-proto)). The three source files are reproduced verbatim at the end of this document.
 
 **Timings are illustrative.** Other audit agents were using the same machine and Postgres server while this prototype was built and measured. Sizes, row counts, hashes and equivalence results do not depend on load.
 

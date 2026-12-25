@@ -5,8 +5,6 @@ import {
   formatAxisTicks,
   formatClockTick,
   formatConfidenceInterval,
-  formatDifferenceInterval,
-  formatDifferenceValue,
   formatConfidenceLevel,
   formatDurationTick,
   formatEstimate,
@@ -16,7 +14,6 @@ import {
   formatPeopleCompact,
   formatProportionAsPercent,
   formatReadableInterval,
-  formatStandardError,
   formatValueShort,
   formatYears,
   unitLabel,
@@ -83,11 +80,6 @@ describe('estimate formatting by unit', () => {
 })
 
 describe('uncertainty formatting', () => {
-  it('renders SEs in the estimate scale, percentage points for proportions', () => {
-    expect(formatStandardError(2.938, 'minutes_per_day')).toBe('2.9 min')
-    expect(formatStandardError(0.00728, 'proportion_of_population')).toBe('0.7 pp')
-  })
-
   it('renders confidence intervals with matching precision', () => {
     expect(formatConfidenceInterval(523.0, 534.51, 'minutes_per_day')).toBe(
       '523.0 to 534.5 min',
@@ -139,22 +131,8 @@ describe('years and units', () => {
   })
 })
 
-describe('differences (review finding: pp, never %)', () => {
-  it('formats proportion differences and their CIs in percentage points', () => {
-    expect(formatDifferenceValue(-0.023, 'proportion_of_population')).toBe('-2.3 pp')
-    expect(formatDifferenceInterval(-0.031, -0.015, 'proportion_of_population')).toBe(
-      '-3.1 to -1.5 pp',
-    )
-  })
-
-  it('keeps minute differences in the estimate scale', () => {
-    expect(formatDifferenceValue(-11.09, 'minutes_per_day')).toBe('-11.1 min')
-  })
-})
-
 describe('adaptive precision (review finding: no 0.0 floor)', () => {
-  it('keeps small nonzero SEs and rates visible', () => {
-    expect(formatStandardError(0.0004, 'proportion_of_population')).toBe('0.04 pp')
+  it('keeps small nonzero rates visible', () => {
     expect(formatProportionAsPercent(0.0004)).toBe('0.04%')
     expect(formatProportionAsPercent(0)).toBe('0.0%')
   })

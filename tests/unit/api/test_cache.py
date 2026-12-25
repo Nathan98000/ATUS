@@ -2,7 +2,7 @@
 
 import pytest
 
-from atus_pipeline.api.cache import InMemoryAnalysisCache, NullAnalysisCache, cache_key
+from atus_pipeline.api.cache import InMemoryAnalysisCache, cache_key
 
 SPEC = {
     "measure": "average_minutes_per_day",
@@ -64,8 +64,3 @@ class TestInMemoryCache:
     def test_maxsize_validated(self):
         with pytest.raises(ValueError):
             InMemoryAnalysisCache(maxsize=0)
-
-    def test_null_cache_never_stores(self):
-        cache = NullAnalysisCache()
-        cache.put("k", {"v": 1})
-        assert cache.get("k") is None

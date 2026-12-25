@@ -171,18 +171,6 @@ def breakdown_table(root: Path, label: str, by: str, unit: str = "ms") -> list[s
     return out
 
 
-def endpoint_table(m: dict, unit: str = "ms") -> list[str]:
-    fmt = sec if unit == "s" else msf
-    out = [f"| Endpoint | n | status (codes) | p50 | p95 | p99 | max ({unit}) | req/s |",
-           "|---|---|---|---|---|---|---|---|"]
-    for name, group in m["by_endpoint"].items():
-        lat = group.get("latency_ms", {})
-        out.append(f"| {name} | {group['requests']} | {counts(group)} | {fmt(lat.get('p50'))} | "
-                   f"{fmt(lat.get('p95'))} | {fmt(lat.get('p99'))} | {fmt(lat.get('max'))} | "
-                   f"{group.get('throughput_rps')} |")
-    return out
-
-
 def kinds_table(root: Path, label: str, field: str = "kind") -> list[str]:
     records = [r for r in load_records(root / label) if r.get("ph") == "main"]
     groups: dict[str, list] = defaultdict(list)

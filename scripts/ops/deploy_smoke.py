@@ -89,7 +89,6 @@ from httpcheck import (  # noqa: E402
 
 HARD_MAX_REQUESTS = 40
 SNAPSHOT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-ANALYSIS_STATUSES = ("miss", "hit", "join", "bypass", "edge")
 #: Propagation polls per path and their spacing: the worst case (4 + 4) still
 #: fits the deploy's 30-request budget with every other check at its maximum.
 PROPAGATION_ATTEMPTS = 4

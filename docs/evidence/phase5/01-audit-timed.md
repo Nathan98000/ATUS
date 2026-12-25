@@ -6,9 +6,9 @@ Provenance:
 - The agent could not write its own `REPORT.md`; the subagent harness blocks report files. What follows is its structured output, copied verbatim: the summary first, then one section per answer, each with its evidence line.
 - The appendix copies the raw summary tables verbatim from the agent's log files.
 - Redaction: no connection strings appear in the report text. The scripts in the raw directory use only the public local dev defaults (`atus:atus`).
-- Raw directory: `docs/evidence/phase5/audit/timed/`. It is session scratch space and is not committed.
+- Raw directory: `docs/evidence/phase5/audit/timed/`, removed from the repository on 2026-12-25 and kept in its history ([at fa1cc4f](https://github.com/Nathan98000/ATUS/tree/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/evidence/phase5/audit/timed)).
 
-The operations document summarizes these results; see `docs/operations.md`, section "Free-tier fit measurements".
+The audit report summarizes these results: section "Free-tier fit measurements" of [`docs/operations.md` at fa1cc4f](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/operations.md#phase-5-audit-2026-10-20).
 
 ---
 
