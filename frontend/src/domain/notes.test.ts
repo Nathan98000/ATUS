@@ -8,6 +8,7 @@ import {
   presentUnavailableReason,
   sampleNote,
   shownWarnings,
+  withoutIntervalNotes,
 } from './notes'
 
 const HARMONIZED =
@@ -79,22 +80,39 @@ describe('a figure resting on few diaries (review round 6, D7)', () => {
   it('says so below 100 diaries, and nothing at 100 or more', () => {
     expect(fewDiariesNote(surveyed(100, 40), PER_DAY)).toBeNull()
     expect(fewDiariesNote(surveyed(43, 5), PER_DAY)).toBe(
-      "Only 43 people's diaries are behind this figure, too few to rely on. With so few, the 95% confidence interval can understate the uncertainty.",
+      "Only 43 people's responses are behind this figure, too few to rely on.",
     )
-    expect(fewDiariesNote(surveyed(1, 1), PER_DAY)).toMatch(
-      /^Only 1 person's diary is behind this figure/,
+    expect(fewDiariesNote(surveyed(1, 1), PER_DAY)).toBe(
+      "Only 1 person's responses are behind this figure, too few to rely on.",
     )
   })
 
-  it('explains an interval of 0 to 0 when none of them did it', () => {
-    expect(fewDiariesNote(surveyed(13, 0), PER_DAY)).toMatch(
+  it('says when none of them did it, and of a bar why its interval is 0 to 0', () => {
+    expect(fewDiariesNote(surveyed(13, 0), PER_DAY)).toBe(
+      "Only 13 people's responses are behind this figure, too few to rely on. None of them did this on their diary day.",
+    )
+    expect(fewDiariesNote(surveyed(13, 0), PER_DAY, 'Men')).toMatch(
       / None of them did this on their diary day, which is why the interval is 0 to 0\.$/,
     )
+    // However many were asked: a zero would otherwise read as certainty.
+    expect(fewDiariesNote(surveyed(2597, 0), PER_DAY)).toBe(
+      'None of the 2,597 people surveyed did this on their diary day.',
+    )
+    expect(fewDiariesNote(surveyed(2597, 0), PER_DAY, 'Men')).toBe(
+      'None of the 2,597 people surveyed for the bar “Men” did this on their diary day, which is why the confidence interval is 0 to 0.',
+    )
+  })
+
+  it('leaves a single figure’s notes without its interval (the owner’s choice)', () => {
+    const cut =
+      'Confidence interval truncated to [0, 1]; the normal approximation is poor for rates this close to a bound.'
+    expect(withoutIntervalNotes([cut, 'Another note.'])).toEqual(['Another note.'])
+    expect(shownWarnings([cut])).toEqual([cut])
   })
 
   it('names a comparison’s bar', () => {
     expect(fewDiariesNote(surveyed(43, 5), PER_DAY, 'Unemployed women')).toMatch(
-      /^Only 43 people's diaries are behind the bar “Unemployed women”, too few to rely on\./,
+      /^Only 43 people's diaries are behind the bar “Unemployed women”, too few to rely on\. With so few, the 95% confidence interval can understate the uncertainty\.$/,
     )
   })
 
@@ -125,7 +143,7 @@ describe('time among those who do it rests on the people who did it (review roun
 
   it('cautions by the people who did it, for that measure only', () => {
     expect(fewDiariesNote(dancing, PER_PARTICIPANT)).toBe(
-      'Only 11 of the people surveyed did this on their diary day, too few to rely on. With so few, the 95% confidence interval can understate the uncertainty.',
+      'Only 11 of the people surveyed did this on their diary day, too few to rely on.',
     )
     expect(fewDiariesNote(surveyed(6146, 100), PER_PARTICIPANT)).toBeNull()
     for (const measure of [PER_DAY, 'participation_rate', 'participants_per_day']) {
@@ -148,8 +166,8 @@ describe('time among those who do it rests on the people who did it (review roun
     expect(sampleNote(dancing, PER_PARTICIPANT)).toBe(
       'Based on the 11 people, of 6,146 surveyed, who did this on their diary day.',
     )
-    expect(sampleNote(dancing, PER_DAY)).toBe("Based on 6,146 people's diaries.")
-    expect(sampleNote(surveyed(1, 1), PER_DAY)).toBe("Based on 1 person's diary.")
+    expect(sampleNote(dancing, PER_DAY)).toBe("Based on 6,146 people's responses.")
+    expect(sampleNote(surveyed(1, 1), PER_DAY)).toBe("Based on 1 person's responses.")
     const groups = [
       { label: 'Men', counts: surveyed(2922, 5) },
       { label: 'Women', counts: surveyed(3224, 6) },

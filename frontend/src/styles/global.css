@@ -460,6 +460,11 @@ legend {
   margin-top: 1.1rem;
 }
 
+/* A caution's way on moves to a line of its own rather than leave a word there. */
+.result-notes a {
+  display: inline-block;
+}
+
 .result-notes + .estimate-hero {
   margin-top: 1.3rem;
 }
@@ -595,14 +600,18 @@ legend {
 
 /* ---------- Stat display ---------- */
 
+/* The number and what it counts read as one phrase ("9h 2m per day, averaged
+   over everyone"), on two lines where they do not fit on one. */
 .stat-block {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin: 0;
 }
 
 .stat-value {
-  font-size: 3.6rem;
+  font-size: 5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -610,25 +619,7 @@ legend {
 
 .stat-secondary {
   color: var(--ink-soft);
-  font-size: 1.02rem;
-  margin-top: 0.3rem;
-}
-
-.stat-uncertainty {
-  color: var(--ink-faint);
-  font-size: 0.92rem;
-  margin: 0.7rem 0 0;
-}
-
-.stat-uncertainty b {
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-/* "What does 95% mean?", under the interval (review round 6). */
-.stat-help {
-  margin: 0.25rem 0 0;
-  font-size: 0.85rem;
+  font-size: 1.2rem;
 }
 
 /* ---------- Details ---------- */
@@ -671,7 +662,7 @@ details.panel > .panel__body {
     font-size: 1.75rem;
   }
   .stat-value {
-    font-size: 2.8rem;
+    font-size: 3.4rem;
   }
   main {
     padding: 1rem 0.9rem 2.5rem;
@@ -1954,12 +1945,13 @@ main:has(> .home-page) {
 
 /* ---------- Single estimate ---------- */
 
+/* The number over its figure, which takes the card's width: beside it, two
+   short lines stood in a column of their own once the interval went. */
 .estimate-hero {
   display: grid;
-  grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
-  gap: 1.2rem 3rem;
-  align-items: center;
-  margin-top: 1.5rem;
+  gap: 1.9rem;
+  margin-top: 2rem;
+  margin-bottom: 1.9rem;
 }
 
 .estimate-figure {
@@ -1976,7 +1968,7 @@ main:has(> .home-page) {
 /* A 24-hour day (or a whole population), filled to the estimate. */
 .day-bar {
   position: relative;
-  height: 1.75rem;
+  height: 2.75rem;
   border-radius: 6px;
   background:
     repeating-linear-gradient(
@@ -1986,6 +1978,11 @@ main:has(> .home-page) {
     ),
     var(--chart-empty);
   overflow: hidden;
+}
+
+/* A share of a population has no hours to mark off. */
+.day-bar--people {
+  background: var(--chart-empty);
 }
 
 /* Most people did none of it: the way to the people who did (review round 7). */
@@ -2035,9 +2032,8 @@ main:has(> .home-page) {
 }
 
 /* Under an hour: the first hour of the day bar is marked, and drawn again
-   below, enlarged, with the interval as the comparison's whisker (review
-   round 6: 7 minutes was a sliver). The day bar's 25% separators read as
-   15-minute marks on it. */
+   below, enlarged (review round 6: 7 minutes was a sliver). The day bar's 25%
+   separators read as 15-minute marks on it. */
 .day-bar__zoom {
   position: absolute;
   inset: 0 auto 0 0;
@@ -2050,43 +2046,13 @@ main:has(> .home-page) {
   margin-top: 0.9rem;
 }
 
-.day-bar__whisker {
-  position: absolute;
-  top: calc(50% - 0.75px);
-  left: calc(var(--from) * 100%);
-  width: calc((var(--to) - var(--from)) * 100%);
-  height: 1.5px;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--surface);
-}
-
-.day-bar__whisker::before,
-.day-bar__whisker::after {
-  content: '';
-  position: absolute;
-  top: -5px;
-  width: 1.5px;
-  height: 11px;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--surface);
-}
-
-.day-bar__whisker::before {
-  left: 0;
-}
-
-.day-bar__whisker::after {
-  right: 0;
-}
-
-/* A rate among a hundred people: five rows of twenty dots, which fill the
-   card beside the number (review round 7: ten rows of ten left half of it
-   blank), and ten rows of ten on a phone. */
+/* A rate among a hundred people: five rows of twenty dots across the card
+   (review round 7: ten rows of ten left half of it blank), and ten rows of
+   ten on a phone. */
 .hundred-grid {
   display: grid;
   grid-template-columns: repeat(20, 1fr);
-  gap: 7px;
-  max-width: 44rem;
+  gap: 9px;
 }
 
 .hundred-grid__dot {
@@ -2100,13 +2066,20 @@ main:has(> .home-page) {
 }
 
 @media (max-width: 720px) {
+  .stat-secondary {
+    font-size: 1.05rem;
+  }
   .estimate-hero {
-    grid-template-columns: 1fr;
+    gap: 1.4rem;
+    margin-top: 1.4rem;
+    margin-bottom: 1.4rem;
+  }
+  .day-bar {
+    height: 2.25rem;
   }
   .hundred-grid {
     grid-template-columns: repeat(10, 1fr);
-    gap: 5px;
-    max-width: 16rem;
+    gap: 7px;
   }
 }
 

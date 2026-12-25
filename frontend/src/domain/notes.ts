@@ -22,6 +22,9 @@ const OMITTED_NOTES = [
   /^Day-type estimates represent the average such day\b/,
 ]
 
+/** The API's note about a confidence interval's own ends. */
+const INTERVAL_NOTE = /^Confidence interval truncated to \[0, 1\]/
+
 const PLAIN_NOTES: readonly {
   pattern: RegExp
   present: (match: RegExpMatchArray) => string
@@ -39,7 +42,7 @@ const PLAIN_NOTES: readonly {
       `This is an average day across ${match[1]} survey years combined, not a single year.`,
   },
   {
-    pattern: /^Confidence interval truncated to \[0, 1\]/,
+    pattern: INTERVAL_NOTE,
     present: () =>
       'The confidence interval was cut off at 0% or 100%. For rates this close to the edge, it is only approximate.',
   },
@@ -57,6 +60,11 @@ export function presentNote(warning: string): string {
     if (match) return present(match)
   }
   return warning
+}
+
+/** The API's notes for a page that shows no interval: one number (the owner's choice). */
+export function withoutIntervalNotes(warnings: readonly string[]): string[] {
+  return warnings.filter((warning) => !INTERVAL_NOTE.test(warning))
 }
 
 /** The API's notes a result page shows (all but the omitted ones). */
@@ -94,10 +102,12 @@ function behind(counts: SurveyCounts, measure: string): { people: number; didIt:
 const count = (value: number): string => value.toLocaleString('en-US')
 
 /**
- * The caution for a figure resting on few people, or null. When none of the
- * people surveyed did the activity, however many they were, it says why the
- * interval is 0 to 0 (every replicate estimate is zero), which would
- * otherwise read as certainty. `who` names the group for a comparison's bar.
+ * The caution for a figure resting on few people, or null, and for a zero
+ * because none of the people surveyed did the activity, however many they
+ * were: it would otherwise read as certainty. `who` names the group for a
+ * comparison's bar, whose caution also says what the bar's interval is worth
+ * (0 to 0 where nobody did it, as every replicate estimate is zero); one
+ * number is shown without its interval.
  */
 export function fewDiariesNote(
   counts: SurveyCounts,
@@ -107,22 +117,28 @@ export function fewDiariesNote(
   const { people, didIt } = behind(counts, measure)
   if (people >= FEW_DIARIES) {
     if (counts.n_participants !== 0) return null
-    return `None of the ${count(people)} people surveyed${who === undefined ? '' : ` for the bar “${who}”`} did this on their diary day, which is why the confidence interval is 0 to 0.`
+    return who === undefined
+      ? `None of the ${count(people)} people surveyed did this on their diary day.`
+      : `None of the ${count(people)} people surveyed for the bar “${who}” did this on their diary day, which is why the confidence interval is 0 to 0.`
   }
-  const bar = who === undefined ? null : `the bar “${who}”`
+  const noneDidIt = counts.n_participants === 0 && people > 0
+  if (who === undefined) {
+    const text = didIt
+      ? `Only ${count(people)} of the people surveyed did this on their diary day, too few to rely on.`
+      : `Only ${people === 1 ? "1 person's" : `${count(people)} people's`} responses are behind this figure, too few to rely on.`
+    return noneDidIt ? `${text} None of them did this on their diary day.` : text
+  }
+  const bar = `the bar “${who}”`
   let text: string
   if (didIt) {
-    text =
-      bar === null
-        ? `Only ${count(people)} of the people surveyed did this on their diary day, too few to rely on.`
-        : `Only ${count(people)} of the people surveyed for ${bar} did this on their diary day, too few to rely on.`
+    text = `Only ${count(people)} of the people surveyed for ${bar} did this on their diary day, too few to rely on.`
   } else {
     const diaries =
       people === 1 ? "1 person's diary is" : `${count(people)} people's diaries are`
-    text = `Only ${diaries} behind ${bar ?? 'this figure'}, too few to rely on.`
+    text = `Only ${diaries} behind ${bar}, too few to rely on.`
   }
   text += ' With so few, the 95% confidence interval can understate the uncertainty.'
-  if (counts.n_participants === 0 && people > 0) {
+  if (noneDidIt) {
     text += ' None of them did this on their diary day, which is why the interval is 0 to 0.'
   }
   return text
@@ -156,8 +172,8 @@ export function sampleNote(counts: SurveyCounts, measure: string): string {
   const { people, didIt } = behind(counts, measure)
   if (!didIt) {
     return people === 1
-      ? "Based on 1 person's diary."
-      : `Based on ${count(people)} people's diaries.`
+      ? "Based on 1 person's responses."
+      : `Based on ${count(people)} people's responses.`
   }
   const surveyed = `of ${count(counts.n_respondents)} surveyed`
   return `Based on the ${people === 1 ? '1 person' : `${count(people)} people`}, ${surveyed}, who did this on their diary day.`

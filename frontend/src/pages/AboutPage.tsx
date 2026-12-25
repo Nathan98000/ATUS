@@ -5,9 +5,8 @@ import { SITE_NAME } from '../domain/siteName'
 
 /**
  * About the site, in the order a reader asks (review round 6): what it
- * is, what the survey measures, how sure the numbers are (the results'
- * "What does 95% mean?" links here), why 2020 is different, reading the
- * results, privacy — a plain summary, the full account of what is logged
+ * is, what the survey measures, how sure the numbers are (what the charts'
+ * "95% CI" is short for), why 2020 is different, reading the results, privacy — a plain summary, the full account of what is logged
  * one click away — then the data release and further reading.
  */
 export function AboutPage() {
@@ -52,19 +51,20 @@ export function AboutPage() {
         How sure are the numbers?
       </h2>
       <p>
-        Every figure here is an estimate from a sample of people, so it has sampling error. Each
-        comes with a 95% confidence interval (95% CI), which charts draw as a shaded band or
-        thin lines. The method that produces it is built so that, if the survey were repeated
-        many times with new samples, about 95% of the intervals it produced would contain the
-        true value for the whole population. The interval reflects sampling error only, not
-        other errors, such as people misremembering their day. It is computed from the survey's
-        160 official replicate weights.
+        Every figure here is an estimate from a sample of people, so it has sampling error. A
+        trend and a comparison of two groups show how much, as a 95% confidence interval (95%
+        CI): a shaded band or thin lines. One number is shown without it. The method that
+        produces it is built so that, if the survey were repeated many times with new samples,
+        about 95% of the intervals it produced would contain the true value for the whole
+        population. The interval reflects sampling error only, not other errors, such as people
+        misremembering their day. It is computed from the survey's 160 official replicate
+        weights.
       </p>
       <p>
-        A figure based on few diaries is less dependable than its interval suggests: with fewer
-        than 100 people's diaries behind it, the result says so and, for a single year, offers
-        to combine several years for more. For "Time among those who do it", only the people who
-        did the activity on their diary day count.
+        A figure based on few diaries is less dependable still: with fewer than 100 people's
+        diaries behind it, the result says so and, for a single year, offers to combine several
+        years for more. For "Time among those who do it", only the people who did the activity
+        on their diary day count.
       </p>
       <p>
         When two groups are compared, the confidence interval for their difference allows for
@@ -112,8 +112,8 @@ export function AboutPage() {
           an education group leaves out people with no education on record.
         </li>
         <li>
-          The number of diaries behind a figure, in its small print, counts the people surveyed,
-          not the population they stand for.
+          The number of responses or diaries behind a figure, in its small print, counts the
+          people surveyed, not the population they stand for.
         </li>
       </ul>
 

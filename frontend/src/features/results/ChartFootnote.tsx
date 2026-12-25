@@ -7,7 +7,6 @@
  * the interval, 2020 and the scale.
  */
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { confidenceIntervalName, formatConfidenceLevel } from '../../utils/format'
 
@@ -22,7 +21,7 @@ interface ChartFootnoteProps {
   coverage?: readonly string[]
   /**
    * How many people are behind the figures (`sampleNote`), e.g. "Based on
-   * 6,146 people's diaries." Its own line: the source line reads exactly as
+   * 6,146 people's responses." Its own line: the source line reads exactly as
    * the owner wrote it (review round 6).
    */
   sample?: string
@@ -54,20 +53,6 @@ export function ChartFootnote({
       {sample ? <p>{sample}</p> : null}
       <SourceLine />
     </div>
-  )
-}
-
-/**
- * A link to the About page's plain explanation of the interval (review
- * round 6), under a single figure's own: "What does 95% mean?".
- */
-export function IntervalHelp({ level }: { level: number | null | undefined }) {
-  return (
-    <Link to="/about#how-sure">
-      {level != null
-        ? `What does ${formatConfidenceLevel(level)} mean?`
-        : 'What is a confidence interval?'}
-    </Link>
   )
 }
 

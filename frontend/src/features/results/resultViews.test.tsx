@@ -21,13 +21,13 @@ import { EstimateView } from './EstimateView'
 import { TrendChart, availableSegments } from './TrendChart'
 import { TrendView } from './TrendView'
 
-/** The views link to the About page ("What does 95% mean?"): a router around them. */
+/** The views link to other charts: a router around them. */
 function render(ui: ReactElement) {
   return renderPlain(<MemoryRouter>{ui}</MemoryRouter>)
 }
 
-describe('variance="none" presentation', () => {
-  it('says explicitly that no uncertainty was requested — never fabricates one', () => {
+describe('one number (the owner’s choice)', () => {
+  it('shows no confidence interval, nor that it has one or lacks one', () => {
     const noVariance: EstimateResponse = {
       ...estimateSleepFixture,
       variance_method: 'none',
@@ -40,10 +40,27 @@ describe('variance="none" presentation', () => {
         ci_upper: null,
       },
     }
-    render(<EstimateView result={noVariance} />)
-    expect(screen.getByText(/No confidence interval is available/)).toBeInTheDocument()
-    expect(screen.queryByText(/±/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/confidence\)/i)).not.toBeInTheDocument()
+    for (const result of [estimateSleepFixture, noVariance]) {
+      const { container, unmount } = render(<EstimateView result={result} />)
+      expect(container).toHaveTextContent('8h 49m per day, averaged over everyone')
+      expect(container).not.toHaveTextContent(/confidence|interval|95%|±|\bCI\b/i)
+      expect(screen.queryByRole('link', { name: /mean\?/ })).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('leaves out the API’s note on an interval cut off at 0% or 100%, and keeps the others', () => {
+    const result: EstimateResponse = {
+      ...estimateTvFixture,
+      warnings: [
+        'Confidence interval truncated to [0, 1]; the normal approximation is poor for rates this close to a bound.',
+        'Pooled estimate: represents the average day across 3 survey years.',
+      ],
+    }
+    render(<EstimateView result={result} />)
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /^ⓘ Keep in mindThis is an average day across 3 survey years combined, not a single year\.$/,
+    )
   })
 })
 
@@ -178,16 +195,6 @@ describe('long group labels (review round 1)', () => {
 describe('confidence levels other than 90/95/99% (review round 3)', () => {
   // The API accepts any level in (0.5, 1) from a hand-made link or request;
   // the page must name the level it computed.
-  it('an estimate labels its 97.5% confidence interval as 97.5%, not 98%', () => {
-    const result: EstimateResponse = {
-      ...estimateSleepFixture,
-      estimate: { ...estimateSleepFixture.estimate, confidence_level: 0.975 },
-    }
-    render(<EstimateView result={result} />)
-    expect(screen.getByText(/97\.5% confidence/)).toBeInTheDocument()
-    expect(screen.queryByText(/98%/)).not.toBeInTheDocument()
-  })
-
   it("a trend's small print names the level of its band", () => {
     const result = {
       ...trendLeisureFixture,
@@ -203,11 +210,11 @@ describe('confidence levels other than 90/95/99% (review round 3)', () => {
   })
 
   it('a 99.9% interval is never called a 100% interval', () => {
-    const result: EstimateResponse = {
-      ...estimateSleepFixture,
-      estimate: { ...estimateSleepFixture.estimate, confidence_level: 0.999 },
+    const result: CompareResponse = {
+      ...compareChildrenFixture,
+      difference: { ...compareChildrenFixture.difference, confidence_level: 0.999 },
     }
-    render(<EstimateView result={result} />)
+    render(<CompareView result={result} />)
     expect(screen.getByText(/99\.9% confidence/)).toBeInTheDocument()
     expect(screen.queryByText(/100%/)).not.toBeInTheDocument()
   })
@@ -230,8 +237,6 @@ describe('estimate figures', () => {
     expect(screen.getByTestId('day-fill').style.getPropertyValue('--share')).toBe(
       String(estimateSleepFixture.estimate.value / 1440),
     )
-    expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent('8h 43m to 8h 55m')
-    expect(screen.queryByText(/likely range/i)).not.toBeInTheDocument()
   })
 
   it('shows a rate as dots among a hundred people', () => {
@@ -246,9 +251,9 @@ describe('estimate figures', () => {
 
   it('names the sample on its own line, then the source and the graph’s author exactly', () => {
     render(<EstimateView result={estimateSleepFixture} />)
-    // The diaries have their own line (review round 6: they broke the
+    // The responses have their own line (review round 6: they broke the
     // owner's sentence in two).
-    expect(screen.getByText("Based on 2,597 people's diaries.")).toBeInTheDocument()
+    expect(screen.getByText("Based on 2,597 people's responses.")).toBeInTheDocument()
     const source = screen.getByText(
       /Source: American Time Use Survey, U\.S\. Bureau of Labor Statistics/,
     )
@@ -266,14 +271,6 @@ describe('estimate figures', () => {
 })
 
 describe('how sure, in plain words (review round 6)', () => {
-  it('links the interval to the About page’s explanation', () => {
-    render(<EstimateView result={estimateSleepFixture} />)
-    expect(screen.getByRole('link', { name: 'What does 95% mean?' })).toHaveAttribute(
-      'href',
-      '/about#how-sure',
-    )
-  })
-
   it('a chart’s key names the interval, and no more (the owner’s choice)', () => {
     const { unmount } = render(<TrendView result={trendLeisureFixture} />)
     expect(screen.getByText('95% CI')).toHaveClass('chart-key')
@@ -284,7 +281,7 @@ describe('how sure, in plain words (review round 6)', () => {
     expect(screen.getByText(/^Diaries behind each bar:/, { selector: 'p' })).toBeInTheDocument()
   })
 
-  it('says a figure from few diaries is too few to rely on, and why 0 to 0 (D7)', () => {
+  it('says a figure from few people is too few to rely on, and that none did it (D7)', () => {
     const few: EstimateResponse = {
       ...estimateSleepFixture,
       n_respondents: 13,
@@ -301,18 +298,18 @@ describe('how sure, in plain words (review round 6)', () => {
     render(<EstimateView result={few} combine={{ path: '/analysis/x', years: '2023–2025' }} />)
     const note = screen.getByRole('note')
     expect(note).toHaveTextContent(
-      "Only 13 people's diaries are behind this figure, too few to rely on. With so few, the 95% confidence interval can understate the uncertainty. None of them did this on their diary day, which is why the interval is 0 to 0.",
+      "Only 13 people's responses are behind this figure, too few to rely on. None of them did this on their diary day.",
     )
     expect(
-      screen.getByRole('link', { name: 'Combine 2023–2025 for more diaries' }),
+      screen.getByRole('link', { name: 'Combine 2023–2025 for more responses' }),
     ).toHaveAttribute('href', '/analysis/x')
   })
 
   it.each([
-    [13, /^ⓘ Keep in mindOnly 13 people's diaries are behind this figure, too few/],
+    [13, /^ⓘ Keep in mindOnly 13 people's responses are behind this figure, too few/],
     // Many people too: nothing else says what the zero rests on.
     [2597, /^ⓘ Keep in mindNone of the 2,597 people surveyed did this on their diary day/],
-  ])('says of a zero, before the figure, what it rests on: %i diaries', (n, caution) => {
+  ])('says of a zero, before the figure, what it rests on: %i people', (n, caution) => {
     const none: EstimateResponse = {
       ...estimateSleepFixture,
       n_respondents: n,
@@ -321,7 +318,7 @@ describe('how sure, in plain words (review round 6)', () => {
     }
     const { container } = render(<EstimateView result={none} />)
     expect(screen.queryByTestId('day-fill')).not.toBeInTheDocument()
-    expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent('0m to 0m')
+    expect(screen.getByText('0m')).toHaveClass('stat-value')
     expect(screen.getByRole('note')).toHaveTextContent(caution)
     const order = Array.from(container.querySelectorAll('.result-notes, .estimate-hero'))
     expect(order.map((element) => element.classList[0])).toEqual([
@@ -381,32 +378,26 @@ describe('how sure, in plain words (review round 6)', () => {
 })
 
 describe('a duration under an hour (review round 6)', () => {
-  const minutes = (value: number, lower: number, upper: number): EstimateResponse => ({
+  const minutes = (value: number): EstimateResponse => ({
     ...estimateSleepFixture,
     estimate: {
       value,
       unit: 'minutes_per_day',
       standard_error: 1,
       confidence_level: 0.95,
-      ci_lower: lower,
-      ci_upper: upper,
+      ci_lower: value - 1,
+      ci_upper: value + 1,
     },
   })
 
-  it('draws the first hour enlarged, with the interval as a whisker', () => {
-    render(<EstimateView result={minutes(7.2, 6.1, 8.4)} />)
-    expect(screen.getByTestId('day-hour')).toHaveTextContent('The first hour, enlarged')
-    const whisker = screen.getByTestId('day-hour-whisker')
-    expect(whisker.style.getPropertyValue('--from')).toBe(String(6.1 / 60))
-    expect(whisker.style.getPropertyValue('--to')).toBe(String(8.4 / 60))
-  })
-
-  it('draws no whisker when the interval leaves the hour', () => {
-    render(<EstimateView result={minutes(9.5, -7.8, 26.9)} />)
-    expect(screen.getByTestId('day-hour')).toBeInTheDocument()
-    expect(screen.queryByTestId('day-hour-whisker')).not.toBeInTheDocument()
-    // A negative end keeps its sign once (review round 6: "-1h -8m").
-    expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent('\u22128m to 27m')
+  it('draws the first hour enlarged', () => {
+    const { container } = render(<EstimateView result={minutes(7.2)} />)
+    const hour = screen.getByTestId('day-hour')
+    expect(hour).toHaveTextContent('The first hour, enlarged')
+    const fill = hour.querySelector<HTMLElement>('.day-bar__fill')
+    expect(fill?.style.getPropertyValue('--share')).toBe(String(7.2 / 60))
+    // Its interval is not drawn either (the owner's choice).
+    expect(container.querySelector('[class*="whisker"]')).toBeNull()
   })
 
   it('needs no enlarged hour for longer durations', () => {

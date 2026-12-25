@@ -8,9 +8,12 @@ import { Link } from 'react-router'
 export function FewDiaries({
   text,
   combine,
+  more = 'diaries',
 }: {
   text: string
   combine?: { path: string; years: string } | null
+  /** What the link offers more of, in the words of the page's own count. */
+  more?: 'diaries' | 'responses'
 }) {
   return (
     <>
@@ -18,7 +21,9 @@ export function FewDiaries({
       {combine ? (
         <>
           {' '}
-          <Link to={combine.path}>Combine {combine.years} for more diaries</Link>
+          <Link to={combine.path}>
+            Combine {combine.years} for more {more}
+          </Link>
         </>
       ) : null}
     </>

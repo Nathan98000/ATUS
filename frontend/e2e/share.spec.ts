@@ -49,9 +49,7 @@ test(
 
     // Same result…
     await expect(freshPage.locator('.stat-value')).toHaveText('2h 30m', { timeout: 15_000 })
-    await expect(freshPage.getByText(/95% confidence interval:/)).toContainText(
-      '2h 14m to 2h 46m',
-    )
+    await expect(freshPage.getByText("Based on 2 people's responses.")).toBeVisible()
     // …and the same reconstructable configuration.
     await expect(freshPage).toHaveTitle(/Sleeping — Ages 25–54 — 2023/)
     // The controls beside the chart hold it too.
@@ -74,7 +72,7 @@ test('refreshing a result page reproduces the same analysis', CORE, async ({ pag
 
   await page.reload()
   await expect(page.locator('.stat-value')).toHaveText('2h 30m', { timeout: 15_000 })
-  await expect(page.getByText(/95% confidence interval:/)).toContainText('2h 14m to 2h 46m')
+  await expect(page.getByText("Based on 2 people's responses.")).toBeVisible()
 })
 
 test(

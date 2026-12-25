@@ -42,12 +42,12 @@ test('a first-time user completes an estimate from the home page', CORE, async (
   // Result: 150.0 minutes = 2h 30m, SE 8.33, n=2 (hand-computable).
   await expect(page.locator('.stat-value')).toHaveText('2h 30m')
   await expect(page.getByText('per day, averaged over everyone')).toBeVisible()
-  // The interval 133.7 to 166.3 minutes, as clock times.
-  await expect(page.getByText(/95% confidence interval:/)).toContainText('2h 14m to 2h 46m')
+  // Without its interval, 133.7 to 166.3 minutes (the owner's choice).
+  await expect(page.locator('.result-card')).not.toContainText(/confidence|95%|2h 14m/)
   // The figure puts it in proportion: a stretch of one 24-hour day.
   await expect(page.getByRole('img', { name: '2h 30m out of 24 hours' })).toBeVisible()
   // The small print names the sample on its own line, and the source.
-  await expect(page.getByText("Based on 2 people's diaries.")).toBeVisible()
+  await expect(page.getByText("Based on 2 people's responses.")).toBeVisible()
   await expect(page.getByText('How was this calculated?')).toHaveCount(0)
 
   // The URL is shareable and the title describes the analysis.
@@ -141,17 +141,8 @@ test('an estimate can be viewed as a trend across all available years', async ({
   await expect(page.getByTestId('point-2023')).toBeVisible()
 })
 
-test('"What does 95% mean?" opens the About page at its explanation (review round 6)', async ({
-  page,
-}) => {
-  await page.goto(
-    analysisUrl('estimate', {
-      measure: 'average_minutes_per_day',
-      activity: { preset: 'sleep' },
-      years: [2023],
-    }),
-  )
-  await page.getByRole('link', { name: 'What does 95% mean?' }).click()
+test('a link to a part of the About page opens it there (review round 6)', async ({ page }) => {
+  await page.goto('/about#how-sure')
   const heading = page.getByRole('heading', { name: 'How sure are the numbers?' })
   await expect(heading).toBeFocused()
   await expect(heading).toBeInViewport()

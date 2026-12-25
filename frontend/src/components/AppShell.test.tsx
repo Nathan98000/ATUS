@@ -1,6 +1,6 @@
 /**
- * Links to a part of a page land on that part (review round 6): a result's
- * "What does 95% mean?" opens the About page at "How sure are the numbers?".
+ * Links to a part of a page land on that part (review round 6), as
+ * "/about#how-sure" does on the About page's "How sure are the numbers?".
  */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'

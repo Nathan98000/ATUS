@@ -65,18 +65,16 @@ function details(): HTMLElement {
 }
 
 describe('estimate results', () => {
-  it('shows the estimate, its confidence interval, a figure, and its small print', async () => {
+  it('shows the estimate, a figure, and its small print', async () => {
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
 
     expect(await screen.findByText('8h 49m')).toBeInTheDocument()
     expect(screen.getByText('per day, averaged over everyone')).toBeInTheDocument()
-    // The interval 523.0 to 534.5 minutes, as clock times:
-    expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent(
-      '95% confidence interval: 8h 43m to 8h 55m',
-    )
+    // Without its interval, 523.0 to 534.5 minutes (the owner's choice).
+    expect(screen.queryByText(/confidence|8h 43m/)).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: '8h 49m out of 24 hours' })).toBeInTheDocument()
     // The sample and the source, in the small print:
-    expect(screen.getByText(/2,597 people's diaries/)).toBeInTheDocument()
+    expect(screen.getByText("Based on 2,597 people's responses.")).toBeInTheDocument()
     // The note that codes are harmonized across years is not shown (review
     // round 5), and neither is a preset's definition:
     expect(screen.queryByText(/coded the same way/)).not.toBeInTheDocument()
@@ -646,7 +644,7 @@ describe('the result page, review round 6', () => {
     expect(screen.queryByTestId('resettled-note')).not.toBeInTheDocument()
   })
 
-  it('offers the latest three years combined for a figure from few diaries (D7)', async () => {
+  it('offers the latest three years combined for a figure from few people (D7)', async () => {
     server.use(
       http.post(api('/analysis/estimate'), () =>
         HttpResponse.json(
@@ -657,9 +655,9 @@ describe('the result page, review round 6', () => {
     )
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
     expect(await screen.findByRole('note')).toHaveTextContent(
-      "Only 43 people's diaries are behind this figure, too few to rely on.",
+      "Only 43 people's responses are behind this figure, too few to rely on.",
     )
-    const link = screen.getByRole('link', { name: 'Combine 2023–2025 for more diaries' })
+    const link = screen.getByRole('link', { name: 'Combine 2023–2025 for more responses' })
     const combined = decodeSpec(
       new URL(link.getAttribute('href') ?? '', 'http://x').searchParams.get('spec') ?? '',
       'estimate',

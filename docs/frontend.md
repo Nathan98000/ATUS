@@ -528,34 +528,36 @@ values and standard errors.
   never named (`included`; review round 6). A search that finds nothing
   says what the box finds and that the site has no results by state or
   city, and offers “Browse all activities”.
-- Confidence intervals are shown wherever the API provides them, always by
-  their name, “95% confidence interval” — never as a “likely range”, which
-  a confidence interval is not (review round 5): the estimate's interval in
-  words, the trend's shaded band, the comparison's whiskers and its
-  difference's interval. The small print's key to the band or whiskers is
-  their picture and “95% CI” (the owner's wording). The About page's “How
-  sure are the numbers?” spells the abbreviation out, says what 95% means
-  (the method's coverage over repeated samples) and that the interval
-  reflects sampling error only; the estimate's interval line links to it
-  (“What does 95% mean?”, `IntervalHelp`; review round 6). A trend split into
-  groups draws no bands (it requests point estimates; a replicate-weight
-  trend per group would cost about ten times as much, and two to six bands
-  overlap); the About page says so. Until the owner removed it, a link led
-  from there to a comparison of two of the groups (“How sure is this?”).
-  A result without an interval says so (“No confidence interval is
-  available for this estimate”). Readouts (tooltips) say values only.
+- Confidence intervals are shown on trends and comparisons, always by their
+  name, “95% confidence interval” — never as a “likely range”, which a
+  confidence interval is not (review round 5): the trend's shaded band, the
+  comparison's whiskers and its difference's interval. One number shows none
+  (the owner's choice): not in words, not on its figure and not in its
+  cautions, and the API's note on an interval cut off at 0% or 100% is left
+  out there (`withoutIntervalNotes`). Its request still asks for the
+  interval, so earlier links, the snapshot's entries and a trend's 2020 stay
+  the same request. The small print's key to the band or whiskers is their
+  picture and “95% CI” (the owner's wording). The About page's “How sure are
+  the numbers?” spells the abbreviation out, says what 95% means (the
+  method's coverage over repeated samples) and that the interval reflects
+  sampling error only. A trend split into groups draws no bands (it requests
+  point estimates; a replicate-weight trend per group would cost about ten
+  times as much, and two to six bands overlap); the About page says so. Until
+  the owner removed it, a link led from there to a comparison of two of the
+  groups (“How sure is this?”). Readouts (tooltips) say values only.
 - **A figure from few diaries says so** (review round 6, the owner's
   decision D7; `fewDiariesNote`, `fewDiariesTrendNote` in `domain/notes.ts`):
   under 100 diaries behind an estimate, a comparison's bar or any trend
   point (the API's `n_respondents`; nothing is computed from it), a caveat
-  reads “Only 13 people's diaries are behind this figure, too few to rely
-  on. With so few, the 95% confidence interval can understate the
-  uncertainty.”, adding, when none of them did the activity, why the
-  interval is 0 to 0. “Time among those who do it” is an average over only
+  reads “Only 13 people's responses are behind this figure, too few to rely
+  on.”, adding, when none of them did the activity, “None of them did this on
+  their diary day.” A comparison's bar, which has its interval, says
+  “diaries” and also that the interval can understate the uncertainty, and
+  why it is 0 to 0. “Time among those who do it” is an average over only
   the people who did the activity, so since review round 7 its caveat and
   its small print count those (the API's `n_participants`; `behind`):
   “Only 11 of the people surveyed did this on their diary day, too few to
-  rely on…” and “Based on the 11 people, of 6,146 surveyed, who did this on
+  rely on.” and “Based on the 11 people, of 6,146 surveyed, who did this on
   their diary day.” (dancing in 2025 had read “Based on 6,146 people's
   diaries” with no caveat). A one-year estimate or comparison then links to the
   same analysis over the latest three years combined, leaving out 2020 —
@@ -571,8 +573,8 @@ values and standard errors.
   (review round 6: below the card they followed the source line) — or, for
   an estimate of zero because nobody surveyed did the activity, before the
   figure (review round 7). Such a zero has a caveat however many people were
-  asked (“None of the 2,597 people surveyed did this on their diary day,
-  which is why the confidence interval is 0 to 0.”; `fewDiariesNote`), as
+  asked (“None of the 2,597 people surveyed did this on their diary day.”;
+  `fewDiariesNote`), as
   nothing else on the page says what it rests on. Four notes are never
   shown, being true of every result of their kind and saying nothing about
   this one (`shownWarnings`): that activity codes are harmonized across years
@@ -585,7 +587,8 @@ values and standard errors.
 - **The small print** (`ChartFootnote`), in order: the key to the band or
   whiskers; any gap or partial year; what the result covers; the names a link
   chose (R14, below); the number of diaries behind the figures on a line of
-  its own (“Based on 6,146 people's diaries.”, “Diaries behind each bar: Men
+  its own (“Based on 6,146 people's responses.” under one number, the owner's
+  wording; “Diaries behind each bar: Men
   2,922 · Women 3,224.”); then the source line, exactly as the owner wrote
   it, with the graph's author: “Source: American Time Use Survey, U.S.
   Bureau of Labor Statistics. Graph by Nathan Nguyen · X: @NathanDNguyen”
@@ -660,11 +663,12 @@ values and standard errors.
   description of its own filters; any other label, a link's included,
   follows “for” as written (R14). Descriptive wording only: no causal claims,
   no significance language.
-- An estimate's caption reads “per day, averaged over everyone”, as an
-  average over everyone is low for what few people do in a day. Where most
-  people surveyed did none, a line under the figure links to the same
-  analysis as “Time among those who do it” (`participantsLink`): a click is
-  one request, viewing costs none.
+- One number is read as a phrase, “9h 2m per day, averaged over everyone” (an
+  average over everyone is low for what few people do in a day), over its
+  figure, which takes the card's width. It stood beside the figure, over its
+  interval, until the interval went. Where most people surveyed did none, a
+  line under the figure links to the same analysis as “Time among those who
+  do it” (`participantsLink`): a click is one request, viewing costs none.
 - A comparison's difference is stated in one data line under its bars
   (`describeDifference`), naming the larger group once and reading its 95%
   confidence interval from that group's side (review round 6):
@@ -693,8 +697,8 @@ values and standard errors.
   touched and hid the line). The scale fits the data and need
   not start at zero, which its axis labels show and the About page says; a
   note under the chart said so too until the owner removed it. A duration under an hour also draws the first hour of the
-  day enlarged under the day bar, with its interval as a whisker when that
-  fits inside the hour (review round 6: 7 minutes was a sliver). A trend split into groups draws up to six lines, each
+  day enlarged under the day bar (review round 6: 7 minutes was a sliver). A
+  trend split into groups draws up to six lines, each
   its own colour and dash pattern (the series palette in `global.css`,
   validated together for colour-vision deficiency; no pattern is dots, which
   mean the steps to and from 2020: review round 7), with a legend above the
@@ -856,7 +860,7 @@ values and standard errors.
   edge's daily limit) then replaces the page and its focused heading, focus
   moves to the state's own heading instead of falling to `<body>`
   (`useKeepNavigationFocus`; review round 4). A link to a part of a page
-  (a result's “What does 95% mean?” → `/about#how-sure`) moves focus, and
+  (`/about#how-sure`, which a result linked to until its interval went) moves focus, and
   the view, to that part's heading instead, also on the first page of a
   visit, when the browser cannot scroll to a part not yet drawn (review
   round 6).

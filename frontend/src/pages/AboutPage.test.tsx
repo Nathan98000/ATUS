@@ -99,7 +99,7 @@ describe('About page: privacy and logs', () => {
 })
 
 describe('About page: how sure the numbers are (review round 6)', () => {
-  it('explains the 95% confidence interval where the results link to it', () => {
+  it('explains the 95% confidence interval the charts show', () => {
     renderWithProviders(<AboutPage />)
     const heading = screen.getByRole('heading', { name: 'How sure are the numbers?' })
     expect(heading).toHaveAttribute('id', 'how-sure')
@@ -110,7 +110,7 @@ describe('About page: how sure the numbers are (review round 6)', () => {
     expect(text).toContain('The interval reflects sampling error only')
     // What the charts' "95% CI" is short for, and how they draw it.
     expect(text).toContain(
-      'a 95% confidence interval (95% CI), which charts draw as a shaded band or thin lines',
+      'a 95% confidence interval (95% CI): a shaded band or thin lines. One number is shown without it.',
     )
     expect(document.body.textContent).not.toMatch(/likely range/i)
   })

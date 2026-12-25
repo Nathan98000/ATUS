@@ -15,8 +15,7 @@ import { SITE_NAME } from '../domain/siteName'
  * rewriting its URL to the canonical spec, not a new page. Nor when "Update
  * chart" draws a chart beside its controls: focus stays on them for the next
  * change, and the page announces the chart (review round 7). A link to a part
- * of a page ("/about#how-sure", from a result's "What does 95% mean?") moves
- * focus, and so the view, to that part instead — on the first page of a
+ * of a page ("/about#how-sure"; no result links there now) moves focus, and so the view, to that part instead — on the first page of a
  * visit too, since the browser cannot scroll to a part not yet drawn
  * (review round 6).
  *
