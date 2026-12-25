@@ -1098,12 +1098,17 @@ sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
 deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-25, at
-daa0194 (E2E suite: `frontend/e2e` tree 85394d2c8a1f,
+1148545 (E2E suite: `frontend/e2e` tree 2f7e9ec7976c,
 `frontend/playwright.config.ts` blob 4ada0afae03a), all 74 runs passed in
 stack mode (Chromium desktop 55, mobile 6, WebKit 13), after the stack smoke
 (15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
 with the API image built from that commit, and `deploy.yml`'s browser smoke
-passed. That run followed the activity list's tiles and category pages, which
+passed. That run followed the new About page: the tests that looked for its
+parts on confidence intervals and on privacy, which the owner had removed, look
+for others; no test was added. Before that, the same day, at daa0194, all 74
+runs had passed, with the same counts, smoke, edge probe and
+`deploy_smoke.py` results, on an API image built from that commit, and the
+browser smoke passed. That run followed the activity list's tiles and category pages, which
 the tests of that list now open, and “What's included”, for which it has a new
 `@core` test. Before that, the same day, at 396cd61, all 72 runs had passed
 (Chromium desktop 54, mobile 6, WebKit 12), with the same smoke, edge probe and
