@@ -1051,14 +1051,19 @@ sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
 deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-25, at
-1f3dcf1 (E2E suite: `frontend/e2e` tree 072828be2eab,
+4548d7a (E2E suite: `frontend/e2e` tree a899fa24cbd0,
 `frontend/playwright.config.ts` blob 4ada0afae03a), all 72 runs passed in
 stack mode (Chromium desktop 54, mobile 6, WebKit 12), after the stack smoke
 (15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
 with the API image built from that commit, and `deploy.yml`'s browser smoke
-passed. That run followed the site's new name, which the suite and the browser
-smoke read in titles and headings, and the shorter home page; no test was
-added. Before that, the same day, at 5e07d9d, all 72 runs had passed, with the
+passed. That run followed the charts' simpler titles and shorter small print:
+the suite and the browser smoke read a chart's title and the new note on 2020
+where they read its sentence and the old one; no test was added. Before that,
+the same day, at 1f3dcf1, all 72 runs had passed, with the same counts, smoke,
+edge probe and `deploy_smoke.py` results, on an API image built from that
+commit, and the browser smoke passed. That run followed the site's new name,
+which the suite and the browser smoke read in titles and headings, and the
+shorter home page; no test was added. Before that, the same day, at 5e07d9d, all 72 runs had passed, with the
 same counts, smoke, edge probe and `deploy_smoke.py` results, on an API image
 built from that commit, and the browser smoke passed. That run followed batch 4 of design review round 7, which put a
 chart's controls beside it: a new `@core` test asks a follow-up question
