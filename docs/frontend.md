@@ -931,37 +931,22 @@ E2E_FRONTEND_PORT=4174 E2E_BACKEND_PORT=8138 E2E_BROWSER_SERVER_PORT=8140 \
   scripts/e2e_in_container.sh --project firefox
 ```
 
-One known Playwright-Firefox limitation shows in long repeated runs: in a
-Firefox instance that has made many navigations into documents served with
-`Cross-Origin-Opener-Policy: same-origin`, `page.goto` sometimes never
-resolves although the page has loaded (`document.readyState` is
-`complete`) — rarely at first, then for about half of all loads after a few
-hundred. It reproduces with a static page that has only that header, served
-inside the container, without the app, the tunnel or the SPA's code (1,000
-fresh-context loads: Firefox 526 hangs, the first at load 142; Chromium 0;
-WebKit 1; the same pages without the header: Firefox 0 in 2,000), so it is
-not a product defect, and the header stays. A normal run makes about 20 such
-navigations per Firefox instance; across 1,365 Firefox test runs with
-`--repeat-each` (5 to 30) it caused 2 failures.
-
-On GitHub's runners it is not rare: each of the first two CI runs of the
-`phase5` pull request had two Firefox tests stall at `page.goto`, and one of
-them stalled again on its retry and failed the job. The bug is Playwright's
-Firefox driver, [microsoft/playwright#42731](https://github.com/microsoft/playwright/issues/42731):
-it loses track of the navigation when Firefox replaces the browsing context
-for COOP. So the `firefox` project launches Firefox with
-`browser.tabs.remote.useCrossOriginOpenerPolicy` set to `false`
-(`playwright.config.ts`), which turns off COOP enforcement in the test
-Firefox only; Chromium and WebKit still enforce it, and every response still
-carries the header. In the container, 300 fresh-context loads of a page with
-only that header stalled 17 and 55 times (two runs) without the setting and
-0 times with it; the full Firefox suite repeated 10 times passed 140 of 140
-with it. Playwright 1.64 fixes the stall itself (0 in 300), but its WebKit
-reports a `style-src-attr` CSP violation for every `<select>`, from the
-control's own built-in styles
-([microsoft/playwright#43497](https://github.com/microsoft/playwright/issues/43497)),
-which fails most WebKit journeys under this CSP. Upgrade once a release has
-neither problem, and then remove the setting.
+Every project enforces the site's `Cross-Origin-Opener-Policy: same-origin`.
+Up to Playwright 1.63 the `firefox` project turned it off in the test
+browser (`browser.tabs.remote.useCrossOriginOpenerPolicy`): Playwright's
+Firefox driver lost track of a navigation when Firefox replaced the browsing
+context for COOP, so `page.goto` sometimes never resolved although the page
+had loaded ([microsoft/playwright#42731](https://github.com/microsoft/playwright/issues/42731)),
+rarely at first and then for many loads in a long-lived instance; it stalled
+two tests in each of the first two CI runs. Playwright 1.64 fixed that, but
+its WebKit reported a `style-src-attr` CSP violation for every `<select>`
+([microsoft/playwright#43416](https://github.com/microsoft/playwright/issues/43416)),
+so the setting stayed and that release was skipped. Playwright 1.66.1 has
+neither problem (2026-12-24): without the setting, Firefox stalled in 0 of
+1,200 fresh-context loads of a page with only that header (two instances of
+600; 1.63 stalled in 36 of 190), the Firefox suite repeated 10 times passed
+110 of 110, and WebKit reports no violation for a `<select>` (the 1.64 build
+reports one on every load).
 
 **Stack mode** (wave 2). With `E2E_BASE_URL` set, the same suite runs
 against the production-mode stack through its edge and starts no server:
