@@ -138,9 +138,26 @@ describe('estimate results', () => {
   )
 
   it('does not offer it for a single activity', async () => {
-    const laundry = { ...sleepSpec, activity: { include: ['020102'], label: 'Laundry' } }
-    renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(laundry)}`)
+    // The answer is laundry's too: the page takes its activity from there.
+    const activity = { include: ['020102'], exclude: [], label: 'Laundry' }
+    server.use(
+      http.post(api('/analysis/estimate'), () =>
+        HttpResponse.json(
+          {
+            ...estimateSleepFixture,
+            activity: { ...activity, leaf_code_count: 1 },
+            spec: { ...estimateSleepFixture.spec, activity },
+          },
+          { headers: analysisHeaders() },
+        ),
+      ),
+    )
+    const client = testQueryClient()
+    const laundry = encodeSpec({ ...sleepSpec, activity })
+    renderAnalysisRoute(`/analysis/estimate?spec=${laundry}`, { client })
     await screen.findByText('8h 49m')
+    // With every list here, not only until they are.
+    await waitFor(() => expect(client.isFetching()).toBe(0))
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'What’s included' })).not.toBeInTheDocument()
   })
