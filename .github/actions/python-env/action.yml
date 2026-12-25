@@ -1,0 +1,22 @@
+# The Python every job tests with: the API image's version (3.12), and the
+# hash-locked dev environment with this package installed in place. Used after
+# the checkout by ci.yml, image.yml and deploy.yml's snapshot job. The job that
+# holds deploy secrets installs the API's runtime lock instead (deploy.yml).
+name: Python environment
+description: Set up Python 3.12 and install the hash-locked dev environment
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: requirements/dev.lock.txt
+
+    - name: Install the hash-locked dev environment
+      shell: bash
+      run: |
+        python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt
+        python -m pip install --no-deps --no-build-isolation -e .
+        python -m pip check

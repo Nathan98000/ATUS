@@ -51,7 +51,10 @@ def test_every_ecosystem_is_covered():
     assert directories("npm") == {"/frontend", "/edge"} == repo_files("package-lock.json")
     assert directories("docker") == repo_files("Dockerfile")
     assert directories("pip") >= {"/", "/requirements"}
-    assert directories("github-actions") == {"/"}
+    # "/" covers .github/workflows; a composite action needs its own directory
+    assert directories("github-actions") == {"/"} | {
+        f"/{path.parent.relative_to(REPO_ROOT).as_posix()}"
+        for path in (REPO_ROOT / ".github" / "actions").glob("*/action.yml")}
 
 
 def test_every_update_waits_out_a_cooldown_and_runs_weekly():

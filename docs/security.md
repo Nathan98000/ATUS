@@ -2,7 +2,7 @@
 
 Threat model for the Phase 5 production design ([ADR-011](adr/ADR-011-hosting.md)): assets, trust boundaries, the controls as implemented, abuse cases, production exposure decisions and accepted risks.
 
-**Status (2026-10-20): nothing is deployed.** Every control below is implemented in this repository and covered by the tests named with it. The CI workflows that run those tests have not yet run on GitHub ([roadmap](roadmap.md#remaining-for-the-definition-of-done), item 1), so every test result so far is local. None of the controls has been observed on the real providers yet. Owner settings and provider behaviours that the repository cannot test are marked as such (C20, R8). Two claims that had no test before review round 2, C17's "no cookies or Web Storage" and abuse case 4's "no raw HTML", now have one.
+**Status (2026-10-20): nothing is deployed.** Every control below is implemented in this repository and covered by the tests named with it. CI runs those tests on GitHub on every push. None of the controls has been observed on the real providers yet. Owner settings and provider behaviours that the repository cannot test are marked as such (C20, R8). Two claims that had no test before review round 2, C17's "no cookies or Web Storage" and abuse case 4's "no raw HTML", now have one.
 
 Related documents:
 
@@ -291,7 +291,7 @@ Tests:
 - **Raw client IPs** exist only in memory (the Worker's request, the API's bucket keys) and in the `X-ATUS-Client-IP` header.
 - **The SPA:**
   - its CSP allows only its own origin, so it loads nothing from third parties;
-  - its shipped sources (`frontend/src` without its tests, and `index.html`) set no cookies and use no Web Storage or IndexedDB (`tests/deploy/test_docs_accuracy_r2.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html`; review round 2 added the test).
+  - its shipped sources (`frontend/src` without its tests, and `index.html`) set no cookies and use no Web Storage or IndexedDB (`tests/deploy/test_docs_secrets.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html`; review round 2 added the test).
 - **Retention** is the providers' log retention (ADR-014).
 
 Code: `src/atus_pipeline/api/observability.py` (`ip_prefix`), `src/atus_pipeline/api/middleware.py`, `edge/src/admission.ts` (`prefixHmac`), `edge/src/governor.ts`, `edge/src/index.ts`, `edge/wrangler.jsonc` (`observability`; held by `edge/test/node/config.test.ts`).
@@ -302,7 +302,7 @@ Tests:
 - `edge/test/worker/governor-flow.test.ts` ("logs the governor and cache results without the client address or prefix hash");
 - `edge/test/worker/governor.test.ts` ("purge and alarms");
 - `edge/test/worker/ops.test.ts`;
-- `tests/deploy/test_docs_accuracy_r2.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html` (the SPA's sources).
+- `tests/deploy/test_docs_secrets.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html` (the SPA's sources).
 
 **C18. Secret handling.**
 - **Generation.** `scripts/ops/gen_edge_secrets.sh` generates 256-bit secrets; the database password is 192 bits.
@@ -423,7 +423,7 @@ Tests:
 
   A link to the earlier separate builder (`/explore?op=…&spec=…`) opens such a spec as the site's first chart with a visible note instead, and a readable one as the chart's own link. Code: `frontend/src/domain/urlSpec.ts`, `frontend/src/pages/ChartPage.tsx`. Tests: `frontend/src/domain/urlSpec.test.ts`, `frontend/src/features/builder/ChartControls.test.tsx`, `frontend/e2e/share.spec.ts`.
 - **Plausible but invalid specs.** These are sent, and the API refuses them with a 422. Most cost no database statement (C4, C7); the exceptions are listed under abuse case 2.
-- **Labels.** Free-text labels are rendered as React text. The SPA's non-test sources contain no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` assignment, `insertAdjacentHTML` or `document.write` (`tests/deploy/test_docs_accuracy_r2.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html`; a component test may still read `innerHTML`), and the CSP forbids inline script.
+- **Labels.** Free-text labels are rendered as React text. The SPA's non-test sources contain no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` assignment, `insertAdjacentHTML` or `document.write` (`tests/deploy/test_docs_secrets.py::test_the_spa_sets_no_cookies_uses_no_web_storage_and_writes_no_raw_html`; a component test may still read `innerHTML`), and the CSP forbids inline script.
 - **No stored content.** There is no link storage, so a link cannot plant content on the site ([ADR-016](adr/ADR-016-short-share-links.md)).
 - **Content spoofing through labels (accepted, R14).** A link chooses the free-text activity label (up to 120 characters) and group labels (up to 80 each), which become the page heading and part of a comparison's difference line on the site's own hostname: a sleep estimate can be headed "Working (official BLS figure)". The chart's always-visible small print names what was computed whenever a link's labels differ from what the builder would write (`definitionNote`, R14).
 - **No cross-spec answers.** A link cannot select a cached answer for another spec: the KV key covers the exact request bytes (C10).
@@ -553,7 +553,7 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
 **R9. The API's limits reset on restart.** Its buckets, daily cap and lanes live in one process, and Render may restart a Free service at any time. The governor's durable state is the primary limit.
 
 **R10. Gaps in scanner coverage.**
-- Trivy fails only on HIGH or CRITICAL vulnerabilities that have a fix (`--ignore-unfixed`). Entries in `.trivyignore` (each with a reason and an expiry at most 31 days out, `tests/deploy/test_infra_review_r2.py`) are accepted until they expire; the runbook is [operations.md, "The image scan blocks a deploy"](operations.md#the-image-scan-blocks-a-deploy).
+- Trivy fails only on HIGH or CRITICAL vulnerabilities that have a fix (`--ignore-unfixed`). Entries in `.trivyignore` (each with a reason and an expiry at most 31 days out, `tests/deploy/test_supply_chain.py`) are accepted until they expire; the runbook is [operations.md, "The image scan blocks a deploy"](operations.md#the-image-scan-blocks-a-deploy).
 - `pip-audit` and `npm audit` fail on every advisory, fixed or not. One with no fix yet is accepted only by an entry in `.pip-audit-ignore`, `frontend/.npm-audit-ignore` or `edge/.npm-audit-ignore`, with a reason and an expiry at most 31 days out, until it expires (`deploy/ci/audit_gate.py`, review round 3; runbook: [operations.md, "A dependency audit blocks a deploy"](operations.md#a-dependency-audit-blocks-a-deploy)).
 - `pip-audit` covers only the API's runtime lock, not the build, dev or CI-tool locks.
 - `npm audit --omit=dev` covers runtime dependencies only. The Worker has none, so the build and deploy tools (`wrangler`, the frontend's `vite`) are covered only by Dependabot and the owner's Dependabot alerts.
@@ -593,9 +593,9 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
   - unit and integration tests;
   - container tests (`ATUS_DOCKER_TESTS=1`; in CI, `.github/workflows/image.yml` runs them);
   - Worker tests in workerd;
-  - Playwright in Chromium and WebKit (the last recorded run is in stack mode, through the local edge; [frontend.md](frontend.md#testing)), and in Firefox, which does not launch natively on the development machine, through the official Playwright Linux image (vite-preview mode, `scripts/e2e_in_container.sh`);
+  - Playwright in Chromium and WebKit (in stack mode too, through the local edge; [frontend.md](frontend.md#testing)), and in Firefox, which does not launch natively on the development machine, through the official Playwright Linux image (vite-preview mode, `scripts/e2e_in_container.sh`);
   - the production compose stack behind `wrangler dev`: `scripts/smoke_stack.sh --edge`, with the checks in `deploy/stack/edge_probe.py`.
-- **Not done yet on GitHub:** the CI workflows that run all of the above, including the Firefox projects, have no recorded run.
+- **Done on GitHub:** CI runs all of the above on every pull request and every push to `main`, the Firefox projects included.
 - **Not done, because nothing is deployed:**
   - `scripts/ops/deploy_smoke.py` on the real site: the site's headers, the SPA fallback's `<meta>` CSP, the Worker's headers on an `/api` error, and the origin lock;
   - the R8 measurements.

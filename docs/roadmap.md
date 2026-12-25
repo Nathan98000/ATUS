@@ -229,7 +229,7 @@ Phase 5 changes how the system runs, not what it computes:
   step 0). Firefox, which cannot launch natively on the development machine,
   passed on 2026-10-21 in vite-preview mode with its browser in the official
   Playwright Linux image (`scripts/e2e_in_container.sh`,
-  [frontend.md](frontend.md#testing)); it has not run in stack mode yet.
+  [frontend.md](frontend.md#testing)); CI runs it in both modes.
 - **CI/CD** (`.github/workflows/`): CI for backend, supply chain, frontend,
   edge, the image (gate, deployment tests, stack smoke, Trivy) and both E2E
   modes; a deploy workflow that deploys the tested image by digest behind the
@@ -249,9 +249,8 @@ data version, and [deployment.md](deployment.md) matches the ADR-011
 amendments (the Vercel fallback is a documented manual procedure, not
 implemented, and no Worker var selects the API origin).
 
-1. **CI on GitHub**: the Phase 5 workflows have not yet run on GitHub-hosted
-   runners; their steps were rehearsed locally. That first run is also the
-   first native-Linux and first stack-mode Firefox E2E result.
+1. **CI on GitHub**: done. `ci.yml` passes on GitHub-hosted runners,
+   stack-mode Firefox included. `deploy.yml` has not run.
 2. **Owner account steps** ([deployment.md](deployment.md#owner-account-setup-19)):
    Cloudflare, Render, Neon and GitHub on free plans; publish the serving-DB
    release artifact (`releases/current.json` says `unpublished`); restore it

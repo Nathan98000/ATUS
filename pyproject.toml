@@ -8,7 +8,7 @@ name = "atus-pipeline"
 dynamic = ["version"]
 description = "Data foundation for the American Time Use Survey (ATUS) analysis platform: acquisition, validation, transformation, and PostgreSQL loading of official BLS microdata."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
     "click>=8.1",
@@ -48,7 +48,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 # Audit evidence scripts are committed verbatim as run, not maintained code.
 extend-exclude = ["docs/evidence"]
 

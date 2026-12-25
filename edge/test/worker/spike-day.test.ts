@@ -11,7 +11,7 @@
  * compute ceiling (2.903 CU-h without ground truth, 10 CU-h with it) refuses
  * most of the day with 503 daily_capacity_reached (budget cu_day).
  * docs/deployment.md ("The spike day under the governor") and ADR-015
- * ("Consequences") quote these results; tests/deploy/test_docs_accuracy.py
+ * ("Consequences") quote these results; tests/deploy/test_docs_budgets.py
  * holds the docs to the numbers asserted here.
  */
 

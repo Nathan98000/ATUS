@@ -21,7 +21,7 @@
 #   pip check
 #
 # The locks are "universal" (one file for macOS, Linux and every supported
-# Python from 3.11) and carry hashes for every published file of each pinned
+# Python from 3.12) and carry hashes for every published file of each pinned
 # version, so the same file serves contributors, CI and the linux/amd64 image.
 # Requires uv (https://docs.astral.sh/uv/) and network access to PyPI.
 set -euo pipefail
@@ -30,7 +30,7 @@ cd "$(dirname "$0")/.."
 
 common=(
   --universal
-  --python-version 3.11
+  --python-version 3.12
   --generate-hashes
   --custom-compile-command "requirements/compile.sh"
   --quiet

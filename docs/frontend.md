@@ -932,7 +932,7 @@ npx playwright install firefox webkit   # once, for the cross-browser projects
 The E2E counts are the tests declared in `e2e/*.spec.ts` and the projects in
 `playwright.config.ts`, as `npx playwright test --list` prints them; the CI
 test report gives the per-run counts.
-`tests/deploy/test_docs_accuracy_r2.py` compares the comment above with that
+`tests/deploy/test_docs_frontend.py` compares the comment above with that
 listing wherever `frontend/node_modules` is installed.
 
 - Unit: formatters, URL spec round-trips (including non-ASCII labels and
@@ -1067,21 +1067,11 @@ E2E_FRONTEND_PORT=4174 E2E_BACKEND_PORT=8138 E2E_BROWSER_SERVER_PORT=8140 \
 ```
 
 Every project enforces the site's `Cross-Origin-Opener-Policy: same-origin`.
-Up to Playwright 1.63 the `firefox` project turned it off in the test
-browser (`browser.tabs.remote.useCrossOriginOpenerPolicy`): Playwright's
-Firefox driver lost track of a navigation when Firefox replaced the browsing
-context for COOP, so `page.goto` sometimes never resolved although the page
-had loaded ([microsoft/playwright#42731](https://github.com/microsoft/playwright/issues/42731)),
-rarely at first and then for many loads in a long-lived instance; it stalled
-two tests in each of the first two CI runs. Playwright 1.64 fixed that, but
-its WebKit reported a `style-src-attr` CSP violation for every `<select>`
+Playwright 1.63 and earlier need it turned off for Firefox
+([microsoft/playwright#42731](https://github.com/microsoft/playwright/issues/42731)),
+and 1.64's WebKit reports a false CSP violation for every `<select>`
 ([microsoft/playwright#43416](https://github.com/microsoft/playwright/issues/43416)),
-so the setting stayed and that release was skipped. Playwright 1.66.1 has
-neither problem (2026-12-24): without the setting, Firefox stalled in 0 of
-1,200 fresh-context loads of a page with only that header (two instances of
-600; 1.63 stalled in 36 of 190), the Firefox suite repeated 10 times passed
-110 of 110, and WebKit reports no violation for a `<select>` (the 1.64 build
-reports one on every load).
+so do not go back below 1.66.1, which has neither problem.
 
 **Stack mode** (wave 2). With `E2E_BASE_URL` set, the same suite runs
 against the production-mode stack through its edge and starts no server:
@@ -1097,114 +1087,11 @@ takes `CF-Connecting-IP` from the request when one is sent, so every test
 sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
-deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-25, at
-1148545 (E2E suite: `frontend/e2e` tree 2f7e9ec7976c,
-`frontend/playwright.config.ts` blob 4ada0afae03a), all 74 runs passed in
-stack mode (Chromium desktop 55, mobile 6, WebKit 13), after the stack smoke
-(15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
-with the API image built from that commit, and `deploy.yml`'s browser smoke
-passed. That run followed the new About page: the tests that looked for its
-parts on confidence intervals and on privacy, which the owner had removed, look
-for others; no test was added. Before that, the same day, at daa0194, all 74
-runs had passed, with the same counts, smoke, edge probe and
-`deploy_smoke.py` results, on an API image built from that commit, and the
-browser smoke passed. That run followed the activity list's tiles and category pages, which
-the tests of that list now open, and “What's included”, for which it has a new
-`@core` test. Before that, the same day, at 396cd61, all 72 runs had passed
-(Chromium desktop 54, mobile 6, WebKit 12), with the same smoke, edge probe and
-`deploy_smoke.py` results, on an API image built from that commit, and the
-browser smoke passed. That run followed one number's page without its confidence interval:
-the tests that read the interval there now read that it is absent, or the
-number of people's responses, and the test of a result's link to the About
-page opens that address itself; no test was added. Before that, the same day,
-at 4548d7a, all 72 runs had passed, with the same counts, smoke, edge probe and
-`deploy_smoke.py` results, on an API image built from that commit, and the
-browser smoke passed. That run followed the charts' simpler titles and shorter small print:
-the suite and the browser smoke read a chart's title and the new note on 2020
-where they read its sentence and the old one; no test was added. Before that,
-the same day, at 1f3dcf1, all 72 runs had passed, with the same counts, smoke,
-edge probe and `deploy_smoke.py` results, on an API image built from that
-commit, and the browser smoke passed. That run followed the site's new name,
-which the suite and the browser smoke read in titles and headings, and the
-shorter home page; no test was added. Before that, the same day, at 5e07d9d, all 72 runs had passed, with the
-same counts, smoke, edge probe and `deploy_smoke.py` results, on an API image
-built from that commit, and the browser smoke passed. That run followed batch 4 of design review round 7, which put a
-chart's controls beside it: a new `@core` test asks a follow-up question
-there, two mobile tests (the chart first, with “Change” leading to its
-controls; 44px targets) replace the one of the summary bar, and the other
-tests press “Update chart”. Before that, the same day, at 5b9ec6e, all 69
-runs had passed (Chromium desktop 53, mobile 5, WebKit 11), with the same
-smoke, edge probe and `deploy_smoke.py` results, on an API image built from
-that commit, and the browser smoke passed. That run followed batch 3 of design review round 7, which added two
-tests of the home page's whole day (a desktop one, with axe and a bar followed
-from the keyboard, and a mobile one, the button and the first bar on the first
-screen); the browser smoke and the tests that follow a starter now open “Who
-watches more TV”, as the sleep card is gone. Before that, on 2026-12-24, at
-7ffc250, all 67 runs had passed (Chromium desktop 52, mobile 4, WebKit 11),
-with the same smoke, edge probe and `deploy_smoke.py` results, on an API image
-built from that commit, and `deploy.yml`'s browser smoke
-passed. That run followed the move to Playwright 1.66.1 and the end of the
-`firefox` project's launch setting (above), which stack mode does not run;
-the tests are the same. Before that, the same day, at 9132a82, all 67 runs
-had passed (Chromium desktop 52, mobile 4, WebKit 11), with the same smoke,
-edge probe and `deploy_smoke.py` results and the browser smoke, on an API
-image built from that commit. That run followed batch 1 of design review round 7, which added no
-test: the suite reads the new names and captions (“Make a chart”, “per day,
-averaged over everyone”), and the builder's axe check also covers a search
-that finds nothing. Before that, on 2026-10-23, at c880254, all 67 runs had
-passed (Chromium desktop 52, mobile 4, WebKit 11), with the same smoke, edge
-probe and `deploy_smoke.py` results and the browser smoke. That run was on the tree then
-committed as c880254 (its suite exactly; the code differed only in two CSS
-comments and unit-test titles), with the API image built from it under
-8be59ec's label, whose API c880254 does not change. It followed design
-review round 6, which added a mobile test (the summary bar keeps who and
-when in view) and a desktop one (“What does 95% mean?” lands on its
-section), and made a test's routes stop throwing after it ends: an earlier
-run on that tree passed 66 and lost the next test to it. Before that, on
-2026-10-23, at 6b2d24a, all 65 runs had passed (Chromium desktop 51, mobile
-3, WebKit 11), after the stack smoke (15/15), the edge probe (13/13) and
-`deploy_smoke.py` (13/13), with the API image built from that commit, and
-`deploy.yml`'s browser smoke passed. That run followed the 2026-10-22 and 2026-10-23 design reviews, which removed
-tests with the features they covered (the downloads, the exact values) and
-added others. A run at 7cd7663 failed 4 of 65 where the static snapshot
-answered what a test waited to see sent (a trend's 2020 estimate, an offline
-starter), so those tests now leave the snapshot out (`withoutSnapshot`); a
-run at d36876d passed the suite but not the browser smoke, which looked for
-“minutes per day”, gone from the estimate page since b2fbc06. Before that,
-on 2026-10-21, at 56b0a42, all 70 runs had passed (Chromium desktop 53,
-mobile 3, WebKit 14), after the same smoke, edge probe and
-`deploy_smoke.py` results, with the API image built from that commit. Two
-suite changes came before that run: the
-`firefox` project's launch setting (above), which stack mode does not run,
-and the loading-state test of `e2e/explorer.spec.ts`. That test now also
-delays the snapshot's analysis file, because a run at ff03ba8 failed it once
-in 70: the default analysis came from `/snap/` within milliseconds, so the
-loading state could vanish before the first check. Before that, at 46293d1, 70
-of 70 had passed (Chromium desktop 53, mobile 3, WebKit 14), with the
-review-round-4 test of `e2e/service-states.spec.ts` that reaches a paused
-page through Analyze and checks that its heading has focus, after the same
-smoke, edge probe and `deploy_smoke.py` results; the API image was built from
-3dffe1a, whose API 46293d1 does not change. Earlier
-that day, at 3a984fa, 68 of 68 had passed (Chromium desktop 52, mobile 3,
-WebKit 13), after the review-round-2 merges: the edge's `api_paused` test of
-`e2e/service-codes.spec.ts`, and the frontend's fixture that fails every test
-on a CSP or Permissions-Policy violation, with its own test of that fixture,
-included; at 9188bb6, 67 of 67 had passed
-(Chromium desktop 51, mobile 3, WebKit 13), with the `api_paused` test; at
-5beb6a4, 66 of 66 had passed (Chromium desktop 50, mobile 3, WebKit 13),
-with the review-round-1 browser tests (`e2e/service-codes.spec.ts` and
-others), and at f208719, 52 of 52 had
-passed (Chromium desktop 37, mobile 2, WebKit 13), with
-`e2e/new-survey-year.spec.ts` and the static `/openapi.json` test of
-`e2e/service-states.spec.ts`; the first stack-mode run, on 2026-10-20,
-passed 50 of 50 before those two tests existed. Firefox cannot launch on macOS 27 and ran in vite-preview mode through the
-container browsers (above); a stack-mode Firefox run has not been made yet.
-- An adversarial review fleet (96 agents: 8 code-dimension reviewers,
-  3 live browser probes, an aggregator, and two independent refuters per
-  finding) audited the implementation; 37 confirmed findings — including
-  proportion-difference units, a day-type-unaware interpretation sentence,
-  and line-drawing across non-contiguous trend years — were all fixed with
-  regression tests (see docs/roadmap.md).
+deployed SPA would otherwise read `/meta` from `/snap/`. `ci.yml`'s
+`e2e-stack` job runs this suite in stack mode, Firefox included, on every
+pull request and every push to `main`, so no run by hand is recorded here.
+Locally Firefox cannot launch on macOS 27; the container browsers (above) run
+it in vite-preview mode.
 
 ## Local development
 

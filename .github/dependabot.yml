@@ -78,7 +78,9 @@ updates:
       prefix: "deps(edge)"
 
   - package-ecosystem: github-actions
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/python-env"
     schedule:
       interval: weekly
       day: monday

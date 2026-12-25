@@ -1,7 +1,7 @@
 """Shared helpers for the load-test tools (loadtests/README.md).
 
 Standard library only, so run.py, cold_start.py and analyze.py work with any
-Python >= 3.11 on the host. Nothing here prints or writes a secret: secret
+Python >= 3.12 on the host. Nothing here prints or writes a secret: secret
 values live in the stage's private env files (mode 600, outside the
 repository), reach containers through --env-file and k6 through its process
 environment, and every bundle is scanned for them before it is reported.

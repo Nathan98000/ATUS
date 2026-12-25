@@ -108,7 +108,7 @@ full canonical specification so anyone can reproduce the result. A trend can be 
 
 | Area | Choice | Why |
 | --- | --- | --- |
-| Pipeline | Python 3.11+, stdlib `csv` streaming, psycopg 3 + COPY | row-wise typed transforms with flat memory over multi-GB files |
+| Pipeline | Python 3.12+, stdlib `csv` streaming, psycopg 3 + COPY | row-wise typed transforms with flat memory over multi-GB files |
 | Database | PostgreSQL 16, plain-SQL migrations with a small checksummed runner | constraints match the survey's structure; the schema mechanism stays readable |
 | Acquisition | `curl_cffi` | bls.gov rejects non-browser TLS clients ([docs/source-data.md](docs/source-data.md)) |
 | Engine | SQL for weighted sums, Python for estimators and variance | respondent-level data never leaves the database ([ADR-006](docs/adr/ADR-006-sql-vs-python.md)) |
@@ -122,7 +122,7 @@ full canonical specification so anyone can reproduce the result. A trend can be 
 
 Prerequisites:
 
-- Python 3.11 or newer;
+- Python 3.12 or newer;
 - Docker (for PostgreSQL 16);
 - Node.js for the frontend: 22.22.2 or newer on Node 22, or 24.15 or newer
   on Node 24 (the frontend lockfile requires it; CI uses Node 24);

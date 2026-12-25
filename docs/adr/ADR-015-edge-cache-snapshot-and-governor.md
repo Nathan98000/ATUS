@@ -277,7 +277,7 @@ The decisions are unchanged. This section records where the implementation diffe
 - **The SPA's fallback.** The SPA reads metadata from the snapshot only while the snapshot is readable. Any problem reading it falls back to the API (`frontend/src/api/snapshot.ts`). The Worker answers those GETs from the same snapshot when it can read it; otherwise they become counted lookups, which can trigger the per-process snapshot read described under "DB-touching GET routes".
 - **Verified locally only.** Everything under "Verification" ran under `wrangler dev` in local mode, with KV and the Durable Object simulated on disk.
   - In the production-mode stack, the Worker reaches the API through the loopback relay `deploy/edge/origin-relay.mjs`. The relay exists only in that stack ([ADR-011](ADR-011-hosting.md), amendments).
-  - The CI job that repeats this check (`e2e-stack`) has no recorded run.
+  - The CI job `e2e-stack` repeats this check on every pull request and every push to `main`.
   - The items under "Not verifiable locally" remain unverified.
 
 ## Amendments (review round 1, 2026-10-21)

@@ -11,4 +11,4 @@
 #   CVE-2026-12345 exp:2026-12-02
 #
 # Trivy stops ignoring an entry on its expiry date. The expiry is at most 31
-# days out (tests/deploy/test_infra_review_r2.py); remove the entry with the fix.
+# days out (tests/deploy/test_supply_chain.py); remove the entry with the fix.

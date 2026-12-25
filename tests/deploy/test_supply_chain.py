@@ -1,9 +1,9 @@
-"""Workflows and runbooks: the confirmed infra findings of the Phase 5 review, round 3.
+"""Hash-locked installs, the locked wrangler, and the audit and image-scan allowlists.
 
-Each test pins one finding (named in its docstring). Where a statement has a
-source of truth (a workflow, a script), the test reads it too, so a change
-there fails here until the docs follow. Read-only; needs neither Docker nor
-the network (the audit gate runs against stand-in pip-audit and npm executables).
+Each test's docstring starts with the review finding it keeps fixed. Where a statement
+has a source of truth (code, a workflow, a script, a recorded measurement), the test reads
+that too, so a change there fails here until the docs follow. Read-only; needs neither
+Docker nor the network.
 """
 
 from __future__ import annotations
@@ -12,188 +12,150 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-import yaml
 
 from .conftest import REPO_ROOT
+from .docs_helpers import (
+    DEPLOYMENT,
+    DOCS_DIR,
+    OPERATIONS,
+    SECURITY,
+    WORKFLOWS,
+    WRANGLER_SCAN_SKIP,
+    _flat,
+    _read,
+    _section,
+    _workflow,
+)
+from .test_dependabot import repository_files
 
-DOCS_DIR = REPO_ROOT / "docs"
-DEPLOYMENT = DOCS_DIR / "deployment.md"
-OPERATIONS = DOCS_DIR / "operations.md"
-SECURITY = DOCS_DIR / "security.md"
-WORKFLOWS = REPO_ROOT / ".github" / "workflows"
-
-
-def _read(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
-
-
-def _flat(text: str) -> str:
-    """One line, single spaces, no backticks: wording checks ignore wrapping and code spans."""
-    return re.sub(r"\s+", " ", text.replace("`", ""))
-
-
-def _section(text: str, start: str, end: str | None = None) -> str:
-    begin = text.index(start)
-    return text[begin:text.index(end, begin + len(start))] if end else text[begin:]
+#: A wrangler command that lets npx download wrangler instead of refusing to.
+UNLOCKED_WRANGLER = re.compile(rb"npx\s+(?:-y\s+)?wrangler\S*")
 
 
-def _workflow(name: str) -> dict:
-    return yaml.safe_load(_read(WORKFLOWS / name))
+def unlocked_wrangler_commands(root: Path = REPO_ROOT) -> dict[str, list[str]]:
+    """Every unlocked wrangler command in the repository's files (as git lists them:
+    the docs, the config templates and comments, the scripts, the workflows)."""
+    found: dict[str, list[str]] = {}
+    for path in repository_files(root):
+        relative = path.relative_to(root).as_posix()
+        if relative.startswith(WRANGLER_SCAN_SKIP) or not path.is_file():
+            continue
+        hits = UNLOCKED_WRANGLER.findall(path.read_bytes())
+        if hits:
+            found[relative] = [hit.decode(errors="replace") for hit in hits]
+    return found
 
 
-# --- pause-switch-queued-behind-pending-deploy ----------------------------------------
+def test_the_owner_runs_only_the_wrangler_the_lockfile_installed():
+    """owner-credential-tools-unpinned: owner step 1.3 (and its copies in the deploy
+    guide and Bootstrap) ran `npx wrangler@4 login` from the repository root before
+    `npm ci` in edge/, so npx downloaded whatever wrangler 4.x was newest and that
+    performed the OAuth login. Every wrangler command now runs with `--no-install`
+    (npx refuses to download), and each login follows `npm ci` in edge/.
+
+    Review round 2 verification: the check read six files, and the config template
+    (.env.production.example) and edge/wrangler.jsonc's comments still told the owner
+    `npx wrangler secret put` and `npx wrangler kv namespace create`. It now reads every
+    file of the repository."""
+    assert unlocked_wrangler_commands() == {}
+    logins = [line for line in _read(DEPLOYMENT).splitlines() if "wrangler login" in line]
+    assert len(logins) == 3                    # step 1.3.1, the guide's 6, Bootstrap 2
+    for line in logins:
+        assert "npx --no-install wrangler login" in line
+        assert 0 <= line.index("cd edge && npm ci") < line.index("wrangler login"), line
+    security = _flat(_read(DOCS_DIR / "security.md"))
+    assert "wrangler login" in security and "serving/pgtools.py" in security
 
 
-def github_expression(expression: str, context: dict) -> object:
-    """Evaluate the small subset of GitHub's expression syntax a concurrency group uses
-    (``&&``, ``||``, ``==``, ``!=``, parentheses, string literals, dotted context names).
-    GitHub's ``&&``/``||`` return an operand, as Python's ``and``/``or`` do."""
-    inner = re.fullmatch(r"\$\{\{(.*)\}\}", expression.strip(), re.DOTALL)
-    if not inner:
-        return expression
-    names = {}
-
-    def name(match: re.Match) -> str:
-        key = f"_v{len(names)}"
-        names[key] = context.get(match.group(0))
-        return key
-
-    python = re.sub(r"'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*",
-                    lambda m: m.group(0) if m.group(0).startswith("'") else name(m),
-                    inner.group(1))
-    python = python.replace("&&", " and ").replace("||", " or ")
-    return eval(python, {"__builtins__": {}}, names)  # noqa: S307 (test-only, literal input)
+def test_the_unlocked_wrangler_scan_reads_every_file_but_the_tests(tmp_path):
+    if subprocess.run(["git", "init", "-q", str(tmp_path)], capture_output=True,
+                      check=False).returncode != 0:
+        pytest.skip("git is not available")
+    for name, text in ((".env.production.example", "# (`npx wrangler secret put NAME`)\n"),
+                       ("edge/wrangler.jsonc", "// `npx -y wrangler@4 login`\n"),
+                       ("docs/ok.md", "`npx --no-install wrangler login`\n"),
+                       ("tests/deploy/test_x.py", "# it ran `npx wrangler@4 login`\n"),
+                       ("edge/test/node/x.test.ts", "// was `npx wrangler deploy`\n")):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    assert unlocked_wrangler_commands(tmp_path) == {
+        ".env.production.example": ["npx wrangler"],
+        "edge/wrangler.jsonc": ["npx -y wrangler@4"],
+    }
 
 
-@pytest.mark.parametrize(("event", "operation", "group"), [
-    ("push", None, "deploy-production"),                     # a v* tag
-    ("workflow_dispatch", "deploy", "deploy-production"),
-    ("workflow_dispatch", "pause-api", "deploy-production-switch"),
-    ("workflow_dispatch", "resume-api", "deploy-production-switch"),
-])
-def test_the_pause_switch_has_its_own_concurrency_group(event, operation, group):
-    """pause-switch-queued-behind-pending-deploy: pause-api and resume-api (job api-switch)
-    shared deploy.yml's one workflow-level group, so the emergency switch waited behind any
-    Deploy run in progress or awaiting approval (up to 30 days), and a later dispatch
-    cancelled it while it waited. Deploys (and re-runs of their promote job) keep their
-    group; the switch has its own, still never cancelling a running switch."""
-    deploy = _workflow("deploy.yml")
-    concurrency = deploy["concurrency"]
-    assert concurrency["cancel-in-progress"] is False
-    context = {"github.event_name": event, "inputs.operation": operation}
-    assert github_expression(concurrency["group"], context) == group
-    # The jobs a pause operation runs are exactly the ones its group covers.
-    switch = deploy["jobs"]["api-switch"]
-    assert switch["if"] == \
-        "${{ github.event_name == 'workflow_dispatch' && inputs.operation != 'deploy' }}"
-    assert all("concurrency" not in job for job in deploy["jobs"].values())
+TRIVY_ENTRY = re.compile(r"^(?P<id>(?:CVE-\d{4}-\d{4,}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}))"
+                         r" exp:(?P<exp>\d{4}-\d{2}-\d{2})$")
 
 
-def test_the_pause_runbooks_say_the_switch_does_not_wait_for_deploys():
-    """pause-switch-queued-behind-pending-deploy: 'Pausing the API' (the runbook every
-    containment step points to) says the switch never waits behind a deploy and what
-    happens to a deploy running at the same time; the rollback's promote caveat names the
-    deploys' group, not 'one' group for the whole workflow."""
+TRIVY_HORIZON_DAYS = 31
+
+
+def trivyignore_problems(text: str, today: date) -> list[str]:
+    """Every entry of .trivyignore: one ID with an expiry at most 31 days out, after a
+    comment that gives the reason (pure; the policy of operations.md's runbook)."""
+    problems, reason = [], False
+    for number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped:
+            reason = False
+        elif stripped.startswith("#"):
+            reason = len(stripped.lstrip("# ")) >= 10
+        else:
+            match = TRIVY_ENTRY.match(stripped)
+            if not match:
+                problems.append(f"line {number}: not '<CVE or GHSA id> exp:YYYY-MM-DD'")
+                continue
+            if not reason:
+                problems.append(f"line {number}: {match['id']} has no reason comment above it")
+            if date.fromisoformat(match["exp"]) > today + timedelta(days=TRIVY_HORIZON_DAYS):
+                problems.append(f"line {number}: {match['id']} expires more than "
+                                f"{TRIVY_HORIZON_DAYS} days out")
+    return problems
+
+
+def test_the_image_scan_has_a_reviewed_expiring_allowlist():
+    """trivy-gate-blocks-data-rollback: a newly fixable HIGH/CRITICAL CVE (or a failed
+    Trivy DB download) blocked every deploy, the data rollback's deploy included, with
+    no override and no runbook."""
+    image = _read(WORKFLOWS / "image.yml")
+    (gate,) = [line for line in image.splitlines() if "--exit-code 1" in line]
+    assert "trivy image" in gate and "--ignorefile .trivyignore" in gate
+    assert "--ignorefile /dev/null" in image      # the SARIF report lists everything
+    assert trivyignore_problems(_read(REPO_ROOT / ".trivyignore"), date.today()) == []
+    # The policy itself.
+    today = date(2026, 11, 2)
+    good = ("# 2026-11-02 owner: libfoo, not reachable from the API\n"
+            "CVE-2026-12345 exp:2026-12-02\n")
+    assert trivyignore_problems(good, today) == []
+    assert trivyignore_problems("CVE-2026-12345 exp:2026-12-02\n", today)        # no reason
+    assert trivyignore_problems("# a reason, reviewed\nCVE-2026-12345\n", today)  # no expiry
+    assert trivyignore_problems("# a reason, reviewed\nCVE-2026-12345 exp:2027-06-01\n",
+                                today)                                           # too far
+
+
+def test_a_scan_blocked_deploy_has_a_runbook_and_rollbacks_skip_the_pipeline():
+    """trivy-gate-blocks-data-rollback: the runbook, and the data rollback rolls the edge
+    back with wrangler rollback (no build, no scan) before the manifest and deploy steps."""
     operations = _read(OPERATIONS)
-    runbook = _flat(_section(operations, "### Pausing the API", "\n### "))
-    for needle in ("own concurrency group (deploy-production-switch;",
-                   "never waits behind a Deploy run",
-                   "only the latest runs"):
-        assert needle in runbook, needle
-    rollback = _flat(_section(operations, "### Rollback", "- **Edge**"))
-    assert "deploy.yml's deploys share one concurrency group (deploy-production)" in rollback
-    assert "has one workflow-level concurrency group" not in rollback
-    step = _flat(_section(_read(DEPLOYMENT), "### Rollback", "- **Data:**"))
-    assert "the deploys' concurrency group (deploy-production)" in step
-    assert "one concurrency group" not in step
-    workflow = _read(WORKFLOWS / "deploy.yml")
-    assert "(one concurrency group)" not in workflow
-    header = _flat(workflow[:workflow.index("\nname:")])
-    assert "its own concurrency group" in header
-    r13 = _flat(_section(_read(SECURITY), "**R13.", "**R14."))
-    assert "its own concurrency group" in r13
+    runbook = _flat(_section(operations, "### The image scan blocks a deploy", "\n### "))
+    for needed in (".trivyignore", "exp:", "PYTHON_DIGEST", "compile.sh",
+                   "Render deploy hook", "wrangler rollback"):
+        assert needed in runbook, needed
+    data = _section(operations, "- **Data: the release switch in reverse**", "- **API host:**")
+    assert data.index("wrangler rollback") < data.index("releases/current.json") \
+        < data.index("gh workflow run deploy.yml")
+    assert "#the-image-scan-blocks-a-deploy" in data
+    deployment = _section(_read(DEPLOYMENT), "- **Data:** the release switch in reverse",
+                          "- **API host:**")
+    assert deployment.index("wrangler rollback") < deployment.index("gh workflow run deploy.yml")
 
-
-# --- cf-token-first-proven-after-render-switch ----------------------------------------
-
-
-def _deploy_steps() -> list[dict]:
-    return _workflow("deploy.yml")["jobs"]["deploy"]["steps"]
-
-
-def _index(steps: list[dict], marker: str) -> int:
-    """The first step whose script contains ``marker`` (the rollback notes, last, quote
-    several commands)."""
-    return next(i for i, step in enumerate(steps) if marker in step.get("run", ""))
-
-
-def test_the_cloudflare_token_is_proven_before_the_render_hook():
-    """cf-token-first-proven-after-render-switch: the only use of CLOUDFLARE_API_TOKEN
-    before the Render deploy hook was `wrangler deployments status` in a
-    continue-on-error step that discarded stderr and ended in `|| true`, so an expired,
-    revoked or wrong-account token first failed the job at `wrangler deploy`, after Render
-    had switched to the new image: a half deploy. The check is now fatal and comes first."""
-    steps = _deploy_steps()
-    check = _index(steps, "wrangler deployments status")
-    hook = _index(steps, "render_deploy.py trigger")
-    assert check < hook < _index(steps, "npx --no-install wrangler deploy \\")
-    step = steps[check]
-    assert "continue-on-error" not in step and "if" not in step
-    assert "|| true" not in step["run"] and "/dev/null" not in step["run"]
-    assert step["env"]["CLOUDFLARE_API_TOKEN"] == "${{ secrets.CLOUDFLARE_API_TOKEN }}"
-    assert step["env"]["CLOUDFLARE_ACCOUNT_ID"] == "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
-    # Every step between it and the hook may fail only without consequence.
-    for between in steps[check + 1:hook]:
-        assert "CLOUDFLARE_API_TOKEN" not in str(between.get("env", {})), between["name"]
-    # The rollback notes still read what it recorded.
-    assert 'worker-before.json"' in step["run"]
-    notes = steps[_index(steps, "### Rollback (docs/deployment.md")]
-    assert "$RUNNER_TEMP/worker-before.json" in notes["run"]
-
-
-def test_every_documented_token_check_authenticates():
-    """cf-token-first-proven-after-render-switch: owner step 1.5 tested the token with
-    `wrangler deploy --dry-run`, which never authenticates (wrangler 4.148 skips
-    requireAuth for a dry run and exits before any API call), so it passed with any
-    token; the 90-day rotation had no check at all. Both now run an authenticated,
-    read-only `wrangler deployments status` with the new token, read without echo."""
-    deployment = _read(DEPLOYMENT)
-    owner = _flat(_section(deployment, "5. **Account API Tokens", "### 2. Render"))
-    assert "only if a wrangler deploy --dry-run" not in owner
-    assert "a dry run never authenticates" in owner
-    for needle in ("read -rs CLOUDFLARE_API_TOKEN", "npx --no-install wrangler deployments "
-                   "status", "unset CLOUDFLARE_API_TOKEN"):
-        assert needle in owner, needle
-    rotation = _flat(_section(deployment, "5. **Cloudflare API token**", "6. **Render deploy"))
-    assert "wrangler deployments status" in rotation and "owner step 1.5" in rotation
-    assert rotation.index("wrangler deployments status") < rotation.index("Delete the old token")
-    row = next(line for line in _read(OPERATIONS).splitlines()
-               if line.startswith("| Cloudflare API token (90-day TTL)"))
-    assert "wrangler deployments status" in row
-    job = _flat(_section(deployment, "**The deploy job.**", "**Rehearsed locally"))
-    assert "before the Render hook" in job and "nothing has changed" in job
-    for text in (deployment, _read(OPERATIONS)):  # the old advice, anywhere
-        assert "--dry-run with the token" not in _flat(text)
-    # An empty paste leaves CLOUDFLARE_API_TOKEN empty, and wrangler then falls back to
-    # the owner's own OAuth login (owner step 1.3.1, still active while the token
-    # is created): the check would pass without testing the token. Every owner-run
-    # check refuses an empty token first (verifier, review round 3).
-    for where, text in (("owner step 1.5", owner), ("rotation item 5", rotation),
-                        ("operations.md row", _flat(row))):
-        command = "npx --no-install wrangler deployments status"
-        before = [re.sub(r"CLOUDFLARE_ACCOUNT_ID=(<[^>]*>|\S+) $", "", text[:match.start()])[-40:]
-                  for match in re.finditer(re.escape(command), text)]
-        assert before, where
-        assert all(b.endswith('test -n "$CLOUDFLARE_API_TOKEN" && ') for b in before), \
-            (where, before)
-
-
-# --- audit-gates-have-no-exception-path ------------------------------------------------
 
 #: ci.yml job -> (gate kind, its allowlist, the audit's own arguments after `--`).
 AUDIT_GATES = {
@@ -387,3 +349,24 @@ def test_a_blocking_dependency_audit_has_a_runbook():
     r10 = _flat(_section(_read(SECURITY), "**R10.", "**R11."))
     assert ".pip-audit-ignore" in r10 and "audit_gate.py" in r10
     assert "a deploy blocked by the image scan or a dependency audit" in _read(DEPLOYMENT)
+
+
+def _pip_installs(path: Path) -> list[str]:
+    """Every `pip install ... -r <lock>` command of a workflow or action, continuations joined."""
+    text = _read(path).replace("\\\n", " ")
+    return [re.sub(r"\s+", " ", line.strip()) for line in text.splitlines()
+            if "pip install" in line and " -r " in line]
+
+
+def test_every_hash_locked_install_takes_binary_wheels_only():
+    """security.md C19 says Python installs are binary wheels only; only the Dockerfile
+    passed --only-binary, so a future sdist-only pin would have been built (its code run)
+    in CI and in the deploy job."""
+    files = [*WORKFLOWS.glob("*.yml"), *(WORKFLOWS.parent / "actions").glob("*/action.yml")]
+    installs = [cmd for path in sorted(files) for cmd in _pip_installs(path)]
+    assert len(installs) >= 3  # the shared environment, the CI tools, the deploy job's API lock
+    for command in installs:
+        assert "--require-hashes" in command and "--only-binary=:all:" in command, command
+    assert "--only-binary=:all:" in _read(REPO_ROOT / "Dockerfile")
+    c19 = _flat(_section(_read(DOCS_DIR / "security.md"), "**C19. Supply chain.**", "**C20."))
+    assert "--only-binary=:all:" in c19

@@ -25,6 +25,9 @@ from .conftest import REPO_ROOT
 
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 WORKFLOWS = sorted(WORKFLOWS_DIR.glob("*.yml"))
+#: Local composite actions: their steps run inside the jobs that use them.
+ACTIONS = sorted((REPO_ROOT / ".github" / "actions").glob("*/action.yml"))
+PYTHON_ENV = "./.github/actions/python-env"
 SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 VERSION_COMMENT = re.compile(r"#\s*v\d+(\.\d+){0,2}\s*$")
 #: Secrets that can deploy or reach production (everything but GITHUB_TOKEN).
@@ -97,7 +100,8 @@ def pin_problems(text: str) -> list[str]:
     return problems
 
 
-@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", [*WORKFLOWS, *ACTIONS],
+                         ids=lambda p: p.relative_to(REPO_ROOT / ".github").as_posix())
 def test_every_action_is_pinned_by_full_sha_with_a_version_comment(path):
     assert pin_problems(path.read_text()) == []
 
@@ -572,11 +576,25 @@ def test_ci_runs_on_pull_requests_and_main_with_read_only_defaults():
         assert job["permissions"] == {"contents": "read"}, job_id
 
 
-def test_ci_backend_covers_both_pythons_and_the_openapi_drift():
+def test_the_shared_python_environment_is_the_images_version_and_hash_locked():
+    """Every job that tests or runs the package gets the image's Python and the dev lock
+    from one composite action, which reads no secret or expression."""
+    path = REPO_ROOT / PYTHON_ENV / "action.yml"
+    setup, install = load(path)["runs"]["steps"]
+    version = setup["with"]["python-version"]
+    assert f"FROM python:{version}-slim@sha256:" in (REPO_ROOT / "Dockerfile").read_text()
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text()
+    assert f'requires-python = ">={version}"' in pyproject
+    assert "--require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt" \
+        in install["run"]
+    assert "pip install --no-deps --no-build-isolation -e ." in install["run"]
+    assert "${{" not in path.read_text()
+
+
+def test_ci_backend_covers_every_suite_and_the_openapi_drift():
     backend = jobs(by_name("ci.yml"))["backend"]
-    assert backend["strategy"]["matrix"]["python"] == ["3.11", "3.12"]
     text = flat(backend)
-    assert "--require-hashes" in text and "requirements/dev.lock.txt" in text
+    assert PYTHON_ENV in text
     for command in ("ruff check .", "pytest tests/unit", "pytest tests/deploy",
                     "pytest tests/integration", "scripts/export_openapi.py",
                     "git diff --exit-code -- frontend/openapi.json"):
@@ -586,7 +604,7 @@ def test_ci_backend_covers_both_pythons_and_the_openapi_drift():
 
 def test_ci_audits_and_lints():
     text = flat(jobs(by_name("ci.yml"))["supply-chain"])
-    # pip-audit through its allowlist gate (review round 3, test_infra_review_r3.py)
+    # pip-audit through its allowlist gate (test_supply_chain.py)
     assert "audit_gate.py pip --ignore-file .pip-audit-ignore -- --strict --require-hashes" \
         in text and "api.lock.txt" in text
     assert "actionlint" in text and "sha256sum --check" in text
@@ -626,9 +644,7 @@ def test_ci_runs_the_public_origin_with_the_local_stack_commands():
     assert set(smoke["env"]["E2E_PROJECTS"].split()) == {"desktop", "mobile", "firefox", "webkit"}
     assert smoke["env"]["ATUS_BUILD_SHA"] == "${{ github.sha }}"
     # deploy_smoke.py's §9 comparison imports the package
-    assert "--require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt" in text
-    assert text.index("pip install --no-deps --no-build-isolation -e .") < \
-        text.index("scripts/smoke_stack.sh")
+    assert text.index(PYTHON_ENV) < text.index("scripts/smoke_stack.sh")
     assert "docker compose" not in text  # the script starts, probes and removes the stack
     assert "TODO" not in (WORKFLOWS_DIR / "ci.yml").read_text()
 

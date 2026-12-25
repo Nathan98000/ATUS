@@ -185,9 +185,8 @@ def test_the_parallel_workers_decision_reads_the_same_everywhere():
                   if line.startswith("- **Parallel query (F38).**"))
     assert "stays unset" in bullet and "leaves it unset" in bullet
     operations = (REPO_ROOT / "docs" / "operations.md").read_text()
-    resolution = _section(operations, "## Audit resolution")
-    f38 = next(line for line in resolution.splitlines() if line.startswith("| F38 |"))
-    assert f38.startswith("| F38 | Accepted |") and "stays unset" in f38
+    f38 = next(line for line in operations.splitlines() if line.startswith("| F38 |"))
+    assert "| Accepted: " in f38 and "stays unset" in f38
 
 
 def test_architecture_performance_table_attributes_db_time_to_analyses_only():

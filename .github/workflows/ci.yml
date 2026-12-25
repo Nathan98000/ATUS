@@ -6,8 +6,8 @@
 # the comment; Dependabot keeps both current). Jobs:
 #
 #   backend      ruff, unit, deployment-file and integration tests on Python
-#                3.11 and 3.12 (hash-locked install, postgres:16 service);
-#                OpenAPI drift (3.12)
+#                3.12, the API image's version (hash-locked install,
+#                postgres:16 service); OpenAPI drift
 #   supply-chain pip-audit of the API image's runtime lock; actionlint
 #   frontend     typecheck, lint, format, Vitest, production build, bundle
 #                guard, API-type drift, npm audit
@@ -50,15 +50,11 @@ env:
 
 jobs:
   backend:
-    name: Backend (Python ${{ matrix.python }})
+    name: Backend
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.11", "3.12"]
     services:
       postgres:
         # postgres:16 (16.16), pinned by digest like docker-compose.prod.yml.
@@ -83,25 +79,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The full history, for the docs tests that read a dated commit (they
-          # skip without it). The stack-mode E2E record's guard compares the
-          # suite's git object ids instead, so a branch landed squashed, rebased
-          # or curated (which drops the recorded commit) passes too (review
-          # round 4); ATUS_REQUIRE_GIT_HISTORY fails it here without git.
-          fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.python }}
-          cache: pip
-          cache-dependency-path: requirements/dev.lock.txt
-
-      - name: Install the hash-locked dev environment
-        run: |
-          python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt
-          python -m pip install --no-deps --no-build-isolation -e .
-          python -m pip check
+      - name: Set up Python and the hash-locked dev environment
+        uses: ./.github/actions/python-env
 
       - name: Lint (ruff)
         run: ruff check .
@@ -110,15 +90,12 @@ jobs:
         run: python -m pytest tests/unit -q -p no:cacheprovider
 
       - name: Deployment-file tests (static; container tests run in the image job)
-        env:
-          ATUS_REQUIRE_GIT_HISTORY: "1"
         run: python -m pytest tests/deploy -q -p no:cacheprovider
 
       - name: Integration tests (disposable databases on the postgres:16 service)
         run: python -m pytest tests/integration -q -p no:cacheprovider
 
       - name: OpenAPI drift (frontend/openapi.json is what the API serves)
-        if: matrix.python == '3.12'
         run: |
           python scripts/export_openapi.py
           git diff --exit-code -- frontend/openapi.json
@@ -302,17 +279,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/dev.lock.txt
-
-      - name: Install the backend (hash-locked)
-        run: |
-          python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt
-          python -m pip install --no-deps --no-build-isolation -e .
+      - name: Set up Python and the backend (hash-locked)
+        uses: ./.github/actions/python-env
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -374,17 +342,8 @@ jobs:
       # The host-side steps (scripts/build_snapshot.py, deploy/stack/edge_probe.py)
       # need only the standard library; scripts/ops/deploy_smoke.py, deploy.yml's
       # post-deploy gate run here too, needs the package for its §9 comparison.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements/dev.lock.txt
-
-      - name: Install the hash-locked environment (deploy_smoke.py's §9 comparison)
-        run: |
-          python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements/dev.lock.txt
-          python -m pip install --no-deps --no-build-isolation -e .
+      - name: Set up Python and the hash-locked environment (deploy_smoke.py's §9 comparison)
+        uses: ./.github/actions/python-env
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
