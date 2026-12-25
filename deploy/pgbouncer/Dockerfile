@@ -10,7 +10,7 @@
 # A literal FROM line, pinned by the multi-arch index digest, so Dependabot's
 # docker ecosystem can propose digest bumps (it cannot follow ARG-based FROM
 # lines; .github/dependabot.yml).
-FROM postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends pgbouncer \

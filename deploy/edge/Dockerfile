@@ -13,7 +13,7 @@
 # node:22-slim (Debian bookworm, glibc: workerd has no musl build), pinned by
 # its multi-arch index digest. A literal FROM line, so Dependabot's docker
 # ecosystem can propose digest bumps (it cannot follow ARG-based FROM lines).
-FROM node:22-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+FROM node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
@@ -21,9 +21,16 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     WRANGLER_SEND_METRICS=false \
     WRANGLER_SEND_ERROR_REPORTS=false \
     WRANGLER_HIDE_BANNER=true \
-    CLOUDFLARE_CF_FETCH_ENABLED=false
+    CLOUDFLARE_CF_FETCH_ENABLED=false \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 RUN mkdir -p /work/edge /work/frontend/dist && chown -R node:node /work
+
+# workerd (since late 2026) refuses to start without system CA certificates,
+# and the slim image has none. Node's own bundled roots serve, pinned with the
+# base image's digest; the local Worker calls only plain HTTP on loopback.
+RUN mkdir -p /etc/ssl/certs \
+    && node -p "require('node:tls').rootCertificates.join('\n')" > "$SSL_CERT_FILE"
 WORKDIR /work/edge
 USER node
 

@@ -144,6 +144,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
     }
   })
 
+  // One request per connection. When a reused connection drops, workerd (since
+  // late 2026) sends a GET again by itself, before `fetch` rejects; the counts
+  // here are of the Worker's own calls (src/upstream.ts: at most two). It never
+  // resends a POST, so no analysis runs twice that way.
+  server.maxRequestsPerSocket = 1
+
   const port = await listen(server)
   // A port that was just free and is now closed: connections are refused.
   const closed = createServer()

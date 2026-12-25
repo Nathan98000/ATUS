@@ -118,6 +118,8 @@ describe('deeply nested links (review round 1)', () => {
     expect(encoded.length).toBeLessThan(16_000)
     expect(() => decodeSpec(encoded, 'estimate')).toThrow(InvalidShareLinkError)
     expect(() => decodeSpec(nestedLink(11), 'estimate')).toThrow(/nested too deeply/)
+    // Deep enough that JSON.parse itself runs out of stack: the same message.
+    expect(() => decodeSpec(nestedLink(200_000), 'estimate')).toThrow(/nested too deeply/)
   })
 
   it('accepts the deepest shape a specification has (spec → activity → include)', () => {

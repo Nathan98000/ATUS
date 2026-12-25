@@ -904,7 +904,7 @@ E2E ports default to 4173 (frontend) and 8137 (backend);
 **Container browsers** (Firefox on macOS 27). `scripts/e2e_in_container.sh`
 runs the same suite with its browsers in the official Playwright Linux image,
 `mcr.microsoft.com/playwright:v<version>-noble`, where `<version>` is
-`@playwright/test` in `frontend/package-lock.json` (now 1.63.0); the image is
+`@playwright/test` in `frontend/package-lock.json` (now 1.66.1); the image is
 pulled on first use. Run `npm ci` in `frontend/` first, then from the repo
 root `scripts/e2e_in_container.sh --project firefox` (Firefox),
 `scripts/e2e_in_container.sh` (every project), or any other `playwright

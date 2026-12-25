@@ -24,7 +24,7 @@ import urllib.request
 import pytest
 
 POSTGRES_IMAGE = (
-    "postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+    "postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"
 )
 # Production mode requires certificate verification in every database URL.
 UNREACHABLE_DB = "postgresql://atus_api:unused@127.0.0.1:1/atus?sslmode=verify-full"

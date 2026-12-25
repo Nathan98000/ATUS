@@ -24,6 +24,9 @@ import { stableStringify } from '../utils/stableStringify'
 export const CUT_OFF =
   'It may have been cut off when it was copied. Ask the person who sent it for the full link, or make your own chart.'
 
+const TOO_DEEP =
+  'The analysis link does not contain a valid specification (it is nested too deeply).'
+
 export class InvalidShareLinkError extends Error {
   constructor(message: string) {
     super(message)
@@ -63,16 +66,15 @@ export function decodeSpec(encoded: string, operation: Operation): AnalysisReque
     })
   } catch (error) {
     if (error instanceof InvalidShareLinkError) throw error
+    // Not malformed JSON, so the parse ran out of stack: a reviver makes it
+    // recursive, and Chromium 161 overflows at 3,000 levels (153 did not).
+    if (!(error instanceof SyntaxError)) throw new InvalidShareLinkError(TOO_DEEP)
     // A link cut off mid-way still decodes, but its JSON ends early (review
     // round 6: it got the jargon, not the likely cause).
     throw new InvalidShareLinkError(CUT_OFF)
   }
 
-  if (exceedsDepth(parsed, MAX_SPEC_DEPTH)) {
-    throw new InvalidShareLinkError(
-      'The analysis link does not contain a valid specification (it is nested too deeply).',
-    )
-  }
+  if (exceedsDepth(parsed, MAX_SPEC_DEPTH)) throw new InvalidShareLinkError(TOO_DEEP)
   return validateRequestShape(parsed, operation)
 }
 

@@ -242,7 +242,8 @@ def test_the_locked_wrangler_asks_to_edit_the_config_unless_told_not_to():
     to the config when --binding or --update-config says so, and otherwise asks, with
     yes as the default answer and a derived binding name."""
     cli = Path(WRANGLER_CLI).read_text(encoding="utf-8")
-    assert re.search(r"const writeToConfig = defaults3\?\.binding \?\? defaults3\?\.updateConfig "
-                     r"\?\? await confirm2\(\"Would you like Wrangler to add it on your "
+    # wrangler's bundler numbers these names or not, depending on the release.
+    assert re.search(r"defaults\d*\?\.binding \?\? defaults\d*\?\.updateConfig "
+                     r"\?\? await confirm\d*\(\"Would you like Wrangler to add it on your "
                      r"behalf\?\", \{\s*defaultValue: true,", cli)
     assert re.search(r'"update-config": \{\s*type: "boolean"', cli)

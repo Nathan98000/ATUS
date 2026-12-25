@@ -53,7 +53,7 @@ CONTAINER_ROOT_CERT = "/etc/atus-tls/root.crt"           # for an sslrootcert fi
 #: whatever the registry serves that day (review round 2,
 #: owner-credential-tools-unpinned).
 PINNED_IMAGES = {
-    16: "postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    16: "postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
 }
 
 _VERSION = re.compile(r"\(PostgreSQL\)\s+(\d+)(?:\.(\d+))?")
