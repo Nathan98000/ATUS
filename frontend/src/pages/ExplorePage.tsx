@@ -74,7 +74,7 @@ export function ExplorePage() {
   const retry = useRetryFocus(meta.isFetching || populationMetadata.isFetching)
 
   useEffect(() => {
-    document.title = 'Explore · ATUS Explorer'
+    document.title = 'Make a chart · ATUS Explorer'
     // Entering Explore signals intent to run a new analysis: let a sleeping
     // API host start waking while the visitor builds the specification.
     void prewake()

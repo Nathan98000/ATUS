@@ -18,6 +18,14 @@ test('explorer has no serious axe violations', async ({ page }) => {
   // The builder itself: its heading is there in the loading state too.
   await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
   await expectNoSeriousViolations(page)
+
+  // A search that finds nothing: a listbox with a button after it (review round 7).
+  await page.getByRole('button', { name: 'Change activity' }).click()
+  await page.getByLabel('Search activities').fill('texas')
+  await expect(page.getByText('No activity matches “texas”.')).toBeVisible()
+  await expectNoSeriousViolations(page)
+  await page.getByRole('button', { name: 'Browse all activities' }).click()
+  await expect(page.getByRole('heading', { name: 'Browse all activities' })).toBeFocused()
 })
 
 test('the About page, with its privacy and logging statement, has no serious axe violations', async ({
@@ -64,7 +72,7 @@ test('the primary workflow is keyboard-operable', async ({ page }) => {
   // page is announced and Tab continues from it (review round 2: focus
   // stayed on <body>).
   await page.goto('/')
-  await page.getByRole('link', { name: 'Make your own chart' }).focus()
+  await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Make a chart' })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()

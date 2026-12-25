@@ -246,3 +246,11 @@ export function seriesSpec(
     variance: 'none',
   }
 }
+
+/** The survey's place filters, which only a link can set. */
+const PLACES = ['region', 'state_fips']
+
+/** Whether a population is narrowed to a place. */
+export function hasPlace(population: PopulationRequest): boolean {
+  return PLACES.some((name) => (population as Record<string, unknown>)[name] != null)
+}

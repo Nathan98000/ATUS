@@ -46,10 +46,13 @@ export function formatMinutesAsDuration(minutes: number): string {
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
 }
 
-/** A duration in a sentence: 23.2 → "23 minutes"; 72 → "1 hour 12 minutes"; 0.3 → "under a minute". */
+/** A duration that rounds to no whole minute, in words. */
+export const LESS_THAN_A_MINUTE = 'less than a minute'
+
+/** A duration in a sentence: 23.2 → "23 minutes"; 72 → "1 hour 12 minutes"; 0.3 → "less than a minute". */
 export function formatDurationWords(minutes: number): string {
   const totalMinutes = Math.round(Math.abs(minutes))
-  if (totalMinutes === 0) return minutes === 0 ? '0 minutes' : 'under a minute'
+  if (totalMinutes === 0) return minutes === 0 ? '0 minutes' : LESS_THAN_A_MINUTE
   const hours = Math.floor(totalMinutes / 60)
   const rest = totalMinutes % 60
   const minutePart = `${rest} ${rest === 1 ? 'minute' : 'minutes'}`
@@ -222,13 +225,14 @@ export function formatConfidenceInterval(lower: number, upper: number, unit: str
 /**
  * A confidence interval for readers: durations as clock times ("8h 43m to
  * 8h 55m"), or in minutes with one decimal when both ends round to the same
- * minute; other units as `formatConfidenceInterval`.
+ * minute, unless both are exactly zero ("0m to 0m"; review round 7); other
+ * units as `formatConfidenceInterval`.
  */
 export function formatReadableInterval(lower: number, upper: number, unit: string): string {
   if (unit === 'minutes_per_day' || unit === 'minutes_per_day_of_participants') {
     const from = formatMinutesAsDuration(lower)
     const to = formatMinutesAsDuration(upper)
-    if (from !== to) return `${from} to ${to}`
+    if (from !== to || (lower === 0 && upper === 0)) return `${from} to ${to}`
   }
   return formatConfidenceInterval(lower, upper, unit)
 }

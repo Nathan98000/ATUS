@@ -985,10 +985,13 @@ describe('focus after "Try again" (review round 1)', () => {
 describe('focus after in-app navigation (review round 2)', () => {
   // Client-side navigation left focus on <body>: nothing said the page had
   // changed, and the next Tab started from the top of the document.
-  it('moves focus to the new page’s heading, Home → Explore → result', async () => {
+  it('moves focus to the new page’s heading, Home → Make a chart → result', async () => {
     const user = userEvent.setup()
     renderApp('/')
-    const build = await screen.findByRole('link', { name: 'Make your own chart' })
+    // The page's own button; the menu has the same name (review round 7).
+    const build = await within(screen.getByRole('main')).findByRole('link', {
+      name: 'Make a chart',
+    })
     build.focus()
     await user.keyboard('{Enter}')
     const exploreHeading = await screen.findByRole('heading', {

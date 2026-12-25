@@ -61,7 +61,7 @@ describe('estimate results', () => {
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
 
     expect(await screen.findByText('8h 49m')).toBeInTheDocument()
-    expect(screen.getByText('per day, on average')).toBeInTheDocument()
+    expect(screen.getByText('per day, averaged over everyone')).toBeInTheDocument()
     // The interval 523.0 to 534.5 minutes, as clock times:
     expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent(
       '95% confidence interval: 8h 43m to 8h 55m',
@@ -262,8 +262,13 @@ describe('trend and compare results', () => {
         'In 2025, average time a day spent on household activities was 11 minutes longer for No household children than for Household children present.',
       ),
     ).toBeInTheDocument()
-    // API notes must be visible on compare pages too.
-    expect(screen.getByText(/both groups coming from the same survey/)).toBeInTheDocument()
+    // How the interval allows for one survey is on the About page, not
+    // under every comparison (review round 7).
+    expect(screen.queryByText(/same survey|per-replicate/)).not.toBeInTheDocument()
+    // Neither group is said to be only the parents of those children.
+    expect(screen.getByTestId('coverage-note')).toHaveTextContent(
+      "Children at home means anyone under 18 in the household, not only the person's own.",
+    )
     // Names the link chose are set against the filters computed (R14).
     expect(
       screen.getByText(

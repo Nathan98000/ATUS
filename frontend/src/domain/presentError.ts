@@ -416,9 +416,9 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
       return {
         ...common,
         kind: 'service',
-        heading: 'The analysis service reported an unexpected problem',
+        heading: 'Something went wrong while making this chart',
         message:
-          'The analysis could not be completed. This is a problem in the service, not in your request.',
+          'The chart could not be finished. This is a problem with the site, not with what you chose.',
         hint: 'Trying again may help; if it keeps happening, please try again later.',
         retryable: true,
         retryAfterSeconds: retryAfter,

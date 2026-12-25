@@ -1,9 +1,10 @@
 /**
- * The small print under a result's chart: what the shading or thin lines
- * mean (with a link to what "95%" means), any note about this chart (a
- * missing year, what a link's labels stand for), the API's context notes,
- * how many diaries are behind the figures, and where the numbers come from,
- * with the graph's credit. Said once, in plain words.
+ * The small print under a result's chart: where a trend's scale starts when
+ * it is not zero, what the shading or thin lines mean (with a link to what
+ * "95%" means), any note about this chart (a missing year, what a link's
+ * labels stand for), what the activity and the groups cover, how many
+ * people are behind the figures, and where the numbers come from, with the
+ * graph's credit. Said once, in plain words.
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -11,26 +12,38 @@ import { Link } from 'react-router'
 import { confidenceIntervalName, formatConfidenceLevel } from '../../utils/format'
 
 interface ChartFootnoteProps {
+  /** Where the chart's scale starts, if not at zero (`croppedScaleStart`). */
+  scaleStart?: string | null
   /** How the chart draws each estimate's confidence interval, if it does. */
   range?: { mark: 'band' | 'whisker'; level: number | null }
   notes?: readonly ReactNode[]
   /**
-   * Context true of every result of its kind (`contextNotes`): always shown,
-   * as one line, so a phone's small print stays shorter than its chart
-   * (review round 4).
+   * What the activity, the groups and the statistic cover (`coverageNotes`):
+   * one short line, since a phone's small print is long enough already.
    */
-  context?: readonly string[]
+  coverage?: readonly string[]
   /**
-   * How many diaries are behind the figures, e.g. "Based on 6,146 people's
-   * diaries." Its own line: the source line reads exactly as the owner
-   * wrote it (review round 6).
+   * How many people are behind the figures (`sampleNote`), e.g. "Based on
+   * 6,146 people's diaries." Its own line: the source line reads exactly as
+   * the owner wrote it (review round 6).
    */
   sample?: string
 }
 
-export function ChartFootnote({ range, notes = [], context = [], sample }: ChartFootnoteProps) {
+export function ChartFootnote({
+  scaleStart,
+  range,
+  notes = [],
+  coverage = [],
+  sample,
+}: ChartFootnoteProps) {
   return (
     <div className="chart-footnote">
+      {scaleStart != null ? (
+        <p data-testid="scale-note">
+          <ScaleNote start={scaleStart} />
+        </p>
+      ) : null}
       {range ? (
         <p className="chart-key">
           <span
@@ -48,10 +61,19 @@ export function ChartFootnote({ range, notes = [], context = [], sample }: Chart
       {notes.map((note, index) => (
         <p key={index}>{note}</p>
       ))}
-      {context.length > 0 ? <p>{context.join(' ')}</p> : null}
+      {coverage.length > 0 ? <p data-testid="coverage-note">{coverage.join(' ')}</p> : null}
       {sample ? <p>{sample}</p> : null}
       <SourceLine />
     </div>
+  )
+}
+
+/** That a trend's scale does not start at zero, and what that does (review round 7). */
+export function ScaleNote({ start }: { start: string }) {
+  return (
+    <>
+      <b>The scale starts near {start}, not at zero,</b> so changes look larger than they are.
+    </>
   )
 }
 

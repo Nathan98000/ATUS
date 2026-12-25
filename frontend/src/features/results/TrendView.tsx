@@ -16,7 +16,11 @@ import type {
 } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
 import { interpretSplitTrend, interpretTrend, measureName } from '../../domain/describe'
-import { contextNotes, fewDiariesTrendNote, presentUnavailableReason } from '../../domain/notes'
+import {
+  fewDiariesTrendNote,
+  presentUnavailableReason,
+  type SurveyCounts,
+} from '../../domain/notes'
 import {
   confidenceIntervalName,
   formatEstimate,
@@ -24,6 +28,7 @@ import {
   unitLabel,
 } from '../../utils/format'
 import { ChartFootnote } from './ChartFootnote'
+import { croppedScaleStart } from './chartScale'
 import { PARTIAL_YEAR, withPartial2020 } from './partial2020'
 import { TrendChart } from './TrendChart'
 
@@ -47,6 +52,13 @@ function GapNote({ point }: { point: TrendPoint }) {
   )
 }
 
+/** The counts behind a point the chart draws, or null for a year with none. */
+function surveyCounts(point: TrendPoint): SurveyCounts | null {
+  return point.estimate != null && point.n_respondents != null
+    ? { n_respondents: point.n_respondents, n_participants: point.n_participants }
+    : null
+}
+
 function yearHeader(year: number, partialYears: readonly number[]): string {
   return partialYears.includes(year) ? `${year} (partial year)` : String(year)
 }
@@ -55,12 +67,15 @@ export function TrendView({
   result,
   partial2020,
   note,
+  coverage,
 }: {
   result: TrendResponse
   /** 2020 alone under the pandemic weights, when the trend's weights have none. */
   partial2020?: EstimateResponse
   /** What a link's own labels stand for (`definitionNote`), if anything. */
   note?: string | null
+  /** What the activity and the group cover (`coverageNotes`). */
+  coverage?: readonly string[]
 }) {
   const { points, partialYears } = withPartial2020(result.points, partial2020)
   const firstEstimate = points.find((point) => point.estimate != null)?.estimate
@@ -70,22 +85,17 @@ export function TrendView({
   // The answer reads full-year estimates only: the trend's own points.
   const interpretation = interpretTrend(result)
   const hasBand = points.some((point) => point.estimate?.ci_lower != null)
-  const few = fewDiariesTrendNote(
-    result.points.map((point) => (point.estimate != null ? point.n_respondents : null)),
-    hasBand,
-  )
+  const few = fewDiariesTrendNote(result.points.map(surveyCounts), result.measure, hasBand)
+  const lines = [{ label: measureLabel, points, partialYears }]
 
   return (
     <div className="result-stack">
       <section className="card result-card" aria-label="Trend">
         {interpretation ? <p className="result-lead">{interpretation}</p> : null}
-        <TrendChart
-          series={[{ label: measureLabel, points, partialYears }]}
-          unit={unit}
-          measureLabel={measureLabel}
-        />
+        <TrendChart series={lines} unit={unit} measureLabel={measureLabel} />
         <WarningBanner warnings={result.warnings} notes={few === null ? [] : [few]} />
         <ChartFootnote
+          scaleStart={croppedScaleStart(lines, unit)}
           range={
             hasBand
               ? { mark: 'band', level: firstEstimate?.confidence_level ?? null }
@@ -96,7 +106,7 @@ export function TrendView({
             ...unavailable.map((point) => <GapNote key={point.year} point={point} />),
             ...(note != null ? [note] : []),
           ]}
-          context={contextNotes(result.warnings)}
+          coverage={coverage}
         />
         {/* Hidden by its wrapper: a table ignores the 1px width, and would
             widen the page on a phone. */}
@@ -161,6 +171,7 @@ export function SplitTrendView({
   legendTitle,
   note,
   comparison,
+  coverage,
 }: {
   series: readonly SplitSeries[]
   /** What the groups differ in, e.g. "Sex". */
@@ -171,6 +182,8 @@ export function SplitTrendView({
    * confidence interval a split trend does not draw (review round 4).
    */
   comparison?: { path: string; text: string } | null
+  /** What the activity and the groups cover (`coverageNotes`). */
+  coverage?: readonly string[]
 }) {
   const first = series[0]?.result
   if (first === undefined) return null
@@ -193,9 +206,8 @@ export function SplitTrendView({
   })
   const warnings = [...new Set(series.flatMap(({ result }) => result.warnings))]
   const few = fewDiariesTrendNote(
-    series.flatMap(({ result }) =>
-      result.points.map((point) => (point.estimate != null ? point.n_respondents : null)),
-    ),
+    series.flatMap(({ result }) => result.points.map(surveyCounts)),
+    first.measure,
     false,
   )
 
@@ -216,12 +228,13 @@ export function SplitTrendView({
         ) : null}
         <WarningBanner warnings={warnings} notes={few === null ? [] : [few]} />
         <ChartFootnote
+          scaleStart={croppedScaleStart(lines, unit)}
           notes={[
             ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
             ...gaps.map((point) => <GapNote key={point.year} point={point} />),
             ...(note != null ? [note] : []),
           ]}
-          context={contextNotes(warnings)}
+          coverage={coverage}
         />
         <div className="visually-hidden">
           <table>

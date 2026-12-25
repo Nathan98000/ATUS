@@ -306,6 +306,64 @@ describe('how sure, in plain words (review round 6)', () => {
     ).toHaveAttribute('href', '/analysis/x')
   })
 
+  it('draws nothing at zero, and puts the caution before the figure (review round 7)', () => {
+    const none: EstimateResponse = {
+      ...estimateSleepFixture,
+      n_respondents: 13,
+      n_participants: 0,
+      estimate: { ...estimateSleepFixture.estimate, value: 0, ci_lower: 0, ci_upper: 0 },
+    }
+    const { container } = render(<EstimateView result={none} />)
+    expect(screen.queryByTestId('day-fill')).not.toBeInTheDocument()
+    expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent('0m to 0m')
+    const order = Array.from(
+      container.querySelectorAll('.result-lead, .result-notes, .estimate-hero'),
+    )
+    expect(order.map((element) => element.classList[0])).toEqual([
+      'result-lead',
+      'result-notes',
+      'estimate-hero',
+    ])
+  })
+
+  it('counts only the people who did it for time among them (review round 7)', () => {
+    const dancing: EstimateResponse = {
+      ...estimateSleepFixture,
+      measure: 'average_minutes_per_participant',
+      n_respondents: 6146,
+      n_participants: 11,
+      estimate: {
+        ...estimateSleepFixture.estimate,
+        unit: 'minutes_per_day_of_participants',
+        value: 108,
+      },
+    }
+    render(<EstimateView result={dancing} combine={{ path: '/x', years: '2023–2025' }} />)
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Only 11 of the people surveyed did this on their diary day, too few to rely on.',
+    )
+    expect(
+      screen.getByText(
+        'Based on the 11 people, of 6,146 surveyed, who did this on their diary day.',
+      ),
+    ).toBeInTheDocument()
+    const group = { ...compareChildrenFixture.group_a, n_respondents: 3000, n_participants: 40 }
+    render(
+      <CompareView
+        result={{
+          ...compareChildrenFixture,
+          measure: 'average_minutes_per_participant',
+          group_a: group,
+          group_b: { ...group, n_participants: 400 },
+        }}
+      />,
+    )
+    expect(screen.getByText(/^Only 40 of the people surveyed for the bar/)).toBeInTheDocument()
+    expect(screen.getByText(/^People behind each bar/, { selector: 'p' })).toHaveTextContent(
+      /40 of 3,000 surveyed · .* 400 of 3,000 surveyed\.$/,
+    )
+  })
+
   it('says nothing more for a figure from enough diaries', () => {
     render(
       <EstimateView
@@ -350,5 +408,31 @@ describe('a duration under an hour (review round 6)', () => {
   it('needs no enlarged hour for longer durations', () => {
     render(<EstimateView result={estimateSleepFixture} />)
     expect(screen.queryByTestId('day-hour')).not.toBeInTheDocument()
+  })
+})
+
+describe('a trend’s small print (review round 7)', () => {
+  it('says first that the scale does not start at zero', () => {
+    const { container } = render(<TrendView result={trendLeisureFixture} />)
+    const first = container.querySelector('.chart-footnote p')
+    expect(first).toHaveTextContent(
+      /^The scale starts near \d+h( \d+m)?, not at zero, so changes look larger than they are\.$/,
+    )
+  })
+
+  it('says nothing about a scale that includes zero', () => {
+    const small = {
+      ...trendLeisureFixture,
+      points: trendLeisureFixture.points.map((point, index) =>
+        point.estimate == null
+          ? point
+          : {
+              ...point,
+              estimate: { ...point.estimate, value: index, ci_lower: 0, ci_upper: index + 1 },
+            },
+      ),
+    }
+    render(<TrendView result={small} />)
+    expect(screen.queryByTestId('scale-note')).not.toBeInTheDocument()
   })
 })

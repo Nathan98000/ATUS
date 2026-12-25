@@ -3,7 +3,6 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError, NetworkError } from '../api/client'
-import { contextNotes } from '../domain/notes'
 import { estimatePandemicFixture } from '../test/fixtures'
 import { ErrorPanel } from './ErrorPanel'
 import { WarningBanner } from './WarningBanner'
@@ -17,7 +16,7 @@ describe('WarningBanner', () => {
     expect(note).not.toHaveTextContent(/TU20FWGT/)
   })
 
-  it('shows caveats as a warning and leaves context to the chart’s small print', () => {
+  it('shows the caveats, and not how a difference’s interval is computed (review round 7)', () => {
     const warnings = [
       "The difference's standard error uses per-replicate differences, which accounts for covariance between the group estimates.",
       'Pooled estimate: represents the average day across 3 survey years (1,095 days combined).',
@@ -26,10 +25,7 @@ describe('WarningBanner', () => {
     expect(container.querySelector('.warning-banner')).toHaveTextContent(
       'This is an average day across 3 survey years combined',
     )
-    expect(container).not.toHaveTextContent(/both groups/)
-    expect(contextNotes(warnings)).toEqual([
-      "The difference's interval allows for both groups coming from the same survey.",
-    ])
+    expect(container).not.toHaveTextContent(/both groups|per-replicate/)
   })
 
   it('never shows the note that activity codes are harmonized (review round 5)', () => {
@@ -44,7 +40,7 @@ describe('WarningBanner', () => {
     expect(container).not.toHaveTextContent(/lexicon|coded/)
   })
 
-  it('renders nothing when every note is context', () => {
+  it('renders nothing when every note is left out', () => {
     render(
       <WarningBanner
         warnings={[

@@ -206,7 +206,7 @@ describe('durations in words and on axes', () => {
     expect(formatDurationWords(1)).toBe('1 minute')
     expect(formatDurationWords(72)).toBe('1 hour 12 minutes')
     expect(formatDurationWords(120)).toBe('2 hours')
-    expect(formatDurationWords(0.3)).toBe('under a minute')
+    expect(formatDurationWords(0.3)).toBe('less than a minute')
     expect(formatDurationWords(0)).toBe('0 minutes')
   })
 
@@ -237,6 +237,9 @@ describe('readers’ forms of axis ticks and ranges', () => {
   it('says an interval as clock times, or in minutes when they would read the same', () => {
     expect(formatReadableInterval(522.995, 534.513, 'minutes_per_day')).toBe('8h 43m to 8h 55m')
     expect(formatReadableInterval(42.2, 42.4, 'minutes_per_day')).toBe('42.2 to 42.4 min')
+    // Both ends exactly zero need no decimals (review round 7).
+    expect(formatReadableInterval(0, 0, 'minutes_per_day')).toBe('0m to 0m')
+    expect(formatReadableInterval(0, 0.3, 'minutes_per_day')).toBe('0.0 to 0.3 min')
     expect(formatReadableInterval(0.7135, 0.742, 'proportion_of_population')).toBe(
       '71.4% to 74.2%',
     )

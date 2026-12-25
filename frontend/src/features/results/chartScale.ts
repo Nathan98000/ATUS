@@ -1,4 +1,6 @@
 /** Tiny presentation-scale helpers for the SVG charts (no statistics). */
+import type { TrendPoint } from '../../api/types'
+import { formatAxisTicks, formatClockTick } from '../../utils/format'
 
 export interface LinearScale {
   (value: number): number
@@ -40,6 +42,55 @@ export function padDomain(min: number, max: number, fraction = 0.12): [number, n
   }
   const pad = (max - min) * fraction
   return [min - pad, max + pad]
+}
+
+/**
+ * The values a trend's scale runs between: one line with its confidence
+ * band, or a split trend's lines (drawn without bands), with a little room
+ * above and below. Null without a single estimate. It rarely includes zero:
+ * from zero most trends would be a flat line, so the small print says where
+ * it starts (`croppedScaleStart`).
+ */
+export function trendDomain(
+  series: readonly { points: readonly TrendPoint[] }[],
+): [number, number] | null {
+  const single = series.length === 1
+  const bounds = series.flatMap(({ points }) =>
+    points.flatMap(({ estimate }) =>
+      estimate == null
+        ? []
+        : single
+          ? [estimate.ci_lower ?? estimate.value, estimate.ci_upper ?? estimate.value]
+          : [estimate.value],
+    ),
+  )
+  return bounds.length === 0 ? null : padDomain(Math.min(...bounds), Math.max(...bounds))
+}
+
+/**
+ * Where a trend's scale starts, roughly and in the axis's own form ("8h
+ * 30m", "72%"), when that is not zero; null when zero is on the scale
+ * (review round 7: a 28-minute rise in sleep filled the chart, and nothing
+ * said the scale starts at eight and a half hours).
+ */
+export function croppedScaleStart(
+  series: readonly { points: readonly TrendPoint[] }[],
+  unit: string,
+): string | null {
+  const start = trendDomain(series)?.[0] ?? 0
+  if (start <= 0) return null
+  const isTime = unit === 'minutes_per_day' || unit === 'minutes_per_day_of_participants'
+  // To ten minutes, five or one for a duration; else to two digits.
+  const step = isTime
+    ? start >= 60
+      ? 10
+      : start >= 10
+        ? 5
+        : 1
+    : 10 ** (Math.floor(Math.log10(start)) - 1)
+  const near = Math.round(start / step) * step
+  if (near === 0) return null
+  return isTime ? formatClockTick(near, [near]) : (formatAxisTicks([near], unit)[0] ?? null)
 }
 
 /** Round ticks from zero up to at least `max` (bar charts start at zero). */

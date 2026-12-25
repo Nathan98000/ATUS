@@ -56,7 +56,7 @@ export function HomePage() {
         </p>
         <p className="home-hero__action">
           <Link to="/explore" className="btn btn--primary btn--large">
-            Make your own chart
+            Make a chart
           </Link>
         </p>
       </section>

@@ -447,6 +447,10 @@ legend {
   margin-top: 1.1rem;
 }
 
+.result-notes + .estimate-hero {
+  margin-top: 1.3rem;
+}
+
 /* A page with nothing to show — an address or a link that opens no chart —
    and the two ways on: a calm card, not an alarm (review round 6). */
 .notice-page {
@@ -679,6 +683,21 @@ details.panel > .panel__body {
   }
   .site-nav__more {
     display: none;
+  }
+}
+
+/* Still one row on a 360px phone, now that the menu says "Make a chart"
+   (review round 7). */
+@media (max-width: 374px) {
+  .site-header__inner {
+    gap: 0.3rem;
+  }
+  .wordmark {
+    font-size: 1.1rem;
+    gap: 0.4rem;
+  }
+  .site-nav a {
+    padding: 0.35rem 0.3rem;
   }
 }
 
@@ -1262,6 +1281,13 @@ details.panel > .panel__body {
   background: var(--error-bg);
 }
 
+.population-filters__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+}
+
 .population-filters__add-select {
   width: auto;
   padding-right: 2rem;
@@ -1560,6 +1586,27 @@ details.panel > .panel__body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* No match: what this box finds, and the way on (review round 7). */
+.activity-picker__no-match {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.activity-picker__no-match ul {
+  list-style: none;
+  margin: 0 0 0.35rem;
+  padding: 0;
+}
+
+.activity-picker__no-match b {
+  color: var(--ink);
 }
 
 .activity-picker__results li + li {
@@ -1861,6 +1908,21 @@ details.panel > .panel__body {
     ),
     var(--chart-empty);
   overflow: hidden;
+}
+
+/* Most people did none of it: the way to the people who did (review round 7). */
+.participants-link {
+  margin: 1.1rem 0 0;
+  padding: 0.65rem 0.95rem;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  color: var(--accent-ink);
+  font-size: 0.95rem;
+}
+
+.participants-link a {
+  color: inherit;
+  font-weight: 600;
 }
 
 .day-bar__fill {

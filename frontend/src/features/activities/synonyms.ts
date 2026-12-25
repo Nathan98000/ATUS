@@ -54,6 +54,19 @@ export const SYNONYMS: readonly Synonym[] = [
   { words: ['computer', 'internet', 'online', 'social media'], codes: ['120308'] },
   { words: ['games', 'gaming', 'video games'], codes: ['120307'] },
   { words: ['reading', 'books'], codes: ['120312'] },
+  // Review round 7: words readers tried that found nothing.
+  {
+    words: ['shower', 'showering', 'bath', 'bathing', 'makeup', 'getting ready', 'get ready'],
+    codes: ['010201'],
+  },
+  { words: ['dog', 'dogs', 'walking the dog', 'walk the dog'], codes: ['0206'] },
+  { words: ['gardening', 'yard work', 'yardwork', 'mowing'], codes: ['0205'] },
+  { words: ['doctor', 'doctors'], codes: ['0804'] },
+  { words: ['insomnia'], codes: ['010102'] },
+  { words: ['email', 'emails'], codes: ['020904'] },
+  { words: ['bills', 'paying bills'], codes: ['020901'] },
+  { words: ['college', 'university'], codes: ['0601'] },
+  { words: ['baking'], codes: ['020201'] },
 ]
 
 /**

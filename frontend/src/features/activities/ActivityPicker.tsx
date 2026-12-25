@@ -18,7 +18,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { refetchFailed, useActivities, useActivityPresets } from '../../api/queries'
 import type { ActivityEntry, ActivitySelection } from '../../api/types'
 import { activityName, offeredPresets } from '../../domain/describe'
-import { buildLexiconIndex, type LexiconIndex } from './lexicon'
+import { buildLexiconIndex, includedList, type LexiconIndex } from './lexicon'
 import { matchingSynonyms } from './synonyms'
 
 interface PresetDefinition {
@@ -37,29 +37,15 @@ interface PresetDefinition {
  */
 const POPULAR_CATEGORIES = ['15', '13', '03', '07']
 
-/** How many included activities a hint names before "and N more". */
-const HINT_NAMES = 3
+/** "Includes sleeping; sleeplessness", or '' when nothing is known. */
+function includesHint(included: Parameters<typeof includedList>[0]): string {
+  const list = includedList(included)
+  return list === '' ? '' : `Includes ${list}`
+}
 
-/**
- * "Includes sleeping; sleeplessness", or '' when nothing is known. A
- * catch-all the selection lists itself is counted in "and N more", never
- * named (review round 6).
- */
-function includesHint({
-  names,
-  unnamed,
-}: {
-  names: readonly string[]
-  unnamed: number
-}): string {
-  if (names.length === 0) return ''
-  const shown = names
-    .slice(0, HINT_NAMES)
-    .map((name) =>
-      /^\p{Lu}{2,}\b/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1),
-    )
-  const more = names.length - shown.length + unnamed
-  return `Includes ${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}`
+/** "1 activity", "27 activities". */
+function activityCount(count: number): string {
+  return `${count} ${count === 1 ? 'activity' : 'activities'}`
 }
 
 interface ActivityPickerProps {
@@ -235,6 +221,7 @@ function PickerPanel({
   onClose: () => void
 }) {
   const listboxId = useId()
+  const browseRef = useRef<HTMLHeadingElement>(null)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const offered = useMemo(() => offeredPresets(presets), [presets])
@@ -250,7 +237,8 @@ function PickerPanel({
     key: `code-${entry.code}`,
     name: activityName(entry.name),
     path: index.pathOf(entry.code).map((ancestor) => activityName(ancestor.name)),
-    hint: entry.level < 3 ? `Includes ${index.offeredLeafCount(entry.code)} activities` : '',
+    hint:
+      entry.level < 3 ? `Includes ${activityCount(index.offeredLeafCount(entry.code))}` : '',
     selection: { include: [entry.code], label: entry.name },
   })
 
@@ -337,6 +325,12 @@ function PickerPanel({
     }
   }
 
+  // The button that does this disappears with the search: move to the list.
+  const browseAll = () => {
+    setQuery('')
+    requestAnimationFrame(() => browseRef.current?.focus())
+  }
+
   const popular = [
     ...offered.map(presetOption),
     ...POPULAR_CATEGORIES.flatMap((code) => {
@@ -370,7 +364,30 @@ function PickerPanel({
         />
       </div>
 
-      {query.trim() !== '' ? (
+      {query.trim() !== '' && results.length === 0 ? (
+        /* What this box finds, what the site does not have, and the way on
+           (review round 7: "No activities match “texas”." was all it said).
+           The button is beside the listbox, which may only hold options. */
+        <div className="activity-picker__no-match">
+          <ul role="listbox" id={`${listboxId}-list`} aria-label="Matching activities">
+            {/* A disabled option (not presentation) so the combobox's active
+                descendant can announce the empty state to screen readers. */}
+            <li
+              role="option"
+              aria-disabled="true"
+              aria-selected={false}
+              id={`${listboxId}-no-results`}
+            >
+              <b>No activity matches “{query.trim()}”.</b> This box finds activities, such as
+              cooking, commute or gardening. Results are for the whole country; the site has
+              none by state or city.
+            </li>
+          </ul>
+          <button type="button" className="link-button" onClick={browseAll}>
+            Browse all activities
+          </button>
+        </div>
+      ) : query.trim() !== '' ? (
         /* WAI-ARIA combobox pattern: the list is a listbox driven by the
            search input via aria-activedescendant (oxlint prefers native
            <select>, which cannot express this searchable hierarchy). */
@@ -380,49 +397,34 @@ function PickerPanel({
           id={`${listboxId}-list`}
           aria-label="Matching activities"
         >
-          {results.length === 0 ? (
-            /* A disabled option (not presentation) so the combobox's active
-               descendant can announce the empty state to screen readers. */
+          {results.map((option, position) => (
             <li
-              className="field-hint"
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              id={`${listboxId}-no-results`}
-              style={{ padding: '0.4rem 0.6rem' }}
+              key={option.key}
+              role="presentation"
+              className={position === activeIndex ? 'is-active' : undefined}
             >
-              No activities match “{query}”.
-            </li>
-          ) : (
-            results.map((option, position) => (
-              <li
-                key={option.key}
-                role="presentation"
-                className={position === activeIndex ? 'is-active' : undefined}
+              <button
+                type="button"
+                role="option"
+                id={optionId(option.key)}
+                aria-selected={position === activeIndex}
+                tabIndex={-1}
+                onClick={() => onSelect(option.selection)}
               >
-                <button
-                  type="button"
-                  role="option"
-                  id={optionId(option.key)}
-                  aria-selected={position === activeIndex}
-                  tabIndex={-1}
-                  onClick={() => onSelect(option.selection)}
-                >
-                  <span>
-                    {option.path.map((ancestor) => `${ancestor} › `).join('')}
-                    <b>{option.name}</b>
+                <span>
+                  {option.path.map((ancestor) => `${ancestor} › `).join('')}
+                  <b>{option.name}</b>
+                </span>
+                {option.hint || option.key.startsWith('preset-') ? (
+                  <span className="field-hint">
+                    {option.key.startsWith('preset-')
+                      ? ['Popular', option.hint].filter(Boolean).join(' · ')
+                      : option.hint}
                   </span>
-                  {option.hint || option.key.startsWith('preset-') ? (
-                    <span className="field-hint">
-                      {option.key.startsWith('preset-')
-                        ? ['Popular', option.hint].filter(Boolean).join(' · ')
-                        : option.hint}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            ))
-          )}
+                ) : null}
+              </button>
+            </li>
+          ))}
         </ul>
       ) : (
         <>
@@ -446,7 +448,9 @@ function PickerPanel({
               </li>
             ))}
           </ul>
-          <h3 className="activity-picker__heading">Browse all activities</h3>
+          <h3 className="activity-picker__heading" ref={browseRef} tabIndex={-1}>
+            Browse all activities
+          </h3>
           <p className="field-hint">Selecting a category includes every activity beneath it.</p>
           <ul className="activity-tree" aria-label="Activity categories">
             {index.topLevel.map((entry) => (
@@ -495,7 +499,9 @@ function TreeNode({
         )}
         <button type="button" className="activity-tree__select" onClick={() => onSelect(entry)}>
           {name}
-          {entry.level < 3 ? <span className="field-hint"> · {leaves} activities</span> : null}
+          {entry.level < 3 ? (
+            <span className="field-hint"> · {activityCount(leaves)}</span>
+          ) : null}
         </button>
       </div>
       {expanded && children.length > 0 ? (

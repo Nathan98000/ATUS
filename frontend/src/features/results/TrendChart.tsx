@@ -32,7 +32,7 @@ import {
   formatEstimate,
   formatPeopleCompact,
 } from '../../utils/format'
-import { durationTicks, linearScale, niceTicks, padDomain, segmentPieces } from './chartScale'
+import { durationTicks, linearScale, niceTicks, segmentPieces, trendDomain } from './chartScale'
 import { useElementWidth } from './useElementWidth'
 
 /** Drawn at the container's own width, so text keeps its CSS size. */
@@ -195,11 +195,7 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
   const minYear = years[0] as number
   const maxYear = years[years.length - 1] as number
 
-  const lows = available.map((point) => (single ? (point.ciLower ?? point.value) : point.value))
-  const highs = available.map((point) =>
-    single ? (point.ciUpper ?? point.value) : point.value,
-  )
-  const [yMin, yMax] = padDomain(Math.min(...lows), Math.max(...highs))
+  const [yMin, yMax] = trendDomain(series) as [number, number]
   const y = linearScale([yMin, yMax], [height - baseMargin.bottom, baseMargin.top])
 
   // A split trend of up to four lines labels each line's end with its group

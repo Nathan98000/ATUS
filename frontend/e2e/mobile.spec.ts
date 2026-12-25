@@ -21,7 +21,7 @@ test('the core workflow works on a phone without horizontal scrolling', async ({
   const noHorizontalScroll = () => expectNoHorizontalScroll(page)
   await noHorizontalScroll()
 
-  await page.getByRole('link', { name: 'Make your own chart' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).click()
   await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Show chart' })).toBeVisible()
   await noHorizontalScroll()

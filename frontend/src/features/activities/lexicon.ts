@@ -42,6 +42,28 @@ export interface LexiconIndex {
   ) => { names: string[]; unnamed: number }
 }
 
+/** How many included activities a picker's hint names before "and N more". */
+const LISTED_NAMES = 3
+
+/**
+ * What a selection includes as a list: "sleeping; sleeplessness", or ''
+ * when nothing is known. A catch-all the selection lists itself is counted
+ * in "and N more", never named (review round 6). `limit`: how many it names.
+ */
+export function includedList(
+  { names, unnamed }: { names: readonly string[]; unnamed: number },
+  limit = LISTED_NAMES,
+): string {
+  if (names.length === 0) return ''
+  const shown = names
+    .slice(0, limit)
+    .map((name) =>
+      /^\p{Lu}{2,}\b/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1),
+    )
+  const more = names.length - shown.length + unnamed
+  return `${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}`
+}
+
 /** The lexicon's catch-all "Data Codes" category (unable to code, missing). */
 const DATA_CODES = '50'
 

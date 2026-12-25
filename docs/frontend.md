@@ -287,7 +287,7 @@ contract and of the edge have public-facing copy:
 | incompatible API | **full-page** state with a reload button; another major version is named, and a `v1` `/meta` in a shape this build cannot read says so instead of "works with v1, but the service reported v1" |
 | no data loaded (a `v1` `/meta` with release `unloaded` or no years, as the API answers before the first load) | the `data_not_loaded` copy ("No survey data is loaded") with "Try again", not the incompatible-API page |
 | no answer (`NetworkError`) | "could not be reached" or "did not answer in time", with "Try again" |
-| any other code (`internal_error`, `malformed_response`, `unknown_error`, a code this build does not know) | one generic "unexpected problem in the service" copy with "Try again" (honouring `Retry-After`) |
+| any other code (`internal_error`, `malformed_response`, `unknown_error`, a code this build does not know) | one generic copy, "Something went wrong while making this chart … This is a problem with the site, not with what you chose." (review round 7), with "Try again" (honouring `Retry-After`) |
 
 **Boot fallback** (F65). `index.html` ships a shell inside `#root` that React
 replaces when it starts. If the hashed bundle never loads (a stale page after
@@ -493,14 +493,18 @@ values and standard errors.
   “Volunteering”); only letter case and those abbreviations change, and the
   request keeps the survey's own name. Search matches the survey's names,
   their plain forms, the presets' names and everyday words (`synonyms.ts`:
-  “tv” → Watching TV, “chores” → Housework), presets first, and among them
+  “tv” → Watching TV, “chores” → Housework; review round 7 added words such
+  as “shower”, “walking the dog”, “doctor” and “insomnia”), presets first, and among them
   a word that starts with the search before one that only contains it
   (review round 6: “work” listed Housework before Working). Each popular
   choice — the presets and four top-level categories (volunteering, sports
   and exercise, caring for household members, shopping) — and the selected
   activity say what they include, from the lexicon's own names; a catch-all
   a preset lists itself (“Working, n.e.c.*”) is counted in “and N more”,
-  never named (`included`; review round 6).
+  never named (`included`; review round 6). A search that finds nothing
+  says what the box finds and that the site has no results by state or
+  city, and offers “Browse all activities”; the filters say the second too,
+  unless a link has set a place (review round 7).
 - Confidence intervals are shown wherever the API provides them, always by
   their name, “95% confidence interval” — never as a “likely range”, which
   a confidence interval is not (review round 5): the estimate's interval in
@@ -530,7 +534,13 @@ values and standard errors.
   reads “Only 13 people's diaries are behind this figure, too few to rely
   on. With so few, the 95% confidence interval can understate the
   uncertainty.”, adding, when none of them did the activity, why the
-  interval is 0 to 0. A one-year estimate or comparison then links to the
+  interval is 0 to 0. “Time among those who do it” is an average over only
+  the people who did the activity, so since review round 7 its caveat and
+  its small print count those (the API's `n_participants`; `behind`):
+  “Only 11 of the people surveyed did this on their diary day, too few to
+  rely on…” and “Based on the 11 people, of 6,146 surveyed, who did this on
+  their diary day.” (dancing in 2025 had read “Based on 6,146 people's
+  diaries” with no caveat). A one-year estimate or comparison then links to the
   same analysis over the latest three years combined, leaving out 2020 —
   or 2019 with 2020 for 2020 (`combineYearsLink`, under the site's
   settings): the remedy the builder no longer offers as a control. A click
@@ -541,22 +551,33 @@ values and standard errors.
   the weeks the survey ran normally…”, without “weights” since review round
   6 — a truncated interval, filter caveats) in the “Keep in mind” warning
   style, inside the result's card between the chart and its small print
-  (review round 6: below the card they followed the source line), context
-  true of every such result (how a difference's uncertainty is computed) as
-  a quieter line, so the warning style keeps its meaning. The one note never shown is that activity codes
-  are harmonized across years (`shownWarnings`; review round 5): it is true
-  of every result and says nothing about this one. A warning the module
-  does not recognize is shown verbatim, as a caveat. Context notes sit in
-  the chart's small print (`ChartFootnote`), on one line together (review
-  round 4), then the number of diaries behind the figures on a line of its
-  own (“Based on 6,146 people's diaries.”, “Diaries behind each bar: Men
-  2,922 · Women 3,224.”), then the source line, exactly as the owner wrote
+  (review round 6: below the card they followed the source line) — or, for
+  an estimate of zero because nobody surveyed did the activity, between the
+  answer and the figure (review round 7). Two notes are never shown, being
+  true of every result of their kind and saying nothing about this one
+  (`shownWarnings`): that activity codes are harmonized across years (review
+  round 5), and that a difference's standard error uses per-replicate
+  differences (review round 7; the About page explains the interval). A
+  warning the module does not recognize is shown verbatim.
+- **The small print** (`ChartFootnote`), in order: a trend's scale and its
+  band; any gap or partial year; what the result covers; the names a link
+  chose (R14, below); the number of diaries behind the figures on a line of
+  its own (“Based on 6,146 people's diaries.”, “Diaries behind each bar: Men
+  2,922 · Women 3,224.”); then the source line, exactly as the owner wrote
   it, with the graph's author: “Source: American Time Use Survey, U.S.
   Bureau of Labor Statistics. Graph by Nathan Nguyen · X: @NathanDNguyen”
   (`SourceLine`, also under the home page's chart; review round 5; since
   review round 6 the count no longer splits it, and “X: @NathanDNguyen”
   never breaks across lines). The site's footer no longer repeats the data
   source.
+- **What a result covers** (`coverageNotes`, review round 7), one short line
+  of the small print, each part only where it applies: what the activity
+  includes, from the lexicon's own names (up to three, or two “and N more”,
+  as a phone's small print is long; not for a link's own activity name,
+  whose codes R14's line names); that children at home are anyone under 18
+  in the household, not only the person's own; that “Share who do it” is the
+  share on an average day, not the share who ever do it; and that commuting
+  among those who commute is the whole day's travel, there and back.
 - Formatting precision policy (`utils/format.ts`): durations as h + m
   rounded to the minute, a whole hour as “9h” and axis ticks in the same
   form (“9h”, “9h 10m”, never “9h 00m”; review round 4), a negative one
@@ -595,7 +616,9 @@ values and standard errors.
   the result page.
 - Result headings (`resultHeading`): the statistic as the eyebrow, the
   activity's plain name (and a comparison's two groups) as the title, and
-  the population and years once in the details line.
+  the population and years once in the details line. A trend split into more
+  than three groups names the dimension there (“By education · 2003–2025”),
+  as its legend names the groups (review round 7).
 - Every result leads with a one-sentence plain-language answer, a
   deterministic template over response fields (`interpretEstimate`,
   `interpretTrend`, `interpretSplitTrend`, `describeDifference`) —
@@ -608,17 +631,34 @@ values and standard errors.
   groups are named as people (“men spent 23 minutes more a day watching TV
   than women”) only when a group's label is exactly the plain description
   of its own filters; any other label, a link's included, follows “for” as
-  written (R14). A comparison's difference is stated in one data line under
+  written (R14). Sexes are “men” and “women” everywhere, the filter's choices
+  included, and an activity's name follows “on” unless all of it is what
+  people do (“spent … sleeping”, but “… on socializing, relaxing, and
+  leisure”; `activityPhrase`; review round 7). An average per day over
+  everyone says so, as it is low for what few people do in a day (“13
+  minutes a day on travel related to working in 2025, averaged over
+  everyone, including people who did none that day”), and its number's
+  caption reads “per day, averaged over everyone”; where nearly everyone did
+  it (sleep) the sentence keeps “averaged across all days of the week”.
+  Where most people surveyed did none, a line under the figure links to the
+  same analysis as “Time among those who do it” (`participantsLink`): a
+  click is one request, viewing costs none. A zero because nobody surveyed
+  did the activity is said of them, not of the population: “None of the 13
+  unemployed women ages 25–34 in the 2025 survey spent any time volunteering
+  on their diary day, too few people to rely on.” (review round 7). A
+  comparison's difference is stated in one data line under
   its bars, in the compact form, naming the larger group once and reading
   its 95% confidence interval from that group's side (review round 6: it
-  restated the answer and named each group again): “Difference: under a
-  minute more a day for people with children under 18 at home (95%
+  restated the answer and named each group again): “Difference: less
+  than a minute more a day for people with children under 18 at home (95%
   confidence interval: 4m less to 4m more)”, “… 0.4 percentage points
   higher on weekdays (95% confidence interval: 0.9 lower to 1.7 higher)”.
   A split trend's answer gives each group's latest value and, since review
   round 6 (D9), its first: “In 2025, men spent 2 hours 49 minutes a day
   watching TV and women 2 hours 25 minutes, compared with 2 hours 46
-  minutes and 2 hours 25 minutes in 2003.” When the API's interval for the difference
+  minutes and 2 hours 25 minutes in 2003.” Two years whose values read the
+  same are “about the same as in 2003”, not compared (review round 7). When
+  the API's interval for the difference
   includes zero, the answer adds “but the 95% confidence interval for the
   difference includes zero”: it
   reads the interval's sign, computes nothing and claims no significance
@@ -636,7 +676,10 @@ values and standard errors.
   and is given back to the plot when no label is drawn — review round 6).
   Year ticks keep the last regular one at least three quarters of a step
   before the always-labeled last year (review round 6: “2021 2025” touched
-  on a phone). A duration under an hour also draws the first hour of the
+  on a phone). The scale fits the data, so where it does not start at zero
+  the small print begins “The scale starts near 8h 30m, not at zero, so
+  changes look larger than they are.” (`croppedScaleStart`, also under the
+  home page's chart; review round 7). A duration under an hour also draws the first hour of the
   day enlarged under the day bar, with its interval as a whisker when that
   fits inside the hour (review round 6: 7 minutes was a sliver). A trend split into groups draws up to six lines, each
   its own colour and dash pattern (the series palette in `global.css`,
@@ -669,7 +712,9 @@ values and standard errors.
   (review round 6: clamped to two lines, it hid who and when). Request
   bytes are unchanged (`toRequest`).
 - One word for what the site makes: “chart” (review round 6, the owner's
-  decision D8): “Make a chart” (Explore's heading), “Show chart”, “Change
+  decision D8): “Make a chart” (the builder's heading and, since review
+  round 7, its title, the menu's link to it and the home page's button:
+  the menu said “Explore” and the button “Make your own chart”), “Show chart”, “Change
   this chart” (the result's button, and the request-problem panels'), “Each
   chart gets its own link to share.”, “Getting the chart ready…”, “Chart
   ready.” (the live region). “Analysis service” still names the server in

@@ -6,9 +6,8 @@
  */
 import type { CompareRequest, CompareResponse } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
-import { contextNotes, fewDiariesNote } from '../../domain/notes'
+import { compareSampleNote, fewDiariesNote } from '../../domain/notes'
 import { describeDifference } from '../../domain/describe'
-import { formatCount } from '../../utils/format'
 import { ChartFootnote } from './ChartFootnote'
 import { ComparisonChart } from './ComparisonChart'
 import { FewDiaries } from './FewDiaries'
@@ -18,6 +17,7 @@ export function CompareView({
   spec,
   note,
   combine,
+  coverage,
 }: {
   result: CompareResponse
   /** The request, which tells built-in group names from a link's own. */
@@ -26,6 +26,8 @@ export function CompareView({
   note?: string | null
   /** The same comparison over the latest years combined (`combineYearsLink`). */
   combine?: { path: string; years: string } | null
+  /** What the activity and the groups cover (`coverageNotes`). */
+  coverage?: readonly string[]
 }) {
   const unit = result.group_a.estimate.unit
   const described = describeDifference(result, spec)
@@ -33,8 +35,8 @@ export function CompareView({
     (group) => group.estimate.ci_lower != null && group.estimate.ci_upper != null,
   )
   const few = [
-    fewDiariesNote(result.group_a.n_respondents, result.group_a.n_participants, result.label_a),
-    fewDiariesNote(result.group_b.n_respondents, result.group_b.n_participants, result.label_b),
+    fewDiariesNote(result.group_a, result.measure, result.label_a),
+    fewDiariesNote(result.group_b, result.measure, result.label_b),
   ].filter((text): text is string => text !== null)
 
   return (
@@ -84,8 +86,14 @@ export function CompareView({
               : undefined
           }
           notes={note != null ? [note] : []}
-          context={contextNotes(result.warnings)}
-          sample={`Diaries behind each bar: ${result.label_a} ${formatCount(result.group_a.n_respondents)} · ${result.label_b} ${formatCount(result.group_b.n_respondents)}.`}
+          coverage={coverage}
+          sample={compareSampleNote(
+            [
+              { label: result.label_a, counts: result.group_a },
+              { label: result.label_b, counts: result.group_b },
+            ],
+            result.measure,
+          )}
         />
       </section>
     </div>

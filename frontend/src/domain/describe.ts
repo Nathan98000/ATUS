@@ -16,6 +16,7 @@ import type {
   TrendResponse,
 } from '../api/types'
 import {
+  LESS_THAN_A_MINUTE,
   confidenceIntervalName,
   formatDurationWords,
   formatEstimate,
@@ -25,6 +26,7 @@ import {
   formatPercentagePoints,
   formatYears,
 } from '../utils/format'
+import { FEW_DIARIES } from './notes'
 
 /**
  * Removes parentheticals that reference internal BLS variable names
@@ -53,7 +55,8 @@ const REGION_NAMES: Record<string, string> = {
 }
 
 const VALUE_LABELS: Record<string, Record<string, string>> = {
-  sex: { male: 'Male', female: 'Female' },
+  // As every result names them (review round 7: the filter said "Male").
+  sex: { male: 'Men', female: 'Women' },
   employment_status: {
     employed: 'Employed',
     unemployed: 'Unemployed',
@@ -215,7 +218,7 @@ export function peoplePhrase(population: PopulationRequest | undefined): string 
 }
 
 /** "a day", or "per weekday" / "per weekend day", and the day it describes. */
-function dayPhrase(population: PopulationRequest | undefined): {
+export function dayPhrase(population: PopulationRequest | undefined): {
   per: string
   average: string
   given: string
@@ -234,13 +237,27 @@ function dayPhrase(population: PopulationRequest | undefined): {
 }
 
 /**
+ * An -ing name that still needs "on", because it is not something one
+ * "spends time doing" throughout: a list that ends in a noun ("relaxing and
+ * leisure", "socializing, relaxing, and leisure"), or waiting that belongs
+ * to something else ("waiting associated with shopping").
+ */
+const NOT_ALL_DOING =
+  /^(?:[a-z]+ing(?:, [a-z]+ing)*,? and (?![a-z]+ing\b)|waiting (?:assoc|related))/
+
+/**
  * The activity inside a sentence, after "spent time": "sleeping", "watching
  * TV", "on household activities". A name that starts with an -ing word
- * reads without "on". No quotation marks (review round 4).
+ * reads without "on", unless only its first words are -ing words (review
+ * round 7: "3 hours 19 minutes a day working and work-related activities").
+ * No quotation marks (review round 4).
  */
 function activityPhrase(label: string): string {
-  const name = lowerFirst(activityName(label))
-  return /^[a-z]+ing\b/.test(name) ? name : `on ${name}`
+  const name = lowerFirst(activityName(label)).replace(
+    /^working and work-related\b/,
+    'work and work-related',
+  )
+  return /^[a-z]+ing\b/.test(name) && !NOT_ALL_DOING.test(name) ? name : `on ${name}`
 }
 
 /**
@@ -251,6 +268,37 @@ function activityPhrase(label: string): string {
 export function sharedPopulationPhrase(spec: AnalysisRequest): string | null {
   const phrase = populationPhrase(spec.population)
   return phrase === EVERYONE ? null : phrase
+}
+
+/**
+ * Whether an activity's name is one the builder writes: a preset's own (the
+ * selection exactly that preset), or the survey's own name for its one
+ * activity code (`surveyNames`, code → name). Any other name is a link's.
+ */
+export function isBuiltInActivity(
+  activity: AnalysisRequest['activity'],
+  presets: readonly { label: string; include: string[]; exclude: string[] }[],
+  surveyNames?: ReadonlyMap<string, string>,
+): boolean {
+  if (activity.preset != null) return true
+  const codes = activity.include ?? []
+  const sameCodes = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && [...a].sort().join() === [...b].sort().join()
+  if (
+    presets.some(
+      (preset) =>
+        preset.label === activity.label &&
+        sameCodes(preset.include, codes) &&
+        sameCodes(preset.exclude, activity.exclude ?? []),
+    )
+  ) {
+    return true
+  }
+  const surveyName =
+    codes.length === 1 && (activity.exclude?.length ?? 0) === 0
+      ? surveyNames?.get(codes[0] as string)
+      : undefined
+  return surveyName !== undefined && activity.label === surveyName
 }
 
 /**
@@ -285,27 +333,13 @@ export function definitionNote(
     }
   }
   const activity = spec.activity
-  const sameCodes = (a: readonly string[], b: readonly string[]) =>
-    a.length === b.length && [...a].sort().join() === [...b].sort().join()
-  const isPreset = presets.some(
-    (preset) =>
-      preset.label === activity.label &&
-      sameCodes(preset.include, activity.include ?? []) &&
-      sameCodes(preset.exclude, activity.exclude ?? []),
-  )
   const codes = activity.include ?? []
-  const surveyName =
-    codes.length === 1 && (activity.exclude?.length ?? 0) === 0
-      ? surveyNames?.get(codes[0] as string)
-      : undefined
   if (
-    activity.preset == null &&
-    !isPreset &&
     codes.length > 0 &&
     activity.label != null &&
     activity.label !== '' &&
     surveyNames !== undefined &&
-    activity.label !== surveyName
+    !isBuiltInActivity(activity, presets, surveyNames)
   ) {
     // In words, with the codes themselves (review round 4: "Activity code
     // 15." alone meant nothing to a reader).
@@ -521,16 +555,33 @@ export function resultHeading(
 }
 
 /**
- * The averaging clause must match what the weights actually average over:
- * a day_type filter restricts the estimate to weekend days or weekdays
- * (`dayPhrase` then says "per weekend day"), and a diary-date window
- * restricts the period — never claim "all days of the week" then.
+ * From this share of the people surveyed, an activity is one nearly
+ * everyone does every day (sleep): "including people who did none that
+ * day" would be true of almost nobody.
  */
-function averagingClause(population: PopulationRequest | undefined): string {
+const NEARLY_EVERYONE = 0.99
+
+/**
+ * What "average time per day" is an average over: everyone, including the
+ * people who did none of the activity that day (review round 7: 13 minutes
+ * of commuting read as what a commuter spends). For an activity nearly
+ * everyone does, which days it averages over instead. That must match what
+ * the weights average over: a day_type filter restricts the estimate to
+ * weekend days or weekdays (`dayPhrase` then says "per weekend day"), and
+ * a diary-date window restricts the period — never claim "all days of the
+ * week" then.
+ */
+function averagingClause(
+  population: PopulationRequest | undefined,
+  counts: { n_respondents: number; n_participants: number },
+): string {
   const window =
     population?.diary_date_min != null || population?.diary_date_max != null
       ? ' within the selected diary period'
       : ''
+  if (counts.n_participants < NEARLY_EVERYONE * counts.n_respondents) {
+    return `${window === '' ? '' : `,${window}`}, averaged over everyone, including people who did none that day`
+  }
   if (population?.day_type != null) return window === '' ? '' : `,${window}`
   return `, averaged across all days of the week${window}`
 }
@@ -577,11 +628,44 @@ function lead(
 }
 
 /**
+ * An estimate of zero, as what the survey found rather than as a fact about
+ * the population (review round 7): "None of the 13 unemployed women ages
+ * 25–34 in the 2025 survey spent any time volunteering on their diary day,
+ * too few people to rely on."
+ */
+function noneDidIt(result: EstimateResponse, population: PopulationRequest): string {
+  const surveyed = result.n_respondents
+  const people = peoplePhrase(population).replace(/^Americans\b/, 'people')
+  const who =
+    surveyed === 1
+      ? 'The one person in this group'
+      : `None of the ${surveyed.toLocaleString('en-US')} ${people}`
+  const survey = `in the ${formatYears(result.years)} ${result.years.length === 1 ? 'survey' : 'surveys'}`
+  // Only the diaries kept on those days are counted, so the sentence says so.
+  const [kept, day] =
+    population.day_type == null
+      ? ['', 'on their diary day']
+      : [
+          ` whose diary day was a ${population.day_type === 'weekend' ? 'weekend day' : 'weekday'}`,
+          'that day',
+        ]
+  const window =
+    population.diary_date_min != null || population.diary_date_max != null
+      ? ' within the selected diary period'
+      : ''
+  const few = surveyed < FEW_DIARIES ? ', too few people to rely on' : ''
+  return `${who} ${survey}${kept} spent ${surveyed === 1 ? 'no' : 'any'} time ${activityPhrase(result.activity.label)} ${day}${window}${few}.`
+}
+
+/**
  * One deterministic plain-language sentence about an estimate. Descriptive
  * only — no causal claims, no significance language.
  */
 export function interpretEstimate(result: EstimateResponse): string {
   const population = (result.spec as { population?: PopulationRequest }).population
+  if (result.n_participants === 0 && result.n_respondents > 0 && result.estimate.value === 0) {
+    return noneDidIt(result, population ?? {})
+  }
   const sentence = lead(
     result.measure,
     peoplePhrase(population),
@@ -589,8 +673,12 @@ export function interpretEstimate(result: EstimateResponse): string {
     activityPhrase(result.activity.label),
   )
   if (sentence === null) return ''
-  const clause = result.measure === 'average_minutes_per_day' ? averagingClause(population) : ''
-  return `${upperFirst(sentence(`an estimated ${proseValue(result.estimate)}`))} in ${formatYears(result.years)}${clause}.`
+  const clause =
+    result.measure === 'average_minutes_per_day' ? averagingClause(population, result) : ''
+  const value = proseValue(result.estimate)
+  // "An estimated less than a minute" does not read (review round 7).
+  const estimated = value === LESS_THAN_A_MINUTE ? value : `an estimated ${value}`
+  return `${upperFirst(sentence(estimated))} in ${formatYears(result.years)}${clause}.`
 }
 
 /** "average time a day spent sleeping"-style subject for a sentence about groups, or null. */
@@ -637,9 +725,16 @@ export function interpretTrend(result: TrendResponse): string {
   )
   if (sentence === null) return ''
 
-  let text = `${upperFirst(sentence(proseValue(last.estimate)))} in ${last.year}`
-  if (available.length > 1)
-    text += `, compared with ${proseValue(first.estimate)} in ${first.year}`
+  const now = proseValue(last.estimate)
+  const then = proseValue(first.estimate)
+  let text = `${upperFirst(sentence(now))} in ${last.year}`
+  if (available.length > 1) {
+    // Two values shown the same are not "compared with" (review round 7).
+    text +=
+      now === then
+        ? `, about the same as in ${first.year}`
+        : `, compared with ${then} in ${first.year}`
+  }
   text += '.'
   return text
 }
@@ -717,14 +812,16 @@ export function interpretSplitTrend(
           candidate < year &&
           groups.every((group) => estimateIn(group.result, candidate) !== null),
       )
+    const before =
+      earliest === undefined
+        ? []
+        : groups.map((group) => proseValue(estimateIn(group.result, earliest) as EstimateValue))
     const compared =
       earliest === undefined
         ? ''
-        : `, compared with ${listed(
-            groups.map((group) =>
-              proseValue(estimateIn(group.result, earliest) as EstimateValue),
-            ),
-          )} in ${earliest}`
+        : before.every((text, index) => text === show(values[index] as (typeof values)[number]))
+          ? `, about the same as in ${earliest}`
+          : `, compared with ${listed(before)} in ${earliest}`
     if (!natural) {
       const parts = values.map((value) => `${show(value)} for ${value.name}`)
       return `In ${year}, ${subject} was ${listed(parts)}${compared}.`
@@ -840,7 +937,7 @@ export function describeDifference(
     !isTime
       ? magnitude(value)
       : Math.round(Math.abs(value)) === 0
-        ? 'under a minute'
+        ? LESS_THAN_A_MINUTE
         : formatMinutesAsDuration(Math.abs(value))
   const amount =
     larger === null

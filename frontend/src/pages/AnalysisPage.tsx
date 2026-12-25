@@ -48,6 +48,7 @@ import {
   activityName,
   analysisTitle,
   definitionNote,
+  isBuiltInActivity,
   resultHeading,
   sharedPopulationPhrase,
 } from '../domain/describe'
@@ -67,6 +68,7 @@ import {
   resolveSplit,
   seriesSpec,
 } from '../features/population/compareGroups'
+import { buildLexiconIndex } from '../features/activities/lexicon'
 import { formatYears } from '../utils/format'
 import { CompareView } from '../features/results/CompareView'
 import { EstimateView } from '../features/results/EstimateView'
@@ -75,6 +77,8 @@ import { SplitTrendView, TrendView, type SplitSeries } from '../features/results
 import { withAnalysisSettings } from '../features/builder/state'
 import { needsPartial2020, partial2020Spec } from '../features/results/partial2020'
 import { combineYearsLink } from '../features/results/combineYears'
+import { coverageNotes } from '../features/results/coverage'
+import { participantsLink } from '../features/results/participantsLink'
 import { splitComparison } from '../features/results/splitComparison'
 
 type ParsedLink =
@@ -259,18 +263,40 @@ function AnalysisRunner({
         : undefined,
     [activities.data],
   )
+  const lexicon = useMemo(
+    () => (activities.data ? buildLexiconIndex(activities.data.activities) : null),
+    [activities.data],
+  )
   const note = definitionNote(operation, spec, presets.data?.presets, surveyNames)
 
   const result: AnalysisResponse | undefined = query.data?.data ?? query.series?.[0]
-  const activityLabel = useMemo(() => {
-    if (result) {
-      if (operation === 'compare') return (result as CompareResponse).group_a.activity.label
-      return (result as EstimateResponse | TrendResponse).activity.label
-    }
-    return activityLabelFromSpec(spec, presetLabels)
-  }, [result, operation, spec, presetLabels])
+  const activity =
+    result === undefined
+      ? null
+      : operation === 'compare'
+        ? (result as CompareResponse).group_a.activity
+        : (result as EstimateResponse | TrendResponse).activity
+  const activityLabel = activity?.label ?? activityLabelFromSpec(spec, presetLabels)
+  const coverage =
+    activity === null
+      ? []
+      : coverageNotes({
+          operation,
+          spec,
+          activity,
+          builtInName: isBuiltInActivity(
+            spec.activity,
+            presets.data?.presets ?? [],
+            surveyNames,
+          ),
+          index: lexicon,
+          splitBy: split?.by,
+        })
 
   const splitPhrase = resolved ? `by ${resolved.choice.label.toLowerCase()}` : null
+  // More groups than the subtitle names: it says what they differ in
+  // (review round 7: "4 groups" said nothing).
+  const splitUnnamed = resolved !== null && resolved.options.length > 3
   // The subtitle names a comparison's shared filters: they restrict both
   // groups and must be named with the result, not only inside its collapsed
   // panels (review round 3).
@@ -283,7 +309,7 @@ function AnalysisRunner({
     const sharedPhrase = sharedPopulationPhrase({ ...spec, population: shared })
     heading.eyebrow = `${heading.eyebrow} and ${resolved.choice.label.toLowerCase()}`
     heading.subtitle = [
-      groups.length <= 3 ? groups.join(', ') : `${groups.length} groups`,
+      splitUnnamed ? `By ${resolved.choice.label.toLowerCase()}` : groups.join(', '),
       sharedPhrase,
       formatYears(spec.years),
     ]
@@ -297,7 +323,7 @@ function AnalysisRunner({
       ? [
           activityName(activityLabel),
           heading.subtitle.replaceAll(' · ', ' — '),
-          splitPhrase,
+          ...(splitUnnamed ? [] : [splitPhrase]),
         ].join(' — ')
       : analysisTitle(operation, spec, activityLabel)
 
@@ -437,6 +463,7 @@ function AnalysisRunner({
           }))}
           legendTitle={resolved.choice.label}
           note={note}
+          coverage={coverage}
           comparison={
             meta.data
               ? splitComparison(spec, resolved, query.series, meta.data.data.years)
@@ -450,6 +477,7 @@ function AnalysisRunner({
           result={query.data.data}
           partial2020={partialQueries[0]?.data?.data}
           note={note}
+          coverage={coverage}
           combine={meta.data ? combineYearsLink(operation, spec, meta.data.data.years) : null}
         />
       ) : null}
@@ -500,6 +528,7 @@ function ResultBody({
   result,
   partial2020,
   note,
+  coverage,
   combine,
 }: {
   operation: Operation
@@ -507,19 +536,37 @@ function ResultBody({
   result: AnalysisResponse
   partial2020?: EstimateResponse
   note: string | null
+  coverage: readonly string[]
   combine: ReturnType<typeof combineYearsLink>
 }) {
   if (operation === 'estimate') {
-    return <EstimateView result={result as EstimateResponse} note={note} combine={combine} />
+    const estimate = result as EstimateResponse
+    return (
+      <EstimateView
+        result={estimate}
+        note={note}
+        coverage={coverage}
+        combine={combine}
+        participantsPath={participantsLink(spec, estimate)}
+      />
+    )
   }
   if (operation === 'trend') {
-    return <TrendView result={result as TrendResponse} partial2020={partial2020} note={note} />
+    return (
+      <TrendView
+        result={result as TrendResponse}
+        partial2020={partial2020}
+        note={note}
+        coverage={coverage}
+      />
+    )
   }
   return (
     <CompareView
       result={result as CompareResponse}
       spec={spec as CompareRequest}
       note={note}
+      coverage={coverage}
       combine={combine}
     />
   )

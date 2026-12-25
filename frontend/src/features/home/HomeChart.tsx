@@ -14,7 +14,8 @@ import { interpretSplitTrend, populationPhrase } from '../../domain/describe'
 import { HOME_CHART, homeChartSpecs } from '../../domain/prewarm'
 import { analysisPath } from '../../domain/urlSpec'
 import { formatYears } from '../../utils/format'
-import { SourceLine } from '../results/ChartFootnote'
+import { ScaleNote, SourceLine } from '../results/ChartFootnote'
+import { croppedScaleStart } from '../results/chartScale'
 import { withPartial2020 } from '../results/partial2020'
 import { TrendChart } from '../results/TrendChart'
 
@@ -48,6 +49,7 @@ export function HomeChart({ years }: { years: readonly number[] }) {
     groups.flatMap((group) => group.points).find((point) => point.estimate != null)?.estimate
       ?.unit ?? 'minutes_per_day'
   const hasPartial = groups.some((group) => group.partialYears.length > 0)
+  const scaleStart = croppedScaleStart(groups, unit)
 
   return (
     <section className="home-chart card" aria-labelledby="home-chart-heading">
@@ -61,6 +63,11 @@ export function HomeChart({ years }: { years: readonly number[] }) {
         measureLabel="Average time per day"
         legendTitle="Sex"
       />
+      {scaleStart !== null ? (
+        <p className="home-chart__small-print">
+          <ScaleNote start={scaleStart} />
+        </p>
+      ) : null}
       <p className="home-chart__small-print">
         Average time per day. {hasPartial ? '2020 (hollow points) is a partial year. ' : ''}
         <Link

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import type { TrendPoint } from '../../api/types'
 import {
+  croppedScaleStart,
   durationTicks,
   durationTicksFromZero,
   segmentPieces,
@@ -49,5 +51,45 @@ describe('segmentPieces (review round 4)', () => {
     const run = [2021, 2022, 2023].map((year) => ({ year }))
     expect(segmentPieces(run, () => false)).toEqual([{ points: run, partial: false }])
     expect(segmentPieces([{ year: 2020 }], () => true)).toEqual([])
+  })
+})
+
+describe('where a trend’s scale starts (review round 7)', () => {
+  const line = (unit: string, ...values: [number, number?, number?][]) => ({
+    points: values.map(([value, ci_lower = null, ci_upper = null], index): TrendPoint => ({
+      year: 2003 + index,
+      estimate: {
+        value,
+        unit,
+        standard_error: null,
+        confidence_level: null,
+        ci_lower,
+        ci_upper,
+      },
+    })),
+  })
+  const DAY = 'minutes_per_day'
+  const SHARE = 'proportion_of_population'
+
+  it('is named, roughly, as the axis writes it', () => {
+    // One line's scale holds its band: 508 to 548, less 12% of the 40 minutes.
+    expect(croppedScaleStart([line(DAY, [514, 508, 520], [542, 536, 548])], DAY)).toBe('8h 20m')
+    expect(croppedScaleStart([line(DAY, [24], [34])], DAY)).toBe('25m')
+    expect(croppedScaleStart([line(SHARE, [0.728], [0.781])], SHARE)).toBe('72%')
+    expect(croppedScaleStart([line(SHARE, [0.049], [0.071])], SHARE)).toBe('4.6%')
+    expect(
+      croppedScaleStart([line('persons_per_day', [150e6], [210e6])], 'persons_per_day'),
+    ).toBe('140M')
+  })
+
+  it('uses the lines alone for a split trend, which draws no bands', () => {
+    const lines = [line(DAY, [150, 20, 280]), line(DAY, [190, 60, 320])]
+    expect(croppedScaleStart(lines, DAY)).toBe('2h 30m')
+  })
+
+  it('says nothing when zero is on the scale, or nothing is drawn', () => {
+    expect(croppedScaleStart([line(DAY, [3, 0.5, 6], [9, 5, 13])], DAY)).toBeNull()
+    expect(croppedScaleStart([line(DAY, [0.4], [0.5])], DAY)).toBeNull()
+    expect(croppedScaleStart([{ points: [{ year: 2020, estimate: null }] }], DAY)).toBeNull()
   })
 })

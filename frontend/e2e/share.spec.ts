@@ -83,7 +83,7 @@ test(
   async ({ page }) => {
     await page.goto('/analysis/estimate?spec=this-is-not-a-spec')
     await expect(page.getByRole('alert')).toContainText("This link doesn't open a chart")
-    await page.getByRole('link', { name: /Make a chart/ }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Make a chart' }).click()
     await expect(page.getByRole('heading', { name: 'Make a chart' })).toBeVisible()
   },
 )

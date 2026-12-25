@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CompareRequest, CompareResponse, TrendResponse } from '../api/types'
+import type {
+  CompareRequest,
+  CompareResponse,
+  EstimateResponse,
+  TrendResponse,
+} from '../api/types'
 import {
   compareChildrenFixture,
   estimatePandemicFixture,
@@ -186,6 +191,90 @@ describe('interpretEstimate', () => {
     expect(sentence).toContain('average day')
   })
 
+  const minutes = (
+    value: number,
+    label: string,
+    counts: { n_respondents: number; n_participants: number },
+    population: Record<string, unknown> = {},
+  ): EstimateResponse => ({
+    ...estimateSleepFixture,
+    ...counts,
+    activity: { ...estimateSleepFixture.activity, label },
+    estimate: { ...estimateSleepFixture.estimate, value },
+    spec: { ...estimateSleepFixture.spec, population },
+  })
+
+  it('says the average includes people who did none (review round 7)', () => {
+    const counts = { n_respondents: 6146, n_participants: 1270 }
+    expect(interpretEstimate(minutes(13, 'Travel related to working', counts))).toBe(
+      'Americans age 15 and over spent an estimated 13 minutes a day on travel related to working in 2025, averaged over everyone, including people who did none that day.',
+    )
+    // True of a filtered day and of a diary window too.
+    expect(
+      interpretEstimate(
+        minutes(13, 'Travel related to working', counts, {
+          day_type: 'weekday',
+          diary_date_min: '2025-03-01',
+        }),
+      ),
+    ).toBe(
+      'Americans age 15 and over spent an estimated 13 minutes per weekday on travel related to working in 2025, within the selected diary period, averaged over everyone, including people who did none that day.',
+    )
+  })
+
+  it('reads a time under a minute as words (review round 7)', () => {
+    const counts = { n_respondents: 6146, n_participants: 11 }
+    expect(interpretEstimate(minutes(0.3, 'Dancing', counts))).toBe(
+      'Americans age 15 and over spent less than a minute a day dancing in 2025, averaged over everyone, including people who did none that day.',
+    )
+  })
+
+  it('says of a zero that nobody surveyed did it, not that nobody does (review round 7)', () => {
+    const women = { sex: 'female', age_min: 25, age_max: 34, employment_status: 'unemployed' }
+    const none = (n_respondents: number, population: Record<string, unknown>) =>
+      interpretEstimate(
+        minutes(0, 'Volunteer Activities', { n_respondents, n_participants: 0 }, population),
+      )
+    expect(none(13, women)).toBe(
+      'None of the 13 unemployed women ages 25–34 in the 2025 survey spent any time volunteering on their diary day, too few people to rely on.',
+    )
+    expect(none(7, { ...women, day_type: 'weekend' })).toBe(
+      'None of the 7 unemployed women ages 25–34 in the 2025 survey whose diary day was a weekend day spent any time volunteering that day, too few people to rely on.',
+    )
+    expect(none(6146, {})).toBe(
+      'None of the 6,146 people age 15 and over in the 2025 survey spent any time volunteering on their diary day.',
+    )
+    expect(none(1, women)).toBe(
+      'The one person in this group in the 2025 survey spent no time volunteering on their diary day, too few people to rely on.',
+    )
+  })
+
+  it('keeps "on" for a name whose first words alone are -ing words (review round 7)', () => {
+    const counts = { n_respondents: 100, n_participants: 100 }
+    const phrase = (label: string) =>
+      /a day (.*) in 2025/.exec(interpretEstimate(minutes(30, label, counts)))?.[1]
+    expect(phrase('Working and work-related activities (BLS table A-1 definition)')).toBe(
+      'on work and work-related activities',
+    )
+    expect(phrase('Socializing, Relaxing, and Leisure')).toBe(
+      'on socializing, relaxing, and leisure',
+    )
+    expect(phrase('Relaxing and Leisure')).toBe('on relaxing and leisure')
+    expect(phrase('Waiting associated with shopping')).toBe(
+      'on waiting associated with shopping',
+    )
+    // These are -ing words, or have an object, throughout.
+    for (const label of [
+      'Eating and drinking',
+      'Washing, dressing and grooming oneself',
+      'Participating in Sports, Exercise, and Recreation',
+      'Attending Meetings, Conferences, & Training',
+      'Skiing, ice skating, snowboarding',
+    ]) {
+      expect(phrase(label)).toMatch(/^[a-z]+ing\b/)
+    }
+  })
+
   it('handles the pandemic estimate deterministically', () => {
     expect(interpretEstimate(estimatePandemicFixture)).toContain('2020')
   })
@@ -195,7 +284,8 @@ describe('labels and jargon', () => {
   it('maps known values to human labels and humanizes unknown ones', () => {
     expect(valueLabel('employment_status', 'not_in_labor_force')).toBe('Not in the labor force')
     expect(valueLabel('region', 3)).toBe('South')
-    expect(valueLabel('sex', 'female')).toBe('Female')
+    // As every result says it (review round 7).
+    expect(valueLabel('sex', 'female')).toBe('Women')
     expect(valueLabel('education_level', 'future_new_level')).toBe('Future new level')
     expect(humanize('participants_per_day')).toBe('Participants per day')
   })
@@ -334,6 +424,30 @@ describe('interpretTrend', () => {
     }
     expect(interpretTrend(twoYears)).toBe(
       'Women spent 5 hours 16 minutes a day on leisure and sports in 2021, compared with 5 hours 11 minutes in 2019.',
+    )
+  })
+
+  it('does not compare two values that read the same (review round 7)', () => {
+    const same: TrendResponse = {
+      ...trendLeisureFixture,
+      points: trendLeisureFixture.points.map((point) =>
+        point.estimate == null
+          ? point
+          : {
+              ...point,
+              estimate: { ...point.estimate, value: point.year === 2003 ? 70.2 : 69.8 },
+            },
+      ),
+    }
+    expect(interpretTrend(same)).toBe(
+      'Americans age 15 and over spent 1 hour 10 minutes a day on leisure and sports in 2025, about the same as in 2003.',
+    )
+    const split = [
+      { label: 'Men', filters: { sex: 'male' as const }, result: same },
+      { label: 'Women', filters: { sex: 'female' as const }, result: same },
+    ]
+    expect(interpretSplitTrend(split)).toBe(
+      'In 2025, men spent 1 hour 10 minutes a day on leisure and sports and women 1 hour 10 minutes, about the same as in 2003.',
     )
   })
 

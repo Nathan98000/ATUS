@@ -38,6 +38,7 @@ export function AboutPage() {
         against a detailed list of activities (sleeping, housework, watching TV, and hundreds
         more, grouped into categories). The survey covers people age 15 and over living in
         households (not, for example, in prisons or nursing homes), continuously since 2003.
+        Results here are for the whole country; there are none by state or city.
       </p>
       <p>
         Diaries are not a simple average of the population: some groups and some days are
@@ -60,7 +61,8 @@ export function AboutPage() {
       <p>
         A figure based on few diaries is less dependable than its interval suggests: with fewer
         than 100 people's diaries behind it, the result says so and, for a single year, offers
-        to combine several years for more.
+        to combine several years for more. For "Time among those who do it", only the people who
+        did the activity on their diary day count.
       </p>
       <p>
         When two groups are compared, the confidence interval for their difference allows for
@@ -86,6 +88,15 @@ export function AboutPage() {
       <ul>
         <li>
           Estimates are <b>descriptive</b>: they say how much time groups spent, not why.
+        </li>
+        <li>
+          "Average time per day" is averaged over <b>everyone</b>, including people who did none
+          of the activity that day. "Time among those who do it" is averaged over only the
+          people who did.
+        </li>
+        <li>
+          A trend's scale usually does not start at zero, so its changes look larger than they
+          are; its small print says where it starts.
         </li>
         <li>
           "Share of people who do it" is a <b>daily</b> share — the people doing an activity on

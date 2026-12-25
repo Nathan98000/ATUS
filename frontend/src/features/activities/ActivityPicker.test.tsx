@@ -137,7 +137,7 @@ describe('ActivityPicker', () => {
     renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />)
     const user = await openPicker()
     await user.type(screen.getByLabelText('Search activities'), 'n.e.c')
-    expect(await screen.findByText(/No activities match/)).toBeInTheDocument()
+    expect(await screen.findByText(/No activity matches/)).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Search activities'))
     const tree = screen.getByRole('list', { name: 'Activity categories' })
     expect(tree).not.toHaveTextContent(/Data Codes/)
@@ -167,6 +167,45 @@ describe('ActivityPicker', () => {
     renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />)
     const user = await openPicker()
     await user.type(screen.getByLabelText('Search activities'), 'quidditch')
-    expect(await screen.findByText(/No activities match/)).toBeInTheDocument()
+    expect(await screen.findByText(/No activity matches/)).toBeInTheDocument()
+  })
+
+  it('says what the box finds and what the site lacks, and offers the lists (review round 7)', async () => {
+    renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />)
+    const user = await openPicker()
+    const search = screen.getByRole('combobox', { name: 'Search activities' })
+    await user.type(search, 'texas')
+    const empty = await screen.findByRole('option')
+    expect(empty).toHaveTextContent(
+      'No activity matches “texas”. This box finds activities, such as cooking, commute or gardening. Results are for the whole country; the site has none by state or city.',
+    )
+    // Announced as the active option; a listbox may hold only options.
+    expect(search).toHaveAttribute('aria-activedescendant', empty.id)
+    const browse = screen.getByRole('button', { name: 'Browse all activities' })
+    expect(screen.getByRole('listbox')).not.toContainElement(browse)
+    await user.click(browse)
+    expect(search).toHaveValue('')
+    expect(screen.getByRole('list', { name: 'Activity categories' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Browse all activities' })).toHaveFocus(),
+    )
+  })
+
+  it.each([
+    ['shower', /Washing, dressing and grooming oneself/],
+    ['getting ready', /Washing, dressing and grooming oneself/],
+    ['walking the dog', /Animals and pets.*1 activity$/],
+    ['yard work', /Lawn, garden, and houseplants/],
+    ['doctor', /Medical and care services/],
+    ['insomnia', /Sleeplessness/],
+    ['email', /e-mail and messages/],
+    ['bills', /Financial management/],
+    ['college', /Taking class/],
+    ['baking', /Food and drink preparation$/],
+  ])('finds an activity from “%s” (review round 7)', async (word, name) => {
+    renderWithProviders(<ActivityPicker value={{ preset: 'sleep' }} onChange={() => {}} />)
+    const user = await openPicker()
+    await user.type(screen.getByLabelText('Search activities'), word)
+    expect((await screen.findAllByRole('option'))[0]).toHaveTextContent(name)
   })
 })

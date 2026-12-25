@@ -38,8 +38,8 @@ test('configure, run, understand and reshare a comparison', CORE, async ({ page 
   // Both groups appear in the chart with their labels (never color-only).
   await expect(page.getByRole('img', { name: /Comparison of minutes per day/ })).toBeVisible()
 
-  // The small print explains the difference's uncertainty.
-  await expect(page.getByText(/both groups coming from the same survey/)).toBeVisible()
+  // How the difference's interval is computed is on the About page (review round 7).
+  await expect(page.getByText(/per-replicate|the same survey/)).toHaveCount(0)
 
   // Reloading the URL reproduces the comparison (stateless share link).
   await page.reload()

@@ -14,7 +14,7 @@ import { useId, useState } from 'react'
 
 import type { PopulationDimension, PopulationRequest } from '../../api/types'
 import { dimensionLabel, stripVariableJargon, valueLabel } from '../../domain/describe'
-import { AGE_BANDS } from './compareGroups'
+import { AGE_BANDS, hasPlace } from './compareGroups'
 
 /** The filters offered, in this order ("age" stands for age_min/age_max). */
 const OFFERED = [
@@ -35,6 +35,8 @@ interface PopulationFieldsProps {
   ageError?: string
   /** What no filter means here (default "Everyone age 15 and over."). */
   emptyText?: string
+  /** Whether to say that there are no filters by place (default yes). */
+  placeNote?: boolean
 }
 
 /** '25' → 25; '' or non-numeric input → undefined (never NaN in a spec). */
@@ -54,6 +56,7 @@ export function PopulationFields({
   onChange,
   ageError,
   emptyText = 'Everyone age 15 and over.',
+  placeNote = true,
 }: PopulationFieldsProps) {
   const id = useId()
   // Filters added in this session that may not have a value yet.
@@ -157,6 +160,10 @@ export function PopulationFields({
               </option>
             ))}
           </select>
+          {/* Said where readers look for one (review round 7). */}
+          {placeNote && !hasPlace(value) ? (
+            <span className="field-hint">Whole country only; no states or cities.</span>
+          ) : null}
         </div>
       ) : null}
     </div>

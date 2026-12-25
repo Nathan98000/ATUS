@@ -10,7 +10,7 @@ import { ApiError, NetworkError } from '../api/client'
 import { DataNotLoadedError, IncompatibleApiError } from '../api/compat'
 import { HEAVY_YEAR_QUERIES, isFullPageError, presentError } from './presentError'
 
-const GENERIC_HEADING = 'The analysis service reported an unexpected problem'
+const GENERIC_HEADING = 'Something went wrong while making this chart'
 
 function apiError(
   status: number,

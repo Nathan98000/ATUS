@@ -189,7 +189,7 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
     }
 
     const before = posted.length
-    await user.click(screen.getByRole('link', { name: 'Explore' }))
+    await user.click(screen.getByRole('link', { name: 'Make a chart' }))
     await waitForBuilder()
     await user.click(screen.getByRole('radio', { name: 'One number' }))
     await user.click(screen.getByRole('button', { name: 'Show chart' }))

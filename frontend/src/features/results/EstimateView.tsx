@@ -5,14 +5,14 @@
  * population for a count — then the result's notes and the small print.
  */
 import type { CSSProperties } from 'react'
+import { Link } from 'react-router'
 
 import type { EstimateResponse } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
-import { contextNotes, fewDiariesNote } from '../../domain/notes'
+import { fewDiariesNote, sampleNote } from '../../domain/notes'
 import { interpretEstimate } from '../../domain/describe'
 import {
   confidenceIntervalName,
-  formatCount,
   formatEstimate,
   formatPeople,
   formatReadableInterval,
@@ -22,11 +22,14 @@ import { FewDiaries } from './FewDiaries'
 
 const MINUTES_PER_DAY = 24 * 60
 
-/** What the big number counts, under it. */
+/**
+ * What the big number counts, under it. "Averaged over everyone": the usual
+ * figure includes people who did none of the activity (review round 7).
+ */
 function valueCaption(result: EstimateResponse): string {
   switch (result.estimate.unit) {
     case 'minutes_per_day':
-      return 'per day, on average'
+      return 'per day, averaged over everyone'
     case 'minutes_per_day_of_participants':
       return 'per day, among people who did it'
     default:
@@ -38,22 +41,38 @@ export function EstimateView({
   result,
   note,
   combine,
+  coverage,
+  participantsPath,
 }: {
   result: EstimateResponse
   /** What a link's own labels stand for (`definitionNote`), if anything. */
   note?: string | null
   /** The same figure over the latest years combined (`combineYearsLink`). */
   combine?: { path: string; years: string } | null
+  /** What the activity and the group cover (`coverageNotes`). */
+  coverage?: readonly string[]
+  /** The average among only the people who did it (`participantsLink`), when most did none. */
+  participantsPath?: string | null
 }) {
   const { value, unit, ci_lower, ci_upper, confidence_level } = result.estimate
   const formatted = formatEstimate(value, unit)
   const interpretation = interpretEstimate(result)
-  const few = fewDiariesNote(result.n_respondents, result.n_participants)
+  const few = fewDiariesNote(result, result.measure)
+  const notes = (
+    <WarningBanner
+      warnings={result.warnings}
+      notes={few === null ? [] : [<FewDiaries key="few" text={few} combine={combine} />]}
+    />
+  )
+  // Nobody surveyed did it: the caution comes before the zero, not after it
+  // (review round 7: "0 minutes" read as a finding).
+  const noneDidIt = result.n_participants === 0
 
   return (
     <div className="result-stack">
       <section className="card result-card" aria-label="Estimate">
         {interpretation ? <p className="result-lead">{interpretation}</p> : null}
+        {noneDidIt ? notes : null}
         <div className="estimate-hero">
           <div className="stat-block">
             <span className="stat-value">{formatted.primary}</span>
@@ -76,14 +95,17 @@ export function EstimateView({
           </div>
           <EstimateFigure result={result} />
         </div>
-        <WarningBanner
-          warnings={result.warnings}
-          notes={few === null ? [] : [<FewDiaries key="few" text={few} combine={combine} />]}
-        />
+        {participantsPath != null ? (
+          <p className="participants-link" data-testid="participants-link">
+            Most people surveyed did none of this on their diary day.{' '}
+            <Link to={participantsPath}>See the average for only the people who did →</Link>
+          </p>
+        ) : null}
+        {noneDidIt ? null : notes}
         <ChartFootnote
           notes={note != null ? [note] : []}
-          context={contextNotes(result.warnings)}
-          sample={`Based on ${formatCount(result.n_respondents)} people's diaries.`}
+          coverage={coverage}
+          sample={sampleNote(result, result.measure)}
         />
       </section>
     </div>
@@ -118,6 +140,8 @@ const MINUTES_PER_HOUR = 60
  * estimate's 95% confidence interval as a whisker when it fits inside the
  * hour (review round 6: 7 minutes was a 4px sliver that said nothing).
  * Widths are the value over 60, as the day bar's are the value over 1,440.
+ * A value of exactly zero draws nothing (review round 7: the bar's least
+ * width, which keeps a small value visible, drew zero as a sliver).
  */
 function DayFigure({
   minutes,
@@ -144,11 +168,13 @@ function DayFigure({
     >
       <p className="estimate-figure__caption">Out of a 24-hour day</p>
       <div className="day-bar">
-        <span
-          className="day-bar__fill"
-          data-testid="day-fill"
-          style={{ '--share': share } as CSSProperties}
-        />
+        {share > 0 ? (
+          <span
+            className="day-bar__fill"
+            data-testid="day-fill"
+            style={{ '--share': share } as CSSProperties}
+          />
+        ) : null}
         {enlarged ? <span className="day-bar__zoom" /> : null}
       </div>
       <div className="day-bar__hours" aria-hidden="true">
@@ -221,7 +247,9 @@ function PeopleFigure({ people, population }: { people: number; population: numb
     <div className="estimate-figure" role="img" aria-label={caption}>
       <p className="estimate-figure__caption">{caption}</p>
       <div className="day-bar">
-        <span className="day-bar__fill" style={{ '--share': share } as CSSProperties} />
+        {share > 0 ? (
+          <span className="day-bar__fill" style={{ '--share': share } as CSSProperties} />
+        ) : null}
       </div>
     </div>
   )

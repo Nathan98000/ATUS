@@ -13,6 +13,7 @@ import {
   defaultPair,
   type CompareBy,
   type CompareDimensionChoice,
+  hasPlace,
 } from './compareGroups'
 import { PopulationFields } from './PopulationFields'
 
@@ -166,6 +167,7 @@ export function CompareGroupsPicker({
                   onChange(group.key === 'A' ? { groupA: population } : { groupB: population })
                 }
                 ageError={group.ageError}
+                placeNote={false}
               />
             </fieldset>
           ))}
@@ -183,6 +185,7 @@ export function CompareGroupsPicker({
           onChange={(population) => onChange({ population })}
           ageError={errors.age}
           emptyText="Everyone age 15 and over."
+          placeNote={!hasPlace(state.groupA) && !hasPlace(state.groupB)}
         />
       </fieldset>
     </div>

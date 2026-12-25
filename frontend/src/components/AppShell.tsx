@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ATUS Explorer
           </Link>
           <nav className="site-nav" aria-label="Main">
-            <NavLink to="/explore">Explore</NavLink>
+            <NavLink to="/explore">Make a chart</NavLink>
             <NavLink to="/about">
               About<span className="site-nav__more"> &amp; methodology</span>
             </NavLink>
