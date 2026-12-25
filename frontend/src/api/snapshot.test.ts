@@ -208,7 +208,7 @@ describe('a snapshot file cached as the SPA fallback (review round 1)', () => {
       http.get(path, () => {
         reads += 1
         return reads === 1
-          ? new HttpResponse('<!doctype html><title>ATUS Explorer</title>', {
+          ? new HttpResponse('<!doctype html><title>American Time Use Explorer</title>', {
               headers: { 'Content-Type': 'text/html' },
             })
           : HttpResponse.json(body as Record<string, unknown>)

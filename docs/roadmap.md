@@ -88,7 +88,8 @@ saved analyses, production deployment (Phase 5).
 
 ## Phase 4 — Interactive Application ✅ (this repository)
 
-Delivered (**ATUS Explorer**, `frontend/` — React 19 + TypeScript strict +
+Delivered (**ATUS Explorer**, since design review round 7 **American Time
+Use Explorer**, `frontend/` — React 19 + TypeScript strict +
 Vite, client-side only):
 
 - Analysis builder for estimates, trends, and two-group comparisons, driven

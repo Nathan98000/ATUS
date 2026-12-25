@@ -1,4 +1,4 @@
-# Frontend (Phase 4, hardened in Phase 5) — ATUS Explorer
+# Frontend (Phase 4, hardened in Phase 5) — American Time Use Explorer
 
 A client-side React application through which a nontechnical user can explore
 ATUS time-use estimates. It consumes the Phase 3 HTTP API as its **single
@@ -47,7 +47,7 @@ frontend/src/
               (time-budgeted retries), serviceStatus.ts (waking + data
               version stores), snapshot.ts (static snapshot), prewake.ts,
               endpoints.ts, queries.ts
-  domain/     urlSpec.ts (shareable-URL encoding), describe.ts (titles,
+  domain/     siteName.ts, urlSpec.ts (shareable-URL encoding), describe.ts (titles,
               labels, plain-language interpretation), notes.ts (the API's
               warnings and unavailable reasons in plain language),
               presentError.ts,
@@ -304,7 +304,7 @@ contract and of the edge have public-facing copy:
 **Boot fallback** (F65). `index.html` ships a shell inside `#root` that React
 replaces when it starts. If the hashed bundle never loads (a stale page after
 a deploy, a network failure, blocked scripts), the shell stays and
-`public/boot.css` — unhashed, so it still loads — reveals "ATUS Explorer did
+`public/boot.css` — unhashed, so it still loads — reveals "American Time Use Explorer did
 not start" with a reload link after 10 s. CSS only: no inline script or style,
 so the strict CSP is unchanged.
 
@@ -592,8 +592,8 @@ values and standard errors.
   Bureau of Labor Statistics. Graph by Nathan Nguyen · X: @NathanDNguyen”
   (`SourceLine`, also under the home page's chart; review round 5; since
   review round 6 the count no longer splits it, and “X: @NathanDNguyen”
-  never breaks across lines). The site's footer no longer repeats the data
-  source.
+  never breaks across lines). The site's footer, on every page but the home page, no longer repeats the
+  data source.
 - **What a result covers** (`coverageNotes`, review round 7), one short line
   of the small print, each part only where it applies: what the activity
   includes, from the lexicon's own names (up to three, or two “and N more”,
@@ -779,6 +779,14 @@ values and standard errors.
   words (`plainWords.ts`) instead of the survey's list.
 - On a touch screen or a phone every button, menu and field is at least 44px
   tall (review round 7: they were 33 to 35px).
+- The site's name is “American Time Use Explorer” (`domain/siteName.ts`, and
+  `index.html` for the title before the app starts and the name a shared link
+  shows). It was “ATUS Explorer” until design review round 7 (decision 3): the
+  abbreviation meant nothing to a newcomer. It stands in the header, the page
+  titles and the About page; messages say “this site”. Where the menu leaves too
+  little room the name takes two lines, so the header stays one row. The web
+  address, the repository and the API's title keep “ATUS”, and so does the About
+  page for the survey, after its full name.
 - One word for what the site makes: “chart” (review round 6, the owner's
   decision D8): “Make a chart” (the heading and title of `/explore` and, since review
   round 7, the menu's link to it and the home page's button: the menu said
@@ -812,9 +820,15 @@ values and standard errors.
   snapshot only (`snapshotAnalysis`): a home page visit never wakes the
   analysis service or spends its quota, and without a snapshot (development)
   the cards show their questions alone. A trend's card crosses 2020 with the
-  charts' dotted link (its partial-year estimate is in the snapshot too), and
-  the split one names each line with its latest value. The cards carry no
-  icons: they repeated the picture beneath them (review round 7).
+  charts' dotted link (its partial-year estimate is in the snapshot too). Its
+  line has no axis, so the first and the latest year's figures stand under it
+  (for the split one, in a row per line), and its height stands for at least a
+  fifth of the highest value (`LEAST_SPAN`), so a small change stays small. The
+  cards carry no icons: they repeated the picture beneath them (review round 7).
+- The home page ends with those cards: the owner had “Good to know” removed
+  (the About page says it all) and, on this page alone, the footer. Four cards
+  stand in a row, two and two under 70rem, one on a phone. On a screen taller
+  than the page they grow into the room, up to 27rem.
 - So does its chart, **where an average day goes** (`DayChart`; review round
   7, in place of a trend of household activities by sex, now the first
   starter card): thirteen bars, longest first with “Everything else” last,

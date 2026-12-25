@@ -101,6 +101,7 @@ import { combineYearsLink } from '../features/results/combineYears'
 import { coverageNotes } from '../features/results/coverage'
 import { participantsLink } from '../features/results/participantsLink'
 import { splitComparison } from '../features/results/splitComparison'
+import { SITE_NAME } from '../domain/siteName'
 
 interface ParsedChart extends DrawnChart {
   /** Whether the address is written otherwise than the chart's own link. */
@@ -406,9 +407,9 @@ function Workspace({
   const title = start ? 'Make a chart' : chartTitle
 
   useEffect(() => {
-    document.title = `${title} · ATUS Explorer`
+    document.title = `${title} · ${SITE_NAME}`
     return () => {
-      document.title = 'ATUS Explorer'
+      document.title = SITE_NAME
     }
   }, [title])
 

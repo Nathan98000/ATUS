@@ -264,11 +264,12 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
       ])
     }
 
-    // The release is named on the About page, not in every page's footer
-    // (review round 4).
-    await userEvent
-      .setup()
-      .click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'About page' }))
+    // The release is named on the About page.
+    await userEvent.setup().click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
+        name: /^About/,
+      }),
+    )
     expect(await screen.findByText(/multi-year release/)).toHaveTextContent(
       /release 0326 \(\s*2003–2026/,
     )

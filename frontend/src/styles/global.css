@@ -1,4 +1,4 @@
-/* ATUS Explorer — design tokens and global styles.
+/* American Time Use Explorer — design tokens and global styles.
    Restrained analytical aesthetic: the data is the visual focus. The look
    borrows from the time sheet — sage-ruled paper, ledger green, manila
    ochre — and a semi-condensed display face (Archivo) for headings and the
@@ -194,7 +194,6 @@ code {
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  flex-wrap: wrap;
 }
 
 .wordmark {
@@ -208,6 +207,13 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
+}
+
+/* Where the menu leaves it too little room the name takes two lines, so the
+   header stays one row. */
+.wordmark__name {
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 .wordmark__mark {
@@ -233,6 +239,7 @@ code {
 .site-nav {
   display: flex;
   gap: 0.35rem;
+  flex: none;
   margin-left: auto;
 }
 
@@ -693,16 +700,20 @@ details.panel > .panel__body {
 
 /* A phone's header in one row: "About" alone, tighter spacing (review
    round 4: two rows took about 50px above every chart). */
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .site-header__inner {
-    gap: 0.75rem;
+    gap: 0.6rem;
     padding: 0.6rem 0.9rem;
+  }
+  .wordmark {
+    font-size: 1rem;
+    gap: 0.45rem;
   }
   .site-nav {
     gap: 0.15rem;
   }
   .site-nav a {
-    padding: 0.35rem 0.55rem;
+    padding: 0.35rem 0.45rem;
   }
   .site-nav__more {
     display: none;
@@ -714,10 +725,6 @@ details.panel > .panel__body {
 @media (max-width: 374px) {
   .site-header__inner {
     gap: 0.3rem;
-  }
-  .wordmark {
-    font-size: 1.1rem;
-    gap: 0.4rem;
   }
   .site-nav a {
     padding: 0.35rem 0.3rem;
@@ -897,6 +904,15 @@ a.day-chart__row:focus-visible .day-chart__name {
   margin-top: 0.2rem;
 }
 
+@media (min-width: 75rem) {
+  .home-hero:has(.day-chart) h1 {
+    font-size: 3.1rem;
+  }
+  .home-hero:has(.day-chart) .home-hero__lead {
+    font-size: 1.2rem;
+  }
+}
+
 @media (max-width: 900px) {
   .home-hero:has(.day-chart) {
     grid-template-columns: minmax(0, 1fr);
@@ -939,15 +955,57 @@ a.day-chart__row:focus-visible .day-chart__name {
   }
 }
 
+/* The page ends with the questions: on a screen with room to spare their cards
+   take it, up to a point. */
+main:has(> .home-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .home-examples {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin-top: 1.4rem;
 }
 
 .example-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.8rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 1rem;
   margin-top: 0.6rem;
+}
+
+.example-grid:has(.starter-preview) {
+  flex: 1;
+  max-height: 27rem;
+}
+
+/* Two and two, never three and one. */
+@media (max-width: 70rem) {
+  .example-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .example-grid:has(.starter-preview) {
+    max-height: 46rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .example-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .example-grid:has(.starter-preview) {
+    max-height: none;
+  }
 }
 
 .example-card {
@@ -958,7 +1016,7 @@ a.day-chart__row:focus-visible .day-chart__name {
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
   box-shadow: var(--shadow);
-  padding: 1rem 1.1rem;
+  padding: 1.2rem 1.25rem 1.15rem;
   text-decoration: none;
   color: var(--ink);
 }
@@ -976,36 +1034,35 @@ a.day-chart__row:focus-visible .day-chart__name {
   color: var(--accent-ink);
 }
 
-/* A starter's answer on its card (StarterPreview), from the static snapshot. */
+/* A starter's answer on its card (StarterPreview), from the static snapshot:
+   a small chart that takes the room under the question. */
 .starter-preview {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 0.35rem;
-  margin-top: auto;
-  padding-top: 0.75rem;
+  flex: 1;
+  margin-top: 0.7rem;
   color: var(--ink-soft);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
-.starter-preview__value {
-  font-size: 1.45rem;
+.starter-preview__value,
+.starter-preview__group-value {
   font-weight: 700;
-  letter-spacing: -0.01em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .starter-preview--trend {
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.3rem;
+  gap: 0.65rem;
 }
 
 .starter-preview__spark {
   display: block;
+  flex: 1;
   width: 100%;
-  height: 1.9rem;
+  min-height: 5.5rem;
+  /* The card's height, not the drawing's own, decides. */
+  height: 0;
   overflow: visible;
 }
 
@@ -1017,12 +1074,42 @@ a.day-chart__row:focus-visible .day-chart__name {
   vector-effect: non-scaling-stroke;
 }
 
-/* A split trend's lines, named with their latest values. */
-.starter-preview__lines {
+/* The figures the line runs between, each under its end. */
+.starter-preview__ends {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.1rem 0.8rem;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.8rem;
+}
+
+.starter-preview__ends > span:last-child {
+  text-align: right;
+}
+
+.starter-preview__ends .starter-preview__value {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.starter-preview__ends > span:last-child .starter-preview__value {
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+}
+
+/* A split trend's lines, named with their figures in the same two years. */
+.starter-preview__lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.15rem 1.1rem;
+}
+
+.starter-preview__line {
+  display: contents;
+}
+
+.starter-preview__line > :not(:first-child) {
+  text-align: right;
 }
 
 .starter-preview__lines .series-key {
@@ -1030,54 +1117,41 @@ a.day-chart__row:focus-visible .day-chart__name {
 }
 
 .starter-preview--compare {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.15rem 0.6rem;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
 }
 
+/* One width for every figure, so the bars share a scale. */
 .starter-preview__group {
-  display: contents;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.4rem;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
 }
 
 .starter-preview__group-label {
   grid-column: 1 / -1;
-  margin-top: 0.2rem;
   line-height: 1.3;
 }
 
 .starter-preview__bar {
   display: block;
-  height: 0.55rem;
-  background: var(--bg);
-  border-radius: 999px;
-  overflow: hidden;
+  height: 1.25rem;
 }
 
 .starter-preview__bar > span {
   display: block;
   height: 100%;
   background: var(--bar-color);
-  border-radius: 999px;
+  border-radius: 0 4px 4px 0;
 }
 
-.starter-preview__group-value {
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.home-notes {
-  margin-top: 2.2rem;
-  max-width: 44rem;
-}
-
-.home-notes ul {
-  padding-left: 1.2rem;
-}
-
-.home-notes li {
-  margin-bottom: 0.45rem;
+.starter-preview__group .starter-preview__group-value {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  text-align: right;
 }
 
 /* ---------- The chart page: controls beside the chart ---------- */

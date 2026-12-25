@@ -9,6 +9,8 @@ import { act } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 
+import { SITE_NAME } from './domain/siteName'
+
 const FRONTEND = process.cwd()
 const html = readFileSync(join(FRONTEND, 'index.html'), 'utf8')
 const page = new DOMParser().parseFromString(html, 'text/html')
@@ -29,7 +31,7 @@ describe('index.html boot shell', () => {
   it('ships a fallback inside #root, styled by an unhashed stylesheet', () => {
     const shell = page.querySelector('#root .boot-shell')
     expect(shell).not.toBeNull()
-    expect(shell?.textContent).toContain('ATUS Explorer did not start')
+    expect(shell?.textContent).toContain(`${SITE_NAME} did not start`)
     expect(shell?.querySelector('a')?.getAttribute('href')).toBe('')
     expect(page.querySelector('link[rel="stylesheet"][href="/boot.css"]')).not.toBeNull()
 
@@ -37,6 +39,13 @@ describe('index.html boot shell', () => {
     // The explanation is hidden at first and revealed by a delayed animation.
     expect(css).toMatch(/\.boot-shell__stalled\s*{[^}]*visibility:\s*hidden/)
     expect(css).toMatch(/\.boot-shell__stalled\s*{[^}]*animation:[^;]*\d+s forwards/)
+  })
+
+  it('carries the name the app shows', () => {
+    expect(page.title).toBe(SITE_NAME)
+    expect(page.querySelector('meta[property="og:site_name"]')?.getAttribute('content')).toBe(
+      SITE_NAME,
+    )
   })
 
   it('is replaced by the app as soon as React renders', async () => {

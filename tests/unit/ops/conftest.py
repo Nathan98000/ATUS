@@ -47,7 +47,7 @@ SITE_SECURITY = {
     "Permissions-Policy": "camera=(), microphone=()",
 }
 SHELL_HTML = (b'<!doctype html><html><head><meta http-equiv="Content-Security-Policy" '
-              b'content="default-src \'none\'"><title>ATUS Explorer</title></head>'
+              b'content="default-src \'none\'"><title>American Time Use Explorer</title></head>'
               b'<body><div id="root"></div></body></html>')
 
 

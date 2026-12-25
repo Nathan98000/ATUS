@@ -23,7 +23,7 @@ test('a home-page starter analysis renders on the deployed site', async ({ page 
   })
 
   await page.goto('/')
-  await expect(page).toHaveTitle('ATUS Explorer')
+  await expect(page).toHaveTitle('American Time Use Explorer')
   // Its accessible name also carries the card's detail and its answer.
   await page.getByRole('link', { name: 'Who watches more TV' }).click()
 

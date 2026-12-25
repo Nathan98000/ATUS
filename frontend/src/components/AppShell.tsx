@@ -4,6 +4,7 @@ import { Link, NavLink, NavigationType, useLocation, useNavigationType } from 'r
 import type { ChartHistoryState } from '../domain/historyState'
 import { ServiceNotice } from './ServiceNotice'
 import { NavigationFocus, PAGE_HEADING } from './useRetryFocus'
+import { SITE_NAME } from '../domain/siteName'
 
 /**
  * After an in-app navigation, focus moves to the new page's heading, so
@@ -63,11 +64,15 @@ function ClockMark() {
   )
 }
 
+/** The name in the header, where it may take two lines: never "Time" and "Use" apart. */
+const WORDMARK = SITE_NAME.replace('Time Use', 'Time\u00a0Use')
+
 /**
  * Header, footer and the site-wide service notices around every page. The
  * data release and versions are on the About page, not in the footer
  * (review round 4: "analytics 0.2 · API v1" on every page meant nothing to
- * a reader).
+ * a reader). The home page has no footer (the owner's choice): the About page
+ * says who made the site.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const navigated = useFocusOnNavigation()
@@ -82,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="site-header__inner">
           <Link to="/" className="wordmark">
             <ClockMark />
-            ATUS Explorer
+            <span className="wordmark__name">{WORDMARK}</span>
           </Link>
           <nav className="site-nav" aria-label="Main">
             <NavLink to="/explore">Make a chart</NavLink>
@@ -96,21 +101,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ServiceNotice />
         <NavigationFocus value={navigated}>{children}</NavigationFocus>
       </main>
-      <footer className="site-footer">
-        <div className="site-footer__inner">
-          <p>
-            An independent project — not an official BLS product.
-            {/* Not on the About page itself, which would link to itself. */}
-            {pathname === '/about' ? null : (
-              <>
-                {' '}
-                The data release and versions are on the{' '}
-                <Link to="/about#data">About page</Link>.
-              </>
-            )}
-          </p>
-        </div>
-      </footer>
+      {pathname === '/' ? null : (
+        <footer className="site-footer">
+          <div className="site-footer__inner">
+            <p>
+              An independent project — not an official BLS product.
+              {/* Not on the About page itself, which would link to itself. */}
+              {pathname === '/about' ? null : (
+                <>
+                  {' '}
+                  The data release and versions are on the{' '}
+                  <Link to="/about#data">About page</Link>.
+                </>
+              )}
+            </p>
+          </div>
+        </footer>
+      )}
     </>
   )
 }

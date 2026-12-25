@@ -108,6 +108,8 @@ describe('About page: how sure the numbers are (review round 6)', () => {
       'if the survey were repeated many times with new samples, about 95% of the intervals it produced would contain the true value for the whole population',
     )
     expect(text).toContain('The interval reflects sampling error only')
+    // Said on the home page until its "Good to know" went.
+    expect(text).toContain('which charts draw as a shaded band or thin lines')
     expect(document.body.textContent).not.toMatch(/likely range/i)
   })
 })

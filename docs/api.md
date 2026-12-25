@@ -72,7 +72,7 @@ with a message naming the variable, and the message never echoes a secret.
 | `ATUS_EDGE_SECRETS` | *(empty: no edge auth)* | **required** | comma-separated accepted values of `X-ATUS-Edge-Auth` (current,next; at most 2), visible ASCII without commas; each at least 32 characters in production |
 | `ATUS_EXPECTED_DATA_VERSION` | *(empty)* | set | the data version this deployment must serve (at most 200 characters); any other gets 503 `data_version_mismatch` on every data route. Unset in production, the API logs a warning at startup |
 | `ATUS_OPS_TOKEN` | *(empty)* | set | bearer token for `/ready` and `/metrics`; empty, both answer like unknown paths. At least 32 characters in production |
-| `ATUS_API_CORS_ORIGINS` | *(empty: no cross-origin access)* | *(empty: same origin)* | comma-separated exact origins, e.g. `http://localhost:5173` (the ATUS Explorer dev server); never `*` |
+| `ATUS_API_CORS_ORIGINS` | *(empty: no cross-origin access)* | *(empty: same origin)* | comma-separated exact origins, e.g. `http://localhost:5173` (the American Time Use Explorer dev server); never `*` |
 | `ATUS_API_CACHE_SIZE` | `256` | `256` | analysis-result cache entries (LRU) |
 | `ATUS_API_POOL_MAX_SIZE` | `4` | `4` | pool connections; must exceed `ATUS_API_MAX_INFLIGHT` (startup refuses otherwise), so metadata reads and cache lookups always find a connection |
 | `ATUS_API_POOL_MAX_IDLE_S` | `240` | `240` | psycopg_pool closes at most one idle connection per period of this length (the pool keeps no minimum), so idle connections can outlive Neon's 300 s suspend; the first checkout after a suspend finds them dead, closes them all and opens at most two |

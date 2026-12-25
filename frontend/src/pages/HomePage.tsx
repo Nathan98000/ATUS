@@ -18,6 +18,7 @@ import { analysisPath } from '../domain/urlSpec'
 import { DayChart, DayChartSpace } from '../features/home/DayChart'
 import { StarterPreview } from '../features/home/StarterPreview'
 import { useNarrowScreen } from '../components/useScreen'
+import { SITE_NAME } from '../domain/siteName'
 
 export function HomePage() {
   const meta = useMeta()
@@ -25,7 +26,7 @@ export function HomePage() {
   const narrow = useNarrowScreen()
 
   useEffect(() => {
-    document.title = 'ATUS Explorer'
+    document.title = SITE_NAME
   }, [])
 
   const years = meta.data?.data.years ?? []
@@ -123,29 +124,6 @@ export function HomePage() {
             ) : null}
           </>
         )}
-      </section>
-
-      <section className="home-notes">
-        <h2>Good to know</h2>
-        <ul>
-          <li>
-            <b>The figures stand for everyone.</b> Each diary is weighted so the results
-            represent all Americans age 15 and over, across every day of the week and the year.
-          </li>
-          <li>
-            <b>They are estimates.</b> The survey interviews a sample of people, so each figure
-            has sampling error. Charts show it as a 95% confidence interval: a shaded band or
-            thin lines.
-          </li>
-          <li>
-            <b>2020 is a partial year.</b> The survey paused in spring 2020 because of COVID-19,
-            so 2020 figures cover the rest of the year; charts draw them as a hollow point with
-            dotted lines.
-          </li>
-        </ul>
-        <p className="field-hint">
-          More about the survey and the methods on the <Link to="/about">About page</Link>.
-        </p>
       </section>
     </div>
   )

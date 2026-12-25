@@ -27,11 +27,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
         <div className="error-banner" role="alert">
           <h2>Something went wrong in the application</h2>
           <p>
-            This is a problem in ATUS Explorer itself, not in your analysis. Reloading the page
+            This is a problem in the site itself, not in your analysis. Reloading the page
             usually recovers it.
           </p>
           <a className="btn" href="/">
-            Reload ATUS Explorer
+            Reload the site
           </a>
         </div>
       </main>

@@ -509,7 +509,7 @@ describe('presentError: review round 2', () => {
   it('forbidden_origin through the site is the deployment’s fault, not the visitor’s', () => {
     const presented = presentError(apiError(403, 'forbidden_origin'))
     expect(presented.message).not.toMatch(/only accepts requests sent through/)
-    expect(presented.message).toMatch(/problem in ATUS Explorer’s deployment/)
+    expect(presented.message).toMatch(/problem in the site’s deployment/)
     expect(presented.message).toMatch(/not in your analysis/)
     expect(presented.message).toMatch(/connection to the analysis service is misconfigured/)
     expect(presented.hint).toMatch(/Starter examples/)

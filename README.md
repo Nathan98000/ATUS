@@ -24,7 +24,7 @@ it with curl and Playwright.
   replicate-weight standard errors, validated by reproducing 24 published BLS
   numbers (`atus validate-analytics`).
 - **Phase 3:** a versioned HTTP API over the engine (contract `v1`).
-- **Phase 4:** ATUS Explorer ([frontend/](frontend/)), a React app for
+- **Phase 4:** American Time Use Explorer ([frontend/](frontend/)), a React app for
   estimates, trends and group comparisons that shows the uncertainty and
   methodology behind every number and shares any analysis as a URL. It
   computes no statistics itself.
@@ -93,9 +93,9 @@ edge cache, the snapshot and the frontend serve or copy its outputs. Details:
 steps, configuration) and
 [ADR-011](docs/adr/ADR-011-hosting.md) (the hosting decision).
 
-### ATUS Explorer
+### American Time Use Explorer
 
-![ATUS Explorer showing a 2003-2025 leisure-time trend with its 95% confidence interval and 2020 as a hollow partial-year point](docs/images/atus-explorer-trend.png)
+![American Time Use Explorer showing a 2003-2025 leisure-time trend with its 95% confidence interval and 2020 as a hollow partial-year point](docs/images/atus-explorer-trend.png)
 
 Every number in the UI comes from the API: estimates carry their 95%
 confidence intervals, methodological notes are always displayed, 2020 appears in trends as
@@ -165,7 +165,7 @@ atus analyze estimate --activity sleep --year 2025
 # 8. the HTTP API on http://127.0.0.1:8000 (OpenAPI docs at /docs in development)
 atus api
 
-# 9. ATUS Explorer on http://localhost:5173, in a second terminal;
+# 9. American Time Use Explorer on http://localhost:5173, in a second terminal;
 #    the dev server proxies /api to :8000, so no CORS setup is needed
 cd frontend && npm ci && npm run dev
 ```
@@ -311,7 +311,7 @@ src/atus_pipeline/     Python package: the pipeline (sources, acquisition, stagi
                        validation, transformation, loading, database), analytics/ (engine),
                        api/ (HTTP API), serving/ (serving database, restore, equivalence)
 migrations/            plain-SQL schema migrations, applied in order
-frontend/              ATUS Explorer (React + TypeScript + Vite)
+frontend/              American Time Use Explorer (React + TypeScript + Vite)
 edge/                  Cloudflare Worker: /api proxy, KV result cache, quota governor
 Dockerfile             the API image
 docker-compose*.yml    development database; production-mode stack; free-tier emulation
@@ -334,7 +334,7 @@ docs/                  documentation, decision records, audit and equivalence ev
 - [docs/operations.md](docs/operations.md) — the Phase 5 audit, the equivalence criterion, runbooks
 - [docs/analytics.md](docs/analytics.md) — the statistical contract: estimators, weights, variance, filters
 - [docs/api.md](docs/api.md) — HTTP API reference: endpoints, errors, caching, limits, observability
-- [docs/frontend.md](docs/frontend.md) — ATUS Explorer: API integration, cold start, snapshot, charts, testing
+- [docs/frontend.md](docs/frontend.md) — American Time Use Explorer: API integration, cold start, snapshot, charts, testing
 - [docs/examples.md](docs/examples.md) — worked example analyses with real outputs
 - [docs/database.md](docs/database.md) — schema reference (grain, keys, indexes, ER diagram)
 - [docs/data-lineage.md](docs/data-lineage.md) — every canonical column traced to its BLS variable

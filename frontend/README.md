@@ -1,4 +1,4 @@
-# ATUS Explorer (frontend)
+# American Time Use Explorer (frontend)
 
 The Phase 4 web application: a React + TypeScript client of the Phase 3
 analytical API, hardened for free-tier production hosting in Phase 5.

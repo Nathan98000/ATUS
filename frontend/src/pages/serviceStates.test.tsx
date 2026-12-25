@@ -297,7 +297,7 @@ describe('quota exhausted: one honest full-page state', () => {
     renderApp('/explore')
     expect(
       await screen.findByRole('heading', {
-        name: 'ATUS Explorer has reached today’s request limit',
+        name: 'This site has reached today’s request limit',
       }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/problem in the service/)).not.toBeInTheDocument()
@@ -1542,19 +1542,27 @@ describe('static snapshot and prewake', () => {
     renderApp('/')
 
     const leisure = await screen.findByRole('link', { name: /How has leisure time changed\?/ })
-    await waitFor(() => expect(leisure).toHaveTextContent('5h 10m a day in 2025'))
+    // Its line has no axis: the figures it runs between are under its ends.
+    await waitFor(() =>
+      expect(leisure).toHaveTextContent('5h 7m a day in 20035h 10m a day in 2025'),
+    )
     // 2020 is crossed by the charts' dotted link, not left a gap (review round 7).
     expect(leisure.querySelectorAll('polyline')).toHaveLength(3)
     expect(leisure.querySelectorAll('polyline[stroke-dasharray="1 5"]')).toHaveLength(1)
-    // A split trend names its lines with their latest values.
+    // A split trend names its lines, each with its figures in the same two years.
     const chores = screen.getByRole('link', { name: /Are men doing more around the house\?/ })
-    await waitFor(() => expect(chores).toHaveTextContent('Men 5h 10mWomen 5h 10ma day in 2025'))
+    await waitFor(() =>
+      expect(chores).toHaveTextContent(
+        /Men 5h 7m a day in 2003 ?5h 10m a day in 2025 ?Women 5h 7m a day in 2003 ?5h 10m a day in 2025$/,
+      ),
+    )
     expect(chores).toHaveAttribute(
       'href',
       expect.stringContaining('&split=sex&groups=male,female'),
     )
     const tv = screen.getByRole('link', { name: /Who watches more TV/ })
     await waitFor(() => expect(tv).toHaveTextContent(compareChildrenFixture.label_a))
+    expect(tv).toHaveTextContent(/a day in 2025$/)
     for (const operation of ['estimate', 'trend', 'compare']) {
       expect(requests(`POST /api/v1/analysis/${operation}`)).toBe(0)
     }

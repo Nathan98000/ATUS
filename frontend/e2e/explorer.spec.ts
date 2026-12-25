@@ -15,7 +15,7 @@ import {
 
 test('a first-time user completes an estimate from the home page', CORE, async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle('ATUS Explorer')
+  await expect(page).toHaveTitle('American Time Use Explorer')
   await expect(
     page.getByRole('heading', { name: /Explore how Americans spend their time/ }),
   ).toBeVisible()

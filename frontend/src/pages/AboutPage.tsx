@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 
 import { useMeta } from '../api/queries'
+import { SITE_NAME } from '../domain/siteName'
 
 /**
- * About ATUS Explorer, in the order a reader asks (review round 6): what it
+ * About the site, in the order a reader asks (review round 6): what it
  * is, what the survey measures, how sure the numbers are (the results'
  * "What does 95% mean?" links here), why 2020 is different, reading the
  * results, privacy — a plain summary, the full account of what is logged
@@ -13,17 +14,17 @@ export function AboutPage() {
   const meta = useMeta()
 
   useEffect(() => {
-    document.title = 'About & methodology · ATUS Explorer'
+    document.title = `About & methodology · ${SITE_NAME}`
     return () => {
-      document.title = 'ATUS Explorer'
+      document.title = SITE_NAME
     }
   }, [])
 
   return (
     <div className="about-page">
-      <h1 tabIndex={-1}>About ATUS Explorer</h1>
+      <h1 tabIndex={-1}>About {SITE_NAME}</h1>
       <p>
-        ATUS Explorer is an independent, open-source tool for exploring the{' '}
+        {SITE_NAME} is an independent, open-source tool for exploring the{' '}
         <a href="https://www.bls.gov/tus/" rel="noreferrer">
           American Time Use Survey (ATUS)
         </a>
@@ -52,11 +53,12 @@ export function AboutPage() {
       </h2>
       <p>
         Every figure here is an estimate from a sample of people, so it has sampling error. Each
-        comes with a 95% confidence interval. The method that produces it is built so that, if
-        the survey were repeated many times with new samples, about 95% of the intervals it
-        produced would contain the true value for the whole population. The interval reflects
-        sampling error only, not other errors, such as people misremembering their day. It is
-        computed from the survey's 160 official replicate weights.
+        comes with a 95% confidence interval, which charts draw as a shaded band or thin lines.
+        The method that produces it is built so that, if the survey were repeated many times
+        with new samples, about 95% of the intervals it produced would contain the true value
+        for the whole population. The interval reflects sampling error only, not other errors,
+        such as people misremembering their day. It is computed from the survey's 160 official
+        replicate weights.
       </p>
       <p>
         A figure based on few diaries is less dependable than its interval suggests: with fewer
@@ -130,10 +132,10 @@ export function AboutPage() {
       <details className="about-details">
         <summary>Everything that is logged, and for how long</summary>
         <p>
-          ATUS Explorer has no accounts, sets no cookies, keeps nothing in your browser's
-          storage, and uses no third-party analytics, trackers, fonts or scripts. The pages, the
-          survey metadata and the most common analyses (including the starter examples) are
-          served as static files that do not involve the analysis service.
+          This site has no accounts, sets no cookies, keeps nothing in your browser's storage,
+          and uses no third-party analytics, trackers, fonts or scripts. The pages, the survey
+          metadata and the most common analyses (including the starter examples) are served as
+          static files that do not involve the analysis service.
         </p>
         <p>
           A new analysis sends only its specification (activity, population, years, statistic)

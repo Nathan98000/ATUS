@@ -195,7 +195,7 @@ describe('estimate results', () => {
   it('sets a descriptive document title', async () => {
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
     await screen.findByText('8h 49m')
-    expect(document.title).toBe('Sleeping — Ages 25–54 — 2025 · ATUS Explorer')
+    expect(document.title).toBe('Sleeping — Ages 25–54 — 2025 · American Time Use Explorer')
   })
 })
 
@@ -344,7 +344,9 @@ describe('trend and compare results', () => {
     renderAnalysisRoute(`/analysis/compare?spec=${encodeSpec(spec)}`)
     await screen.findByTestId('difference')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/: Men vs Women$/)
-    expect(document.title).toMatch(/Men vs Women — Ages 65 and over — 2025 · ATUS Explorer$/)
+    expect(document.title).toMatch(
+      /Men vs Women — Ages 65 and over — 2025 · American Time Use Explorer$/,
+    )
     expect(details()).toHaveTextContent(/Both groups: Ages 65 and over · 2025$/)
     expect(details().closest('details')).toBeNull()
   })

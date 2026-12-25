@@ -102,7 +102,7 @@ export function presentError(error: unknown, now: number = Date.now()): Presente
       heading: 'This page and the analysis service are out of step',
       message: sameVersion
         ? 'The analysis service’s metadata is not in the form this page reads. Reloading the page usually loads the matching version.'
-        : `This version of ATUS Explorer works with analysis API ${SUPPORTED_API_VERSION}, but the service reported ${
+        : `This version of the site works with analysis API ${SUPPORTED_API_VERSION}, but the service reported ${
             error.reportedVersion
               ? `version ${error.reportedVersion}`
               : 'something this page cannot read'
@@ -270,7 +270,7 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
           ...common,
           kind: 'paused',
           heading: 'New analyses are paused for now',
-          message: `ATUS Explorer runs entirely on free hosting. To spread this month’s free database allowance over the whole month, new analyses are paused for now and resume automatically${resumePhrase(resumesAtSeconds(error, now) ?? retryAfter, now)}.`,
+          message: `This site runs entirely on free hosting. To spread this month’s free database allowance over the whole month, new analyses are paused for now and resume automatically${resumePhrase(resumesAtSeconds(error, now) ?? retryAfter, now)}.`,
           hint: STILL_WORKS,
         }
       }
@@ -278,7 +278,7 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
         ...common,
         kind: 'paused',
         heading: 'New analyses are paused for now',
-        message: `ATUS Explorer runs entirely on free hosting. This month’s database allowance is nearly used up, so new analyses are paused until it resets${resetPhrase(resumesAtSeconds(error, now) ?? retryAfter, now)}.`,
+        message: `This site runs entirely on free hosting. This month’s database allowance is nearly used up, so new analyses are paused until it resets${resetPhrase(resumesAtSeconds(error, now) ?? retryAfter, now)}.`,
         hint: STILL_WORKS,
       }
     case 'api_paused':
@@ -300,14 +300,14 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
         ...common,
         kind: 'paused',
         heading: 'The analysis database is paused',
-        message: `ATUS Explorer runs entirely on free hosting, and its database has used up its monthly allowance or was paused by the provider. It resumes automatically when the allowance resets${resetPhrase(resumesAtSeconds(error, now), now)}.`,
+        message: `This site runs entirely on free hosting, and its database has used up its monthly allowance or was paused by the provider. It resumes automatically when the allowance resets${resetPhrase(resumesAtSeconds(error, now), now)}.`,
         hint: STILL_WORKS,
       }
     case 'edge_daily_limit':
       return {
         ...common,
         kind: 'paused',
-        heading: 'ATUS Explorer has reached today’s request limit',
+        heading: 'This site has reached today’s request limit',
         message: `The free hosting plan allows a fixed number of requests per day across all visitors, and today’s are used up. Service resumes at ${utcMidnightPhrase(now)}.`,
         hint: 'The home page and its starter examples may still work.',
       }
@@ -394,7 +394,7 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
         kind: 'app',
         heading: 'This request was refused',
         message:
-          'The site’s connection to the analysis service is misconfigured, so new analyses cannot run. This is a problem in ATUS Explorer’s deployment, not in your analysis.',
+          'The site’s connection to the analysis service is misconfigured, so new analyses cannot run. This is a problem in the site’s deployment, not in your analysis.',
         hint: STILL_WORKS,
       }
     // The API and the edge answer these when a request does not fit the HTTP
@@ -410,7 +410,7 @@ function presentApiError(error: ApiError, base: Base, now: number): PresentedErr
         heading: 'The analysis service did not recognise this request',
         message:
           'This page sent a request the service does not handle. That usually means the page is out of date after an update of the service.',
-        hint: 'Reload the page. If that does not help, the problem is in ATUS Explorer, not in your analysis.',
+        hint: 'Reload the page. If that does not help, the problem is in the site, not in your analysis.',
       }
     default:
       return {
@@ -449,7 +449,7 @@ function upstreamUnavailable(
         kind: 'service',
         heading: 'The analysis service could not be reached',
         message:
-          'The site’s connection to the analysis service is not set up, so new analyses cannot run. This is a problem in ATUS Explorer’s deployment, not in your analysis.',
+          'The site’s connection to the analysis service is not set up, so new analyses cannot run. This is a problem in the site’s deployment, not in your analysis.',
         hint: STILL_WORKS,
       }
     case 'origin_timeout':
@@ -499,9 +499,9 @@ function apiPausedMessage(error: ApiError, now: number): string {
       : `It is expected back around ${date}.`
   switch (detailString(error, 'reason')) {
     case 'render_quota':
-      return `ATUS Explorer runs entirely on free hosting. The analysis service’s host has used up this month’s allowance, so new analyses are paused until it resets${date === null ? '' : ` (around ${date})`}.`
+      return `This site runs entirely on free hosting. The analysis service’s host has used up this month’s allowance, so new analyses are paused until it resets${date === null ? '' : ` (around ${date})`}.`
     case 'render_suspended':
-      return `ATUS Explorer runs entirely on free hosting, and the analysis service’s host has suspended it, so new analyses are paused. ${back}`
+      return `This site runs entirely on free hosting, and the analysis service’s host has suspended it, so new analyses are paused. ${back}`
     case 'maintenance':
       return `The analysis service is paused for maintenance, so new analyses cannot run for now. ${back}`
     default:

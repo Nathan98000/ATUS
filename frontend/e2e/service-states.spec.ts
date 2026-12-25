@@ -337,7 +337,7 @@ test("the edge's daily request limit (a non-JSON 429) is named as such", async (
   )
   await page.goto('/explore')
   await expect(
-    page.getByRole('heading', { name: 'ATUS Explorer has reached today’s request limit' }),
+    page.getByRole('heading', { name: 'This site has reached today’s request limit' }),
   ).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/problem in the service/)).toHaveCount(0)
   await expectNoSeriousViolations(page)
@@ -373,7 +373,9 @@ test('if the app bundle cannot load, the page explains instead of staying blank'
 }) => {
   await page.route('**/assets/*.js', (route) => route.abort())
   await page.goto('/explore')
-  await expect(page.getByRole('heading', { name: 'ATUS Explorer did not start' })).toBeVisible({
+  await expect(
+    page.getByRole('heading', { name: 'American Time Use Explorer did not start' }),
+  ).toBeVisible({
     timeout: 15_000,
   })
   await expect(page.getByRole('link', { name: 'Reload the page' })).toBeVisible()
@@ -434,7 +436,9 @@ test(
     await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
 
     await page.goto('/about')
-    await expect(page.getByRole('heading', { name: 'About ATUS Explorer' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'About American Time Use Explorer' }),
+    ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Your privacy' })).toBeVisible()
 
     expect(policyErrors).toEqual([])
@@ -451,7 +455,9 @@ test('every test collects policy violations, not only the journeys above (review
   // the CSP refuses; the fixture's teardown fails any test whose list is
   // not empty, so this one empties it after checking it.
   await page.goto('/about')
-  await expect(page.getByRole('heading', { name: 'About ATUS Explorer' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'About American Time Use Explorer' }),
+  ).toBeVisible()
   await page.evaluate(() => {
     const script = document.createElement('script')
     script.textContent = 'window.inlineRan = true'
