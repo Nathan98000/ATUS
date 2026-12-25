@@ -41,8 +41,19 @@ test('explorer has no serious axe violations', async ({ page }) => {
   await page.getByLabel('Search activities').fill('texas')
   await expect(page.getByText('No activity matches “texas”.')).toBeVisible()
   await expectNoSeriousViolations(page)
-  await page.getByRole('button', { name: 'Browse all activities' }).click()
-  await expect(page.getByRole('heading', { name: 'Browse all activities' })).toBeFocused()
+  await page.getByRole('button', { name: 'Browse all categories' }).click()
+  await expect(page.getByRole('heading', { name: 'All categories' })).toBeFocused()
+  await expectNoSeriousViolations(page)
+
+  // A category, opened in the list's place, with a group of it open.
+  await page
+    .getByRole('list', { name: 'All categories' })
+    .getByRole('button', { name: 'Personal care, including sleep' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'Personal care, including sleep' }),
+  ).toBeFocused()
+  await page.getByRole('button', { name: /activities in Sleeping$/ }).click()
   await expectNoSeriousViolations(page)
 
   // Every kind of field the controls have: two groups with filters of their own.

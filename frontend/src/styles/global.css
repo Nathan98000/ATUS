@@ -1572,56 +1572,77 @@ main:has(> .home-page) {
   background-color: var(--accent-soft);
 }
 
-/* Popular choices: a card each, its name and what it includes. The whole
-   card is the button's target; the hint describes it (aria-describedby). */
+/* Popular choices: a tile each, a drawing over the name. */
 .popular-options {
   list-style: none;
-  margin: 0;
+  margin: 1.25rem 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-  gap: 0.45rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
 .popular-option {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.5rem 0.75rem 0.55rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.popular-option:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.popular-option__button {
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 6.4rem;
+  padding: 0.8rem 0.7rem 0.7rem;
   font: inherit;
-  font-weight: 650;
   font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.28;
   text-align: left;
   color: var(--ink);
-  background: none;
-  border: 0;
-  padding: 0;
+  background: var(--bg);
+  /* Drawn where the browser's own colours replace the tile's. */
+  border: 1px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
 }
 
-.popular-option__button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius);
+.popular-option:hover {
+  background: var(--accent-soft);
 }
 
-.popular-option__hint {
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--ink-faint);
+.popular-option[aria-current] {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+/* The narrowest screens: a word would not fit its tile. */
+@media (max-width: 22rem) {
+  .popular-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .popular-option {
+    flex-direction: row;
+    align-items: center;
+    min-height: 0;
+  }
+}
+
+.line-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.popular-option__icon {
+  width: 1.85rem;
+  height: 1.85rem;
+  stroke-width: 1.5;
+  color: var(--accent);
+}
+
+.popular-option[aria-current] .popular-option__icon {
+  color: inherit;
 }
 
 .activity-picker__panel {
@@ -1629,18 +1650,19 @@ main:has(> .home-page) {
   margin-top: 0.35rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-large);
-  padding: 0.9rem 1rem 1rem;
-  background: var(--surface-raised);
+  padding: 1.1rem;
+  background: var(--surface);
 }
 
+/* Beside the search box, which leaves it room. */
 .activity-picker__close {
   position: absolute;
-  top: 0.35rem;
-  right: 0.4rem;
-  width: 2.1rem;
-  height: 2.1rem;
+  top: 1.15rem;
+  right: 0.85rem;
+  width: 2.75rem;
+  height: 2.75rem;
   font: inherit;
-  font-size: 1.35rem;
+  font-size: 1.6rem;
   line-height: 1;
   color: var(--ink-faint);
   background: none;
@@ -1649,60 +1671,102 @@ main:has(> .home-page) {
   cursor: pointer;
 }
 
+.activity-picker__search {
+  position: relative;
+  margin-right: 3rem;
+}
+
+.activity-picker__search input {
+  height: 2.9rem;
+  padding-left: 2.6rem;
+}
+
+.activity-picker__search input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
+/* The browser's own "clear", without its blue. */
+.activity-picker__search input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+.activity-picker__search-icon {
+  position: absolute;
+  top: calc(50% - 0.575rem);
+  left: 0.85rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--ink-faint);
+  pointer-events: none;
+}
+
 .activity-picker__close:hover {
   color: var(--ink);
   background: var(--accent-soft);
 }
 
-/* Beside the chart the list is wider than its column: over the chart, the
-   popular choices and the whole list next to each other. */
+/* Beside the chart the list is wider than its column: over the chart, five
+   tiles to a line and the categories in three columns. */
 @media (min-width: 56rem) {
   .activity-picker__panel {
     position: absolute;
     top: 4rem;
     left: 0;
     z-index: 10;
-    width: min(50rem, calc(100vw - 4.8rem));
+    width: min(58rem, calc(100vw - 4.8rem));
     margin: 0;
+    padding: 1.35rem 1.5rem 1.5rem;
     scroll-margin: 0.75rem;
-    box-shadow: 0 10px 32px rgba(23, 32, 28, 0.18);
+    box-shadow: 0 16px 48px rgba(23, 32, 28, 0.2);
   }
 
-  .activity-picker__lists {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 1.1rem;
+  .activity-picker__close {
+    top: 1.4rem;
+    right: 1.35rem;
   }
 
-  .activity-picker__lists .activity-tree {
-    max-height: 26rem;
+  .popular-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .popular-option {
+    min-height: 7.7rem;
+  }
+
+  .activity-categories {
+    columns: 3;
+  }
+
+  /* As tall as the tiles and the categories at most. Its last lines fade
+     where there are more, over the space below them where there are not. */
+  .activity-category__list {
+    max-height: 29.2rem;
+    margin-bottom: -1rem;
+    padding-bottom: 1.5rem;
+    overflow-y: auto;
+    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   }
 }
 
 .activity-picker__heading {
-  margin: 0.9rem 0 0.35rem;
-  font-size: 0.88rem;
-  color: var(--ink-soft);
+  margin: 1.4rem 0 0;
+  font-size: 1.05rem;
+  color: var(--ink);
 }
 
 .activity-picker__results {
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 1rem 0 0;
   padding: 0;
-  max-height: 19rem;
+  max-height: 27rem;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
 /* No match: what this box finds, and the way on (review round 7). */
 .activity-picker__no-match {
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  margin-top: 1rem;
   color: var(--ink-soft);
   font-size: 0.92rem;
 }
@@ -1717,10 +1781,6 @@ main:has(> .home-page) {
   color: var(--ink);
 }
 
-.activity-picker__results li + li {
-  border-top: 1px solid var(--border);
-}
-
 .activity-picker__results button {
   display: flex;
   flex-direction: column;
@@ -1730,7 +1790,8 @@ main:has(> .home-page) {
   font: inherit;
   background: none;
   border: none;
-  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.7rem;
   cursor: pointer;
 }
 
@@ -1739,58 +1800,159 @@ main:has(> .home-page) {
   background: var(--accent-soft);
 }
 
-.activity-tree {
+/* The categories by name alone. The text of each lines up with the heading;
+   its button is a little wider, for the pointer. */
+.activity-categories {
   list-style: none;
-  margin: 0.4rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
-  max-height: 21rem;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  column-gap: 0.9rem;
 }
 
-.activity-tree ul {
+.activity-categories li {
+  break-inside: avoid;
+  margin: 0 -0.5rem;
+}
+
+.activity-categories__button {
+  width: 100%;
+  padding: 0.42rem 0.5rem;
+  font: inherit;
+  font-size: 0.91rem;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.activity-categories__button:hover,
+.activity-choice:hover,
+.activity-category__toggle:hover {
+  background: var(--bg);
+}
+
+/* A category opened in the list's place: ruled lines, all of it first. */
+.activity-category__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  padding: 0.2rem 0.3rem 0.2rem 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.activity-category .activity-picker__heading {
+  margin-top: 0.35rem;
+}
+
+.activity-category__chevron {
+  width: 1rem;
+  height: 1rem;
+}
+
+.activity-category__back .activity-category__chevron {
+  transform: rotate(180deg);
+}
+
+.activity-category__toggle[aria-expanded='true'] .activity-category__chevron {
+  transform: rotate(90deg);
+}
+
+.activity-category__list {
   list-style: none;
-  margin: 0;
-  padding-left: 1.3rem;
+  margin: 0.45rem -0.7rem 0;
+  padding: 0;
 }
 
-.activity-tree__row {
+.activity-category__list > li + li {
+  border-top: 1px solid var(--chart-grid);
+}
+
+.activity-category__group {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0.1rem 0.3rem;
 }
 
-.activity-tree__toggle {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
+.activity-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
   font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ink);
   background: none;
-  border: none;
+  border: 0;
+  border-radius: var(--radius);
   cursor: pointer;
+}
+
+/* Inside: the list cuts off what is drawn around them. */
+.activity-choice:focus-visible,
+.activity-category__toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.activity-choice[aria-current] {
+  background: var(--accent-soft);
+}
+
+.activity-category__list > li:first-child > .activity-choice {
+  font-weight: 600;
+}
+
+.activity-choice__hint {
+  display: block;
+  font-size: 0.87rem;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--ink-faint);
 }
 
-.activity-tree__select {
+.activity-choice__tick {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--accent);
+}
+
+.activity-category__toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem;
   font: inherit;
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
   background: none;
-  border: none;
-  text-align: left;
-  padding: 0.22rem 0.4rem;
-  border-radius: 6px;
+  border: 0;
+  border-radius: var(--radius);
   cursor: pointer;
-  flex: 1;
 }
 
-.activity-tree__select .field-hint {
-  white-space: nowrap;
+.activity-category__activities {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.5rem 1.1rem;
 }
 
-.activity-tree__select:hover {
-  background: var(--accent-soft);
+.activity-category__activities .activity-choice {
+  padding-block: 0.32rem;
+  font-size: 0.93rem;
 }
 
 /* ---------- About page ---------- */
@@ -2503,8 +2665,10 @@ main:has(> .home-page) {
   .activity-picker__toggle,
   .population-filter__remove,
   .activity-picker__close,
-  .activity-tree__toggle,
-  .activity-tree__select,
+  .activity-categories__button,
+  .activity-category__back,
+  .activity-category__toggle,
+  .activity-choice,
   .split-picker__option,
   .year-checkbox {
     min-height: 44px;
@@ -2512,7 +2676,7 @@ main:has(> .home-page) {
 
   .population-filter__remove,
   .activity-picker__close,
-  .activity-tree__toggle {
+  .activity-category__toggle {
     min-width: 44px;
   }
 

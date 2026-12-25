@@ -117,6 +117,13 @@ test(
     const list = page.getByRole('group', { name: 'Choose an activity' })
     await expect(list).toBeInViewport({ ratio: 0.99 })
     expect((await list.boundingBox())?.width ?? 0).toBeGreaterThan(600)
+    // So does a category, opened in its place.
+    await list
+      .getByRole('list', { name: 'All categories' })
+      .getByRole('button', { name: 'Personal care, including sleep' })
+      .click()
+    await expect(list.getByRole('button', { name: /^Everything in/ })).toBeVisible()
+    await expect(list).toBeInViewport({ ratio: 0.99 })
     await page.locator('.analysis-header').click({ position: { x: 5, y: 5 } })
     await expect(list).toHaveCount(0)
 

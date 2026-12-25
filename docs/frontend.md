@@ -58,7 +58,8 @@ frontend/src/
   features/
     activities/  lexicon.ts (client index), synonyms.ts (everyday words for
                  search), plainWords.ts (what the common activities cover, in a
-                 few words), ActivityPicker
+                 few words), ActivityPicker, ActivityCategory (one category
+                 of its list, opened), ActivityIcon (the tiles' drawings)
     builder/     ControlsPanel (the controls beside the chart, with "Update
                  chart"), BuilderControls (statistic and years), ChartBar (the
                  line over the chart where the controls are below it),
@@ -518,16 +519,17 @@ values and standard errors.
   “tv” → Watching TV, “chores” → Housework; review round 7 added words such
   as “shower”, “walking the dog”, “doctor” and “insomnia”), presets first, and among them
   a word that starts with the search before one that only contains it
-  (review round 6: “work” listed Housework before Working). In the open list, each popular
-  choice — the presets and four top-level categories (volunteering, sports
-  and exercise, caring for household members, shopping) — says what it
-  includes, from the lexicon's own names. Under the closed menu there is
+  (review round 6: “work” listed Housework before Working). In the open list, the
+  popular choices — the presets and four top-level categories (volunteering,
+  sports and exercise, caring for household members, shopping) — are a name
+  and a drawing each; what they cover is said in the search's results (the
+  owner's choice). Under the closed menu there is
   nothing (the owner's choice), except that a link's own selection of codes
   still says how many it is (“3 codes, 1 excluded”; R14); a catch-all
   a preset lists itself (“Working, n.e.c.*”) is counted in “and N more”,
   never named (`included`; review round 6). A search that finds nothing
   says what the box finds and that the site has no results by state or
-  city, and offers “Browse all activities”.
+  city, and offers “Browse all categories”.
 - Confidence intervals are shown on trends and comparisons, always by their
   name, “95% confidence interval” — never as a “likely range”, which a
   confidence interval is not (review round 5): the trend's shaded band, the
@@ -741,13 +743,23 @@ values and standard errors.
   the page still makes no API request but the prewake
   (`serviceStates.test.tsx`).
 - The activity list (`ActivityPicker`) needs more room than the column, so it
-  opens over the chart, with the popular activities and the whole list next to
-  each other; it closes on a choice, Escape, a click elsewhere or Tab past its
-  end. Below the chart it opens in the page instead. “Popular” lists one of
-  each pair of near-twins (“Housework”, not also “Household activities”;
-  “Working (main and other jobs)”, not also “Working and work-related
-  activities”; search finds both), and says what each covers in a few everyday
-  words (`plainWords.ts`) instead of the survey's list.
+  opens over the chart; it closes on a choice, Escape, a click elsewhere or
+  Tab past its end. Below the chart it opens in the page instead. The owner
+  chose its design from three mockups (boxes inside boxes, names on two lines
+  and a scrollbar within the list looked cramped): ten popular activities as
+  tiles, five to a line, two on a phone and one on the narrowest screens,
+  with the one chosen now filled (`aria-current`), over the seventeen
+  categories by name alone, in three columns. A category opens in the list's
+  place (`ActivityCategory`): “Everything in household activities” first,
+  with what that covers (`plainWords.ts`), then its groups, each chosen whole
+  or opened for its activities. A group of one activity does not open (search
+  finds that activity); a category's only group, and the one that holds the
+  current choice, are open from the start. The focus goes to the category's
+  heading, and back to its button from “All activities”. The drawings are
+  inline SVG of our own (`ActivityIcon`; a preset without one gets a clock).
+  The tiles are one of each pair of near-twins (“Housework”, not also
+  “Household activities”; “Working (main and other jobs)”, not also “Working
+  and work-related activities”; search finds both).
 - On a touch screen or a phone every button, menu and field is at least 44px
   tall (review round 7: they were 33 to 35px).
 - The site's name is “American Time Use Explorer” (`domain/siteName.ts`, and
@@ -824,7 +836,8 @@ values and standard errors.
 
 - Semantic landmarks, skip link, labeled controls, `:focus-visible` styles.
 - Activity search is a WAI-ARIA combobox (arrow keys + Enter, Escape);
-  the category browser is plain nested lists of buttons.
+  the categories, and the groups of an opened one, are plain lists of buttons
+  (`aria-expanded` on what opens a group).
 - The trend chart is an interactive widget: one tab stop, arrow keys move a
   cursor through years (including unavailable ones), announced via a live
   region; the comparison chart and the estimate's figure are `role="img"`
@@ -910,8 +923,8 @@ listing wherever `frontend/node_modules` is installed.
   `vite preview` applying them, the “compare by” and “split by” choices and
   split links, the About page's logging statement, and the boot shell (no inline
   script/style; replaced by React).
-- Component: ActivityPicker (search/keyboard/presets/browse, and the list over
-  the chart: focus, Escape, closing by itself), the controls beside the chart
+- Component: ActivityPicker (search/keyboard/presets/categories, the choice
+  marked, and the list over the chart: focus, Escape, closing by itself), the controls beside the chart
   (`ChartControls.test.tsx`: what they send, what opening another chart sets), warning and
   error panels (incl. the `Retry-After` countdown), TrendChart partial-year and gap
   rendering and keyboard access.

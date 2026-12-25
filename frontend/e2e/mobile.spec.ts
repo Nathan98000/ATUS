@@ -126,15 +126,12 @@ test('the chart comes first on a phone, and "Change" leads to its controls (revi
 test('buttons and menus are tall enough for a finger on a phone (review round 7)', async ({
   page,
 }) => {
-  /**
-   * Controls under 44px in one direction (WCAG 2.5.5); links in text may be.
-   * A popular activity's button covers its whole card.
-   */
+  /** Controls under 44px in one direction (WCAG 2.5.5); links in text may be. */
   const tooSmall = () =>
     page.evaluate(() =>
       Array.from(
         document.querySelectorAll<HTMLElement>(
-          'main button:not(.popular-option__button), .popular-option, main select, main input:not([type="radio"], [type="checkbox"]), .site-header nav a, .segment, .split-picker__option',
+          'main button, main select, main input:not([type="radio"], [type="checkbox"]), .site-header nav a, .segment, .split-picker__option',
         ),
       )
         .filter((element) => {
@@ -151,7 +148,18 @@ test('buttons and menus are tall enough for a finger on a phone (review round 7)
   await page.getByLabel('Add a filter').selectOption('age')
   await page.getByLabel('Age', { exact: true }).selectOption('other')
   await page.getByRole('button', { name: /^Activity / }).click()
-  await expect(page.getByRole('list', { name: 'Activity categories' })).toBeVisible()
+  const categories = page.getByRole('list', { name: 'All categories' })
+  await expect(categories).toBeVisible()
+  expect(await tooSmall()).toEqual([])
+  await expectNoHorizontalScroll(page)
+
+  // A category opens in the list's place, from its top.
+  await categories.getByRole('button', { name: 'Personal care, including sleep' }).click()
+  await expect(page.getByLabel('Search activities')).toBeInViewport()
+  await expect(
+    page.getByRole('heading', { name: 'Personal care, including sleep' }),
+  ).toBeInViewport()
+  await page.getByRole('button', { name: /activities in Sleeping$/ }).click()
   expect(await tooSmall()).toEqual([])
   await expectNoHorizontalScroll(page)
 

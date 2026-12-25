@@ -2,11 +2,14 @@
  * Activity selection: search, popular choices, and hierarchical browsing of
  * the harmonized lexicon — all driven by the activities API. Selecting a
  * 2- or 4-digit tier means the tier and all of its descendants; the picker
- * says so explicitly rather than pretending every code is one activity.
+ * says so explicitly ("Everything in household activities") rather than
+ * pretending every code is one activity.
  *
- * Search finds the presets and everyday words too ("tv", "chores";
- * `synonyms.ts`), and every popular choice says what it covers, in a few
- * everyday words (`plainWords.ts`).
+ * The popular choices are tiles, a drawing and a name each, over the
+ * categories by name alone; a category opens in their place
+ * (`ActivityCategory`). Search finds the presets and everyday words too
+ * ("tv", "chores"; `synonyms.ts`), and says what each result covers, in a
+ * few everyday words (`plainWords.ts`).
  *
  * The choice reads as one more menu of the chart's controls; its list needs
  * more room than their column, so it opens over the chart beside them, and
@@ -26,6 +29,8 @@ import { dayPart } from '../../domain/dayParts'
 import { useStackedControls } from '../../components/useScreen'
 import { activityName, offeredPresets } from '../../domain/describe'
 import { stableActivity, type PresetDefinition } from '../results/partial2020'
+import { ActivityCategory } from './ActivityCategory'
+import { ActivityIcon, LineIcon } from './ActivityIcon'
 import { buildLexiconIndex, includedList, type LexiconIndex } from './lexicon'
 import { plainWords } from './plainWords'
 import { matchingSynonyms } from './synonyms'
@@ -195,8 +200,10 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
             <PickerPanel
               index={index}
               presets={presetList}
-              // A phone's keyboard would cover the list as it opens.
-              focusSearch={over}
+              // A chart's own link names a preset's codes, not the preset.
+              value={stableActivity(value, presetList)}
+              over={over}
+              panelRef={panelRef}
               onSelect={select}
               onClose={close}
             />
@@ -249,14 +256,6 @@ function presetHint(preset: PresetDefinition, index: LexiconIndex | null): strin
   )
 }
 
-/** What one code covers: nothing to add for a single activity. */
-function codeHint(code: string, index: LexiconIndex): string {
-  return (
-    plainWords({ code }) ||
-    (index.offeredLeafCount(code) > 1 ? includesHint(index.included([code])) : '')
-  )
-}
-
 /** One choice in the search results: a preset or an entry of the lexicon. */
 interface PickerOption {
   key: string
@@ -269,30 +268,56 @@ interface PickerOption {
   selection: ActivitySelection
 }
 
+/** Whether a choice of the list is the activity chosen now, by what it covers. */
+function isChosen(choice: ActivitySelection, value: ActivitySelection): boolean {
+  if (choice.preset != null || value.preset != null) return choice.preset === value.preset
+  return (
+    (value.exclude?.length ?? 0) === 0 &&
+    value.include?.length === 1 &&
+    value.include[0] === choice.include?.[0]
+  )
+}
+
 function PickerPanel({
   index,
   presets,
-  focusSearch,
+  value,
+  over,
+  panelRef,
   onSelect,
   onClose,
 }: {
   index: LexiconIndex
   presets: readonly PresetDefinition[]
-  /** Whether the search box takes the focus as the list opens. */
-  focusSearch: boolean
+  value: ActivitySelection
+  /** Over the chart, or in the page's own flow below it. */
+  over: boolean
+  panelRef: React.RefObject<HTMLDivElement | null>
   onSelect: (selection: ActivitySelection) => void
   onClose: () => void
 }) {
   const listboxId = useId()
   const searchRef = useRef<HTMLInputElement>(null)
   const browseRef = useRef<HTMLHeadingElement>(null)
+  const leftRef = useRef<HTMLButtonElement>(null)
   const [query, setQuery] = useState('')
+  // The category open in the list's place, and the one last left.
+  const [category, setCategory] = useState<ActivityEntry | null>(null)
+  const [left, setLeft] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const offered = useMemo(() => offeredPresets(presets), [presets])
 
+  // A phone's keyboard would cover the list as it opens.
   useEffect(() => {
-    if (focusSearch) searchRef.current?.focus()
-  }, [focusSearch])
+    if (over) searchRef.current?.focus()
+  }, [over])
+
+  // A category is as long as what it holds: the list comes back into view,
+  // from its top where it is longer than the screen.
+  useEffect(() => {
+    if (category === null && left === '') return
+    panelRef.current?.scrollIntoView?.({ block: over ? 'nearest' : 'start' })
+  }, [category, left, over, panelRef])
 
   const presetOption = (preset: PresetDefinition): PickerOption => ({
     key: `preset-${preset.name}`,
@@ -401,19 +426,32 @@ function PickerPanel({
     requestAnimationFrame(() => browseRef.current?.focus())
   }
 
+  // Back where the category was opened from.
+  const leaveCategory = (code: string) => {
+    setLeft(code)
+    setCategory(null)
+    requestAnimationFrame(() => leftRef.current?.focus())
+  }
+
   const popular = [
     ...offered.map(presetOption).filter((option) => option.popular),
     ...POPULAR_CATEGORIES.flatMap((code) => {
       const entry = index.byCode.get(code)
       if (!entry || index.offeredLeafCount(code) === 0) return []
-      return [{ ...entryOption(entry), hint: codeHint(code, index) }]
+      return [entryOption(entry)]
     }),
   ]
 
   return (
     <div>
-      <div className="field">
-        <label htmlFor={`${listboxId}-input`}>Search activities</label>
+      <div className="activity-picker__search">
+        <label className="visually-hidden" htmlFor={`${listboxId}-input`}>
+          Search activities
+        </label>
+        <LineIcon className="activity-picker__search-icon">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M16 16l4.5 4.5" />
+        </LineIcon>
         <input
           id={`${listboxId}-input`}
           ref={searchRef}
@@ -424,11 +462,15 @@ function PickerPanel({
           aria-activedescendant={activeOptionId}
           aria-autocomplete="list"
           autoComplete="off"
-          placeholder="e.g. TV, sleep, cooking, volunteering"
+          // The shorter one fits a phone; its label says the same.
+          placeholder={
+            over ? 'Search for an activity, such as TV or cooking' : 'Search activities'
+          }
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
             setActiveIndex(0)
+            setCategory(null)
           }}
           onKeyDown={onSearchKeyDown}
         />
@@ -454,7 +496,7 @@ function PickerPanel({
             </li>
           </ul>
           <button type="button" className="link-button" onClick={browseAll}>
-            Browse all activities
+            Browse all categories
           </button>
         </div>
       ) : query.trim() !== '' ? (
@@ -494,97 +536,50 @@ function PickerPanel({
             </li>
           ))}
         </ul>
+      ) : category ? (
+        <ActivityCategory
+          category={category}
+          index={index}
+          isCurrent={(code) => isChosen({ include: [code] }, value)}
+          onSelect={(entry) => onSelect({ include: [entry.code], label: entry.name })}
+          onBack={() => leaveCategory(category.code)}
+        />
       ) : (
-        <div className="activity-picker__lists">
-          <div>
-            <h3 className="activity-picker__heading">Popular activities</h3>
-            <ul className="popular-options" aria-label="Popular activities">
-              {popular.map((option) => (
-                <li key={option.key} className="popular-option">
-                  <button
-                    type="button"
-                    className="popular-option__button"
-                    aria-describedby={option.hint ? `${listboxId}-${option.key}` : undefined}
-                    onClick={() => onSelect(option.selection)}
-                  >
-                    {option.name}
-                  </button>
-                  {option.hint ? (
-                    <span className="popular-option__hint" id={`${listboxId}-${option.key}`}>
-                      {option.hint}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="activity-picker__heading" ref={browseRef} tabIndex={-1}>
-              Browse all activities
-            </h3>
-            <p className="field-hint">A category includes everything under it.</p>
-            <ul className="activity-tree" aria-label="Activity categories">
-              {index.topLevel.map((entry) => (
-                <TreeNode
-                  key={entry.code}
-                  entry={entry}
-                  index={index}
-                  onSelect={(chosen) =>
-                    onSelect({ include: [chosen.code], label: chosen.name })
-                  }
-                />
-              ))}
-            </ul>
-          </div>
-        </div>
+        <>
+          <ul className="popular-options" aria-label="Popular activities">
+            {popular.map((option) => (
+              <li key={option.key}>
+                <button
+                  type="button"
+                  className="popular-option"
+                  aria-current={isChosen(option.selection, value) ? 'true' : undefined}
+                  onClick={() => onSelect(option.selection)}
+                >
+                  <ActivityIcon activity={option.selection} />
+                  {option.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <h3 className="activity-picker__heading" ref={browseRef} tabIndex={-1}>
+            All categories
+          </h3>
+          <ul className="activity-categories" aria-label="All categories">
+            {index.topLevel.map((entry) => (
+              <li key={entry.code}>
+                <button
+                  type="button"
+                  className="activity-categories__button"
+                  ref={entry.code === left ? leftRef : undefined}
+                  onClick={() => setCategory(entry)}
+                >
+                  {activityName(entry.name)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
-  )
-}
-
-function TreeNode({
-  entry,
-  index,
-  onSelect,
-}: {
-  entry: ActivityEntry
-  index: LexiconIndex
-  onSelect: (entry: ActivityEntry) => void
-}) {
-  const [expanded, setExpanded] = useState(false)
-  const children = index.childrenOf.get(entry.code) ?? []
-  const leaves = index.offeredLeafCount(entry.code)
-  const name = activityName(entry.name)
-
-  return (
-    <li>
-      <div className="activity-tree__row">
-        {children.length > 0 ? (
-          <button
-            type="button"
-            className="activity-tree__toggle"
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`}
-            onClick={() => setExpanded((current) => !current)}
-          >
-            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-          </button>
-        ) : (
-          <span className="activity-tree__toggle" aria-hidden="true" />
-        )}
-        <button type="button" className="activity-tree__select" onClick={() => onSelect(entry)}>
-          {name}
-          {entry.level < 3 ? (
-            <span className="field-hint"> · {activityCount(leaves)}</span>
-          ) : null}
-        </button>
-      </div>
-      {expanded && children.length > 0 ? (
-        <ul>
-          {children.map((child) => (
-            <TreeNode key={child.code} entry={child} index={index} onSelect={onSelect} />
-          ))}
-        </ul>
-      ) : null}
-    </li>
   )
 }
