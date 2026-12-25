@@ -59,7 +59,9 @@ frontend/src/
     activities/  lexicon.ts (client index), synonyms.ts (everyday words for
                  search), plainWords.ts (what the common activities cover, in a
                  few words), ActivityPicker, ActivityCategory (one category
-                 of its list, opened), ActivityIcon (the tiles' drawings)
+                 of its list, opened), ActivityIcon (the tiles' drawings),
+                 contents.ts + ActivityContents (“What's included”: every
+                 activity a chart's category is made of)
     builder/     ControlsPanel (the controls beside the chart, with "Update
                  chart"), BuilderControls (statistic and years), ChartBar (the
                  line over the chart where the controls are below it),
@@ -656,7 +658,21 @@ values and standard errors.
   heading a click has focused stays in place. “Copy link” is at the card's
   top right, and under the card on a phone (`useNarrowScreen`: the order in the
   page, not only on screen, so the keyboard meets it there too), where an
-  estimate's “See every year, 2003–2025” leads it.
+  estimate's “See every year, 2003–2025” leads it. Where the title would have
+  less than 19rem beside the buttons, they go on a line of their own; “Link
+  copied.” appears under its button, so nothing moves.
+- “What's included”, beside “Copy link” on every kind of chart, opens a panel
+  at the page's right (the whole screen on a phone) that lists every activity
+  the chart's category is made of, in the survey's groups (`ActivityContents`;
+  the owner's choice of three designs). `contents.ts` reads them from the
+  activity list by the API's own rule (a code selects what is under it, less
+  what is excluded), so a preset's trips are listed and a link's own codes are
+  too. It names the catch-all codes the picker leaves out, as “Other”: their
+  time counts. It is not offered for a single activity, and asks the API for
+  nothing: both lists are ones the page has already loaded. The panel is the
+  browser's own modal `<dialog>`: the focus stays in it and goes back to the
+  button, and Escape, its button, a click on the page behind or Back closes
+  it.
 - Words on a result read as English (review round 4): the population as
   people (`peoplePhrase`: “Americans age 15 and over”, “women ages 25–54”,
   “people with children under 18 at home”), “men” and “women” everywhere,
@@ -892,8 +908,8 @@ values and standard errors.
 
 ```bash
 npm test          # unit/component tests (Vitest + Testing Library + MSW)
-npm run test:e2e  # 84 Playwright runs: 54 tests in Chromium desktop, 6 mobile,
-                  # and the 12 @core journeys again in Firefox and in WebKit
+npm run test:e2e  # 87 Playwright runs: 55 tests in Chromium desktop, 6 mobile,
+                  # and the 13 @core journeys again in Firefox and in WebKit
                   # (one desktop test runs only in stack mode)
 npx playwright install firefox webkit   # once, for the cross-browser projects
 ../scripts/e2e_in_container.sh --project firefox   # Firefox where it cannot launch
@@ -924,7 +940,8 @@ listing wherever `frontend/node_modules` is installed.
   split links, the About page's logging statement, and the boot shell (no inline
   script/style; replaced by React).
 - Component: ActivityPicker (search/keyboard/presets/categories, the choice
-  marked, and the list over the chart: focus, Escape, closing by itself), the controls beside the chart
+  marked, and the list over the chart: focus, Escape, closing by itself),
+  ActivityContents (its groups and names, closing), the controls beside the chart
   (`ChartControls.test.tsx`: what they send, what opening another chart sets), warning and
   error panels (incl. the `Retry-After` countdown), TrendChart partial-year and gap
   rendering and keyboard access.

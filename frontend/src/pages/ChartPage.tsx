@@ -90,6 +90,7 @@ import { CompareView } from '../features/results/CompareView'
 import { EstimateView } from '../features/results/EstimateView'
 import { ShareButton } from '../features/results/ShareButton'
 import { SplitTrendView, TrendView, type SplitSeries } from '../features/results/TrendView'
+import { ActivityContents } from '../features/activities/ActivityContents'
 import { ChartBar } from '../features/builder/ChartBar'
 import { CONTROLS_HEADING_ID, ControlsPanel } from '../features/builder/ControlsPanel'
 import type { DrawnChart } from '../features/builder/drawnChart'
@@ -529,6 +530,12 @@ function Workspace({
           See every year, {allYears}
         </Link>
       ) : null}
+      <ActivityContents
+        // Closed by Back, but not by the page's own rewrite of a link.
+        key={opened.count}
+        activity={spec.activity}
+        name={activityName(activityLabel)}
+      />
       <ShareButton path={start ? analysisPath(operation, spec, split) : undefined} />
       {!narrow && trendPath !== null ? (
         <Link className="btn btn--small" to={trendPath}>

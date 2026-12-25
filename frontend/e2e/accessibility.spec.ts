@@ -36,6 +36,12 @@ test('explorer has no serious axe violations', async ({ page }) => {
   await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
   await expectNoSeriousViolations(page)
 
+  // What the chart's activity is made of, over the page.
+  await page.getByRole('button', { name: 'What’s included' }).click()
+  await expect(page.getByRole('dialog', { name: 'What’s in sleeping' })).toBeVisible()
+  await expectNoSeriousViolations(page)
+  await page.keyboard.press('Escape')
+
   // A search that finds nothing: a listbox with a button after it (review round 7).
   await page.getByRole('button', { name: /^Activity / }).click()
   await page.getByLabel('Search activities').fill('texas')

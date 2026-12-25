@@ -102,6 +102,49 @@ describe('estimate results', () => {
     expect(within(card).queryByText(/\bspent\b/)).not.toBeInTheDocument()
   })
 
+  // Each with the activity its captured response is about.
+  it.each([
+    ['estimate', 'sleep', {}, 'What’s in sleeping'],
+    [
+      'trend',
+      'leisure_and_sports_bls_table',
+      { years: [2023, 2024, 2025] },
+      'What’s in leisure and sports',
+    ],
+    [
+      'compare',
+      'household_activities_bls_table',
+      { population: undefined, group_a: { sex: 'male' }, group_b: { sex: 'female' } },
+      'What’s in household activities',
+    ],
+  ])(
+    'offers what the activity includes beside "Copy link": %s',
+    async (operation, preset, settings, name) => {
+      const spec = { ...sleepSpec, activity: { preset }, ...settings } as EstimateRequest
+      renderAnalysisRoute(`/analysis/${operation}?spec=${encodeSpec(spec)}`)
+      const included = await screen.findByRole('button', { name: 'What’s included' })
+      expect(
+        within(included.parentElement as HTMLElement)
+          .getAllByRole('button')
+          .slice(0, 2),
+      ).toEqual([included, screen.getByRole('button', { name: 'Copy link' })])
+
+      // Opened while the chart is on its way, it stays: the page then rewrites
+      // the link in its own form.
+      await userEvent.click(included)
+      await screen.findByText('Chart ready.')
+      await waitFor(() => expect(screen.getByRole('dialog')).toHaveAccessibleName(name))
+    },
+  )
+
+  it('does not offer it for a single activity', async () => {
+    const laundry = { ...sleepSpec, activity: { include: ['020102'], label: 'Laundry' } }
+    renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(laundry)}`)
+    await screen.findByText('8h 49m')
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'What’s included' })).not.toBeInTheDocument()
+  })
+
   it('puts the buttons before the answer, and after it on a phone (review round 7)', async () => {
     const follows = () => {
       const figure = screen.getByText('8h 49m')

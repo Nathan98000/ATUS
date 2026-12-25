@@ -144,6 +144,17 @@ test('buttons and menus are tall enough for a finger on a phone (review round 7)
   await page.goto('/explore')
   await expect(page.getByRole('button', { name: 'Update chart' })).toBeVisible()
   await expect(page.getByTestId('point-2020')).toBeVisible({ timeout: 15_000 })
+
+  // What the activity is made of, over the whole screen.
+  await page.getByRole('button', { name: 'What’s included' }).click()
+  const panel = page.getByRole('dialog', { name: 'What’s in sleeping' })
+  await expect(panel).toBeVisible()
+  expect((await panel.boundingBox())?.width).toBe(page.viewportSize()?.width)
+  expect(await tooSmall()).toEqual([])
+  await expectNoHorizontalScroll(page)
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(panel).toHaveCount(0)
+
   await page.getByLabel('Separate lines for').selectOption('sex')
   await page.getByLabel('Add a filter').selectOption('age')
   await page.getByLabel('Age', { exact: true }).selectOption('other')

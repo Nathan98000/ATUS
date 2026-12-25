@@ -1983,9 +1983,11 @@ main:has(> .home-page) {
 }
 
 /* The chart's title, what it shows and for whom on the line under it, with the
-   chart's buttons at its right. */
+   chart's buttons at its right, or on a line of their own where they would
+   squeeze it. */
 .analysis-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem 1.2rem;
@@ -1993,6 +1995,7 @@ main:has(> .home-page) {
 }
 
 .analysis-header__topic {
+  flex: 1 1 19rem;
   min-width: 0;
 }
 
@@ -2018,6 +2021,25 @@ main:has(> .home-page) {
   flex: none;
 }
 
+/* Room for every button beside the title: the line under it has the whole
+   width, as three buttons would break it. */
+@media (min-width: 76rem) {
+  .analysis-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .analysis-header__topic {
+    display: contents;
+  }
+
+  .analysis-header__details {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
 /* On a line of their own rather than cut in two. */
 .analysis-header__years {
   display: inline-block;
@@ -2029,10 +2051,164 @@ main:has(> .home-page) {
   color: var(--ink-soft);
 }
 
+/* What a chart's activity is made of: a panel at the page's right, over all of
+   it on a phone. One scrollbar, its title and close button always in view. */
+.contents-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(28rem, 100vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  box-shadow: -8px 0 30px rgba(23, 32, 28, 0.18);
+}
+
+.contents-panel::backdrop {
+  background: rgba(23, 32, 28, 0.32);
+}
+
+/* All of the panel, so a click outside it is one on the page behind. */
+.contents-panel__content {
+  min-height: 100%;
+  padding-bottom: 1.5rem;
+}
+
+.contents-panel__header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.4rem 1.6rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.contents-panel__header > div {
+  min-width: 0;
+}
+
+.contents-panel__header .contents-panel__title {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+}
+
+.contents-panel__title:focus {
+  outline: none;
+}
+
+.contents-panel__header p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.contents-panel__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.55rem -0.8rem 0 0;
+  padding: 0;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.contents-panel__close:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.contents-panel__cross {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.contents-panel__group {
+  margin: 0 1.6rem;
+  padding: 0.95rem 0 0.9rem;
+}
+
+.contents-panel__group + .contents-panel__group {
+  border-top: 1px solid var(--chart-grid);
+}
+
+.contents-panel__group h3 {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 0.98rem;
+  font-stretch: normal;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.contents-panel__group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents-panel__group h3 + ul {
+  margin-top: 0.3rem;
+}
+
+.contents-panel__group li {
+  padding: 0.16rem 0;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.contents-panel__group .contents-panel__other {
+  color: var(--ink-faint);
+}
+
+@media (max-width: 40rem) {
+  .contents-panel {
+    width: 100%;
+    box-shadow: none;
+  }
+
+  .contents-panel__header {
+    padding: 1.1rem 1.15rem 0.9rem;
+  }
+
+  .contents-panel__group {
+    margin: 0 1.15rem;
+  }
+}
+
 .share-button {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Under its button, taking no room: beside it, it moved the title. */
+@media (min-width: 40.01rem) {
+  .share-button {
+    position: relative;
+  }
+
+  .share-button__status {
+    position: absolute;
+    top: calc(100% + 0.1rem);
+    right: 0;
+    white-space: nowrap;
+  }
 }
 
 .share-button__status {

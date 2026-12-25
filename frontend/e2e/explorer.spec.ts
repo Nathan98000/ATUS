@@ -73,6 +73,30 @@ test('the loading state announces the calculation', async ({ page }) => {
   await expect(page.locator('.stat-value')).toBeVisible({ timeout: 15_000 })
 })
 
+test('a chart says exactly what its activity is made of', CORE, async ({ page }) => {
+  await page.goto(analysisUrl('estimate', { activity: { preset: 'sleep' }, years: [2023] }))
+  const included = page.getByRole('button', { name: 'What’s included' })
+  const copy = page.getByRole('button', { name: 'Copy link' })
+  await expect(included).toBeVisible({ timeout: 15_000 })
+  expect((await included.boundingBox())?.y).toBe((await copy.boundingBox())?.y)
+
+  // Opened from the keyboard: its name has the focus, and Escape gives it back.
+  const panel = page.getByRole('dialog', { name: 'What’s in sleeping' })
+  await included.press('Enter')
+  await expect(panel.getByRole('heading', { name: 'What’s in sleeping' })).toBeFocused()
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Sleeplessness' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(included).toBeFocused()
+
+  // A click on the page beside it closes it, and does nothing else there.
+  await included.click()
+  await expect(panel).toBeInViewport({ ratio: 0.99 })
+  await page.mouse.click(40, 300)
+  await expect(panel).toHaveCount(0)
+  await expect(page.locator('.stat-value')).toBeVisible()
+})
+
 test(
   'a follow-up question is asked beside the chart (review round 7)',
   CORE,
