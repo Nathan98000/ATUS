@@ -218,7 +218,7 @@ jobs:
       postgres:
         # Postgres 16 like Neon (ADR-011); the release is restored as a
         # non-superuser owner with scripts/ops/roles.sql, as on Neon.
-        image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           # Runner-local bootstrap superuser, only used to create the owner.
           POSTGRES_USER: postgres

@@ -61,8 +61,8 @@ jobs:
         python: ["3.11", "3.12"]
     services:
       postgres:
-        # postgres:16 (16.15), pinned by digest like docker-compose.prod.yml.
-        image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+        # postgres:16 (16.16), pinned by digest like docker-compose.prod.yml.
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           # A throwaway, runner-local database for the disposable test
           # databases the suites create; not a secret.
@@ -280,7 +280,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: atus
           POSTGRES_PASSWORD: atus
