@@ -1027,12 +1027,20 @@ takes `CF-Connecting-IP` from the request when one is sent, so every test
 sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
-deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-24, at
-7ffc250 (E2E suite: `frontend/e2e` tree d030826f91dc,
-`frontend/playwright.config.ts` blob 4ada0afae03a), all 67 runs passed in
-stack mode (Chromium desktop 52, mobile 4, WebKit 11), after the stack smoke
+deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-25, at
+5b9ec6e (E2E suite: `frontend/e2e` tree 385cff5c1319,
+`frontend/playwright.config.ts` blob 4ada0afae03a), all 69 runs passed in
+stack mode (Chromium desktop 53, mobile 5, WebKit 11), after the stack smoke
 (15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
 with the API image built from that commit, and `deploy.yml`'s browser smoke
+passed. That run followed batch 3 of design review round 7, which added two
+tests of the home page's whole day (a desktop one, with axe and a bar followed
+from the keyboard, and a mobile one, the button and the first bar on the first
+screen); the browser smoke and the tests that follow a starter now open “Who
+watches more TV”, as the sleep card is gone. Before that, on 2026-12-24, at
+7ffc250, all 67 runs had passed (Chromium desktop 52, mobile 4, WebKit 11),
+with the same smoke, edge probe and `deploy_smoke.py` results, on an API image
+built from that commit, and `deploy.yml`'s browser smoke
 passed. That run followed the move to Playwright 1.66.1 and the end of the
 `firefox` project's launch setting (above), which stack mode does not run;
 the tests are the same. Before that, the same day, at 9132a82, all 67 runs
