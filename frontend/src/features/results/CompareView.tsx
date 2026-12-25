@@ -1,6 +1,5 @@
 /**
- * Comparison result: the answer in one sentence over a bar chart from zero,
- * then the API-computed difference (group A − group B, covariance-correct
+ * Comparison result: a bar chart from zero, then the API-computed difference (group A − group B, covariance-correct
  * SE — never recomputed here) and its confidence interval in one short data
  * line, the result's notes, and the chart's small print.
  */
@@ -26,7 +25,7 @@ export function CompareView({
   note?: string | null
   /** The same comparison over the latest years combined (`combineYearsLink`). */
   combine?: { path: string; years: string } | null
-  /** What the activity and the groups cover (`coverageNotes`). */
+  /** What the groups and the statistic cover (`coverageNotes`). */
   coverage?: readonly string[]
 }) {
   const unit = result.group_a.estimate.unit
@@ -41,7 +40,6 @@ export function CompareView({
 
   return (
     <>
-      <p className="result-lead">{described.sentence}</p>
       <ComparisonChart
         unit={unit}
         groups={[
@@ -61,8 +59,7 @@ export function CompareView({
       />
 
       {/* One data line: the difference from the larger group's side, its
-            interval in parentheses (review round 6: it restated the answer
-            and named each group again). */}
+            interval in parentheses (review round 6). */}
       <p className="difference-line" data-testid="difference">
         <b>Difference:</b> {described.amount}
         {described.interval !== null ? ` (${described.interval})` : ''}

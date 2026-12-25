@@ -88,7 +88,7 @@ describe('estimate results', () => {
     expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument()
   })
 
-  it("heads the chart's own card with its topic, over the answer (review round 7)", async () => {
+  it("titles the chart's own card with what it shows, not what it found", async () => {
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
     const heading = screen.getByRole('heading', { level: 1 })
     // The same card, and the same heading, from loading to answer: a page
@@ -101,11 +101,7 @@ describe('estimate results', () => {
     expect(heading.nextElementSibling).toHaveTextContent(
       /^Average time per day · Ages 25–54 · 2025$/,
     )
-    const answer = within(card).getByText(/^People ages 25–54 spent an estimated 8 hours/)
-    expect(answer).toHaveClass('result-lead')
-    expect(
-      heading.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(within(card).queryByText(/\bspent\b/)).not.toBeInTheDocument()
   })
 
   it('puts the buttons before the answer, and after it on a phone (review round 7)', async () => {
@@ -237,7 +233,7 @@ describe('trend and compare results', () => {
     ])
     // The small print says what 2020 is; the API's jargon stays out.
     expect(screen.getByTestId('partial-note')).toHaveTextContent(
-      /^2020 \(hollow point\) is a partial year: the survey paused from March 18 to May 9 because of COVID-19.* Dotted lines lead to and from it\.$/,
+      /^2020 \(hollow point\) data was not collected for the full year$/,
     )
     expect(screen.queryByText(/TUFNWGTP|TU20FWGT/)).not.toBeInTheDocument()
     expect(screen.queryByText(/coded the same way/)).not.toBeInTheDocument()
@@ -254,13 +250,8 @@ describe('trend and compare results', () => {
       /^Average time per day · Americans age 15 and over · 2003–2025$/,
     )
     expect(screen.queryByText(/BLS table/)).not.toBeInTheDocument()
-    // The answer leads, from full-year estimates only: latest and first year
-    // in words, and no range beside a partial year (review round 5).
-    expect(
-      screen.getByText(/^Americans age 15 and over spent 5 hours 10 minutes a day/),
-    ).toHaveTextContent(
-      /^Americans age 15 and over spent 5 hours 10 minutes a day on leisure and sports in 2025, compared with 5 hours 7 minutes in 2003\.$/,
-    )
+    // No sentence about what changed over the years (the owner's choice).
+    expect(screen.queryByText(/compared with|about the same/)).not.toBeInTheDocument()
   })
 
   it('leaves 2020 a labeled gap when its partial-year estimate cannot be had', async () => {
@@ -300,11 +291,6 @@ describe('trend and compare results', () => {
     )
     expect(screen.getAllByText('1h 52m').length).toBeGreaterThan(0)
     expect(screen.getAllByText('2h 3m').length).toBeGreaterThan(0)
-    expect(
-      screen.getByText(
-        'In 2025, average time a day spent on household activities was 11 minutes longer for No household children than for Household children present.',
-      ),
-    ).toBeInTheDocument()
     // How the interval allows for one survey is on the About page, not
     // under every comparison (review round 7).
     expect(screen.queryByText(/same survey|per-replicate/)).not.toBeInTheDocument()
@@ -597,27 +583,6 @@ describe('a trend split into groups', () => {
     expect(details()).toHaveTextContent(
       /^Average time per day by sex · Americans age 15 and over · 2003–2025$/,
     )
-    expect(
-      screen.getByText(/^In 2025, men spent 5 hours 10 minutes a day on leisure and sports/),
-    ).toBeInTheDocument()
-    // No band: a link to two groups in one year, whose comparison has the
-    // confidence interval (review round 4), written as the builder writes it.
-    const comparison = screen.getByRole('link', {
-      name: /^How sure is this\? Compare men and women in 2025/,
-    })
-    const compared = decodeSpec(
-      (comparison.getAttribute('href') ?? '').split('spec=')[1] as string,
-      'compare',
-    ) as CompareRequest
-    expect(compared).toMatchObject({
-      activity: { preset: 'leisure_and_sports_bls_table' },
-      years: [2025],
-      group_a: { sex: 'male' },
-      group_b: { sex: 'female' },
-      label_a: 'Men',
-      label_b: 'Women',
-      variance: 'replicate',
-    })
     // The title names the groups, not everyone.
     expect(document.title).toMatch(/^Leisure and sports — Men, Women — /)
     // The link keeps its split: it is not rewritten to the canonical spec.

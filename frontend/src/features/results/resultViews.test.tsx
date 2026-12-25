@@ -198,7 +198,7 @@ describe('confidence levels other than 90/95/99% (review round 3)', () => {
       ),
     }
     render(<TrendView result={result} />)
-    expect(screen.getByText(/Shaded band: 97\.5% confidence interval\./)).toBeInTheDocument()
+    expect(screen.getByText('97.5% CI')).toBeInTheDocument()
     expect(screen.queryByText(/98%/)).not.toBeInTheDocument()
   })
 
@@ -274,11 +274,13 @@ describe('how sure, in plain words (review round 6)', () => {
     )
   })
 
-  it('a comparison’s key says the whiskers are each group’s interval', () => {
+  it('a chart’s key names the interval, and no more (the owner’s choice)', () => {
+    const { unmount } = render(<TrendView result={trendLeisureFixture} />)
+    expect(screen.getByText('95% CI')).toHaveClass('chart-key')
+    expect(screen.queryByRole('link', { name: /mean\?/ })).not.toBeInTheDocument()
+    unmount()
     render(<CompareView result={compareChildrenFixture} />)
-    expect(screen.getByText(/Thin lines:/)).toHaveTextContent(
-      "Thin lines: each group's 95% confidence interval.",
-    )
+    expect(screen.getByText('95% CI')).toHaveClass('chart-key')
     expect(screen.getByText(/^Diaries behind each bar:/, { selector: 'p' })).toBeInTheDocument()
   })
 
@@ -306,21 +308,23 @@ describe('how sure, in plain words (review round 6)', () => {
     ).toHaveAttribute('href', '/analysis/x')
   })
 
-  it('draws nothing at zero, and puts the caution before the figure (review round 7)', () => {
+  it.each([
+    [13, /^ⓘ Keep in mindOnly 13 people's diaries are behind this figure, too few/],
+    // Many people too: nothing else says what the zero rests on.
+    [2597, /^ⓘ Keep in mindNone of the 2,597 people surveyed did this on their diary day/],
+  ])('says of a zero, before the figure, what it rests on: %i diaries', (n, caution) => {
     const none: EstimateResponse = {
       ...estimateSleepFixture,
-      n_respondents: 13,
+      n_respondents: n,
       n_participants: 0,
       estimate: { ...estimateSleepFixture.estimate, value: 0, ci_lower: 0, ci_upper: 0 },
     }
     const { container } = render(<EstimateView result={none} />)
     expect(screen.queryByTestId('day-fill')).not.toBeInTheDocument()
     expect(screen.getByText(/95% confidence interval:/)).toHaveTextContent('0m to 0m')
-    const order = Array.from(
-      container.querySelectorAll('.result-lead, .result-notes, .estimate-hero'),
-    )
+    expect(screen.getByRole('note')).toHaveTextContent(caution)
+    const order = Array.from(container.querySelectorAll('.result-notes, .estimate-hero'))
     expect(order.map((element) => element.classList[0])).toEqual([
-      'result-lead',
       'result-notes',
       'estimate-hero',
     ])
@@ -411,28 +415,12 @@ describe('a duration under an hour (review round 6)', () => {
   })
 })
 
-describe('a trend’s small print (review round 7)', () => {
-  it('says first that the scale does not start at zero', () => {
+describe('a trend’s small print (the owner’s choice)', () => {
+  it('is its key and its source, with nothing about the scale', () => {
     const { container } = render(<TrendView result={trendLeisureFixture} />)
-    const first = container.querySelector('.chart-footnote p')
-    expect(first).toHaveTextContent(
-      /^The scale starts near \d+h( \d+m)?, not at zero, so changes look larger than they are\.$/,
-    )
-  })
-
-  it('says nothing about a scale that includes zero', () => {
-    const small = {
-      ...trendLeisureFixture,
-      points: trendLeisureFixture.points.map((point, index) =>
-        point.estimate == null
-          ? point
-          : {
-              ...point,
-              estimate: { ...point.estimate, value: index, ci_lower: 0, ci_upper: index + 1 },
-            },
-      ),
-    }
-    render(<TrendView result={small} />)
-    expect(screen.queryByTestId('scale-note')).not.toBeInTheDocument()
+    const lines = Array.from(container.querySelectorAll('.chart-footnote > p'))
+    expect(lines[0]).toHaveTextContent(/^95% CI$/)
+    expect(lines.at(-1)).toHaveTextContent(/^Source: American Time Use Survey/)
+    expect(container.querySelector('.chart-footnote')).not.toHaveTextContent(/scale|includes/)
   })
 })

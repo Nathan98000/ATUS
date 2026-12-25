@@ -1,21 +1,14 @@
 /**
- * Trend result: the answer in one sentence over the chart, its small print,
- * and the result's notes. A visually hidden table gives screen readers every
+ * Trend result: the chart, the result's notes and the small print, under the
+ * card's title. A visually hidden table gives screen readers every
  * year's value. A trend split by group (`SplitTrendView`) draws one line per
  * group. 2020, which the multi-year weights cannot estimate, comes from its
  * partial-year estimate when the page has one (`partial2020.ts`): a hollow
  * point with a note; a year with no estimate at all stays a labeled gap.
  */
-import { Link } from 'react-router'
-
-import type {
-  EstimateResponse,
-  PopulationRequest,
-  TrendPoint,
-  TrendResponse,
-} from '../../api/types'
+import type { EstimateResponse, TrendPoint, TrendResponse } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
-import { interpretSplitTrend, interpretTrend, measureName } from '../../domain/describe'
+import { measureName } from '../../domain/describe'
 import {
   fewDiariesTrendNote,
   presentUnavailableReason,
@@ -28,29 +21,15 @@ import {
   unitLabel,
 } from '../../utils/format'
 import { ChartFootnote } from './ChartFootnote'
-import { croppedScaleStart } from './chartScale'
 import { PARTIAL_YEAR, withPartial2020 } from './partial2020'
 import { TrendChart } from './TrendChart'
 
-/**
- * The small print for a 2020 drawn from its partial-year estimate, and what
- * the dotted lines beside it are (review round 7), as far as there are any.
- */
-function PartialNote({ points }: { points: readonly TrendPoint[] }) {
-  const drawn = (year: number) =>
-    points.some((point) => point.year === year && point.estimate != null)
-  const before = drawn(PARTIAL_YEAR - 1)
-  const after = drawn(PARTIAL_YEAR + 1)
+/** The small print for a 2020 drawn from its partial-year estimate, in the owner's words. */
+function PartialNote() {
   return (
     <span data-testid="partial-note">
       <span className="chart-key__swatch chart-key__swatch--partial" aria-hidden="true" />
-      <b>{PARTIAL_YEAR} (hollow point) is a partial year:</b> the survey paused from March 18 to
-      May 9 because of COVID-19, so it may not compare exactly with other years.
-      {before && after
-        ? ' Dotted lines lead to and from it.'
-        : before || after
-          ? ` The dotted line leads ${before ? 'to' : 'from'} it.`
-          : ''}
+      {PARTIAL_YEAR} (hollow point) data was not collected for the full year
     </span>
   )
 }
@@ -86,7 +65,7 @@ export function TrendView({
   partial2020?: EstimateResponse
   /** What a link's own labels stand for (`definitionNote`), if anything. */
   note?: string | null
-  /** What the activity and the group cover (`coverageNotes`). */
+  /** What the group and the statistic cover (`coverageNotes`). */
   coverage?: readonly string[]
 }) {
   const { points, partialYears } = withPartial2020(result.points, partial2020)
@@ -94,24 +73,20 @@ export function TrendView({
   const unit = firstEstimate?.unit ?? 'minutes_per_day'
   const unavailable = points.filter((point) => point.estimate == null)
   const measureLabel = measureName(result.measure)
-  // The answer reads full-year estimates only: the trend's own points.
-  const interpretation = interpretTrend(result)
   const hasBand = points.some((point) => point.estimate?.ci_lower != null)
   const few = fewDiariesTrendNote(result.points.map(surveyCounts), result.measure, hasBand)
   const lines = [{ label: measureLabel, points, partialYears }]
 
   return (
     <>
-      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
       <TrendChart series={lines} unit={unit} measureLabel={measureLabel} />
       <WarningBanner warnings={result.warnings} notes={few === null ? [] : [few]} />
       <ChartFootnote
-        scaleStart={croppedScaleStart(lines, unit)}
         range={
           hasBand ? { mark: 'band', level: firstEstimate?.confidence_level ?? null } : undefined
         }
         notes={[
-          ...(partialYears.length > 0 ? [<PartialNote key="partial" points={points} />] : []),
+          ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
           ...unavailable.map((point) => <GapNote key={point.year} point={point} />),
           ...(note != null ? [note] : []),
         ]}
@@ -167,8 +142,6 @@ export function TrendView({
 /** One group's line of a split trend: its name and its own trend. */
 export interface SplitSeries {
   label: string
-  /** The group's own filter (its label is the plain description of it). */
-  filters?: PopulationRequest
   result: TrendResponse
   /** The group's 2020 under the pandemic weights, when its trend has none. */
   partial2020?: EstimateResponse
@@ -178,19 +151,13 @@ export function SplitTrendView({
   series,
   legendTitle,
   note,
-  comparison,
   coverage,
 }: {
   series: readonly SplitSeries[]
   /** What the groups differ in, e.g. "Sex". */
   legendTitle: string
   note?: string | null
-  /**
-   * Two of the groups compared in one year, where a comparison shows the
-   * confidence interval a split trend does not draw (review round 4).
-   */
-  comparison?: { path: string; text: string } | null
-  /** What the activity and the groups cover (`coverageNotes`). */
+  /** What the groups and the statistic cover (`coverageNotes`). */
   coverage?: readonly string[]
 }) {
   const first = series[0]?.result
@@ -203,7 +170,6 @@ export function SplitTrendView({
     lines.flatMap((line) => line.points).find((point) => point.estimate != null)?.estimate
       ?.unit ?? 'minutes_per_day'
   const measureLabel = measureName(first.measure)
-  const interpretation = interpretSplitTrend(series)
   const years = first.points.map((point) => point.year)
   const partialYears = [...new Set(lines.flatMap((line) => line.partialYears))]
   // A year no group has an estimate for is the chart's gap; say why once.
@@ -221,25 +187,16 @@ export function SplitTrendView({
 
   return (
     <>
-      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
       <TrendChart
         series={lines}
         unit={unit}
         measureLabel={measureLabel}
         legendTitle={legendTitle}
       />
-      {comparison ? (
-        <p className="split-comparison">
-          <Link to={comparison.path}>{comparison.text}</Link>
-        </p>
-      ) : null}
       <WarningBanner warnings={warnings} notes={few === null ? [] : [few]} />
       <ChartFootnote
-        scaleStart={croppedScaleStart(lines, unit)}
         notes={[
-          ...(partialYears.length > 0
-            ? [<PartialNote key="partial" points={lines.flatMap((line) => line.points)} />]
-            : []),
+          ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
           ...gaps.map((point) => <GapNote key={point.year} point={point} />),
           ...(note != null ? [note] : []),
         ]}

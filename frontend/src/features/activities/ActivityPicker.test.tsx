@@ -14,36 +14,27 @@ async function openPicker() {
 }
 
 describe('ActivityPicker', () => {
-  it('is one more menu: named by its label and the activity, described by what it covers', async () => {
+  it('is one more menu: named by its label and the activity, with nothing under it', async () => {
     renderWithProviders(
       <ActivityPicker value={{ preset: 'watching_tv' }} onChange={() => {}} />,
     )
     const toggle = await screen.findByRole('button', { name: 'Activity Watching TV' })
-    // A few everyday words, not the survey's list (review round 7).
-    expect(toggle).toHaveAccessibleDescription('TV and movies, but not at the cinema')
+    // What it covers is in the list alone (the owner's choice).
+    expect(toggle).not.toHaveAccessibleDescription()
+    expect(screen.queryByText(/not at the cinema/)).not.toBeInTheDocument()
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('reads a chart’s own link, which names a preset’s codes, as that preset', async () => {
     renderWithProviders(
-      <ActivityPicker value={{ include: ['0101'], label: 'Sleeping' }} onChange={() => {}} />,
+      <ActivityPicker
+        value={{ include: ['120303', '120304'], label: 'Watching TV' }}
+        onChange={() => {}}
+      />,
     )
-    const toggle = await screen.findByRole('button', { name: 'Activity Sleeping' })
-    await waitFor(() =>
-      expect(toggle).toHaveAccessibleDescription('Nights, naps and lying awake'),
-    )
-  })
-
-  it('says what an activity without such words includes', async () => {
-    renderWithProviders(
-      <ActivityPicker value={{ include: ['0201'], label: 'Housework' }} onChange={() => {}} />,
-    )
-    // The "n.e.c." catch-all is not offered.
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /^Activity / })).toHaveAccessibleDescription(
-        /^(Includes |Cleaning)/,
-      ),
-    )
+    const toggle = await screen.findByRole('button', { name: 'Activity Watching TV' })
+    // A link's own selection would say how many codes it is.
+    await waitFor(() => expect(toggle).not.toHaveAccessibleDescription())
   })
 
   describe('its list, over the chart (review round 7)', () => {
@@ -127,12 +118,9 @@ describe('ActivityPicker', () => {
     )
     // Not "Personal care, including sleep", which it leaves out.
     expect(await screen.findByText('Washing, dressing and self-care')).toBeInTheDocument()
-    expect(
-      screen.getByText('Covers everything the survey counts as personal care, except sleeping'),
-    ).toBeInTheDocument()
     unmount()
     renderWithProviders(<ActivityPicker value={value('Working')} onChange={() => {}} />)
-    expect(await screen.findByText('Any job, and looking for one')).toBeInTheDocument()
+    expect(await screen.findByText('Working')).toBeInTheDocument()
     expect(screen.queryByText(/codes?\b/)).toBeNull()
   })
 

@@ -117,7 +117,7 @@ test(
     const list = page.getByRole('group', { name: 'Choose an activity' })
     await expect(list).toBeInViewport({ ratio: 0.99 })
     expect((await list.boundingBox())?.width ?? 0).toBeGreaterThan(600)
-    await page.locator('.result-lead').click({ position: { x: 5, y: 5 } })
+    await page.locator('.analysis-header').click({ position: { x: 5, y: 5 } })
     await expect(list).toHaveCount(0)
 
     // Back is the earlier chart, with its controls.

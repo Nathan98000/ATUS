@@ -79,7 +79,7 @@ test('a release announcing 2026 reaches every year control, and 2020 is still pa
   await analyze(page)
   await expect(page.getByTestId('point-2020')).toHaveClass(/is-partial/, { timeout: 15_000 })
   await expect(page.getByTestId('partial-note')).toContainText(
-    '2020 (hollow point) is a partial year',
+    '2020 (hollow point) data was not collected for the full year',
   )
   await expect(page.getByTestId('point-2019')).toBeVisible()
   await expect(page.getByTestId('point-2023')).toBeVisible()
@@ -92,7 +92,7 @@ test('a release announcing 2026 reaches every year control, and 2020 is still pa
     page.getByRole('status').filter({ hasText: 'different data release' }),
   ).toHaveCount(0)
 
-  // The About page names the release (the footer no longer does).
+  // The About page names the release.
   await page.goto('/about')
   await expect(page.getByText(/multi-year release/)).toContainText(
     /release 0326 \(\s*2019–2026/,

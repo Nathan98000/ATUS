@@ -1038,7 +1038,7 @@ describe('focus after in-app navigation (review round 2)', () => {
     await user.click(starter)
     const share = await screen.findByRole('button', { name: /Copy link|Share/ })
     share.focus()
-    expect(await screen.findByText(/spent 5 hours 10 minutes a day/)).toBeInTheDocument()
+    expect(await screen.findByTestId('point-2025')).toBeInTheDocument()
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.activeElement).toBe(share)
   })
@@ -1136,7 +1136,7 @@ describe('offline (review round 1)', () => {
     server.resetHandlers()
     vi.restoreAllMocks()
     act(() => onlineManager.setOnline(true))
-    expect(await screen.findByText(/spent 5 hours 10 minutes a day/)).toBeInTheDocument()
+    expect(await screen.findByTestId('point-2025')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

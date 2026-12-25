@@ -1,10 +1,10 @@
 /**
- * The small print under a result's chart: where a trend's scale starts when
- * it is not zero, what the shading or thin lines mean (with a link to what
- * "95%" means), any note about this chart (a missing year, what a link's
- * labels stand for), what the activity and the groups cover, how many
- * people are behind the figures, and where the numbers come from, with the
- * graph's credit. Said once, in plain words.
+ * The small print under a result's chart: what the shading or thin lines are
+ * ("95% CI"), any note about this chart (2020, a missing year, what a link's
+ * labels stand for), what the groups and the statistic cover, how many people
+ * are behind the figures, and where the numbers come from, with the graph's
+ * credit. As short as it can be (the owner's choice): the About page explains
+ * the interval, 2020 and the scale.
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -12,13 +12,11 @@ import { Link } from 'react-router'
 import { confidenceIntervalName, formatConfidenceLevel } from '../../utils/format'
 
 interface ChartFootnoteProps {
-  /** Where the chart's scale starts, if not at zero (`croppedScaleStart`). */
-  scaleStart?: string | null
   /** How the chart draws each estimate's confidence interval, if it does. */
   range?: { mark: 'band' | 'whisker'; level: number | null }
   notes?: readonly ReactNode[]
   /**
-   * What the activity, the groups and the statistic cover (`coverageNotes`):
+   * What the groups and the statistic cover (`coverageNotes`):
    * one short line, since a phone's small print is long enough already.
    */
   coverage?: readonly string[]
@@ -31,7 +29,6 @@ interface ChartFootnoteProps {
 }
 
 export function ChartFootnote({
-  scaleStart,
   range,
   notes = [],
   coverage = [],
@@ -39,23 +36,15 @@ export function ChartFootnote({
 }: ChartFootnoteProps) {
   return (
     <div className="chart-footnote">
-      {scaleStart != null ? (
-        <p data-testid="scale-note">
-          <ScaleNote start={scaleStart} />
-        </p>
-      ) : null}
       {range ? (
         <p className="chart-key">
           <span
             className={`chart-key__swatch chart-key__swatch--${range.mark}`}
             aria-hidden="true"
           />
-          {range.mark === 'band' ? 'Shaded band' : 'Thin lines'}:{' '}
-          {/* The whiskers are each bar's own interval, not the difference's. */}
-          {range.mark === 'whisker' ? "each group's " : ''}
-          {confidenceIntervalName(range.level)}. The survey interviews a sample of people, so
-          each figure is an estimate subject to sampling error.{' '}
-          <IntervalHelp level={range.level} />
+          {range.level != null
+            ? `${formatConfidenceLevel(range.level)} CI`
+            : confidenceIntervalName(null, true)}
         </p>
       ) : null}
       {notes.map((note, index) => (
@@ -68,18 +57,9 @@ export function ChartFootnote({
   )
 }
 
-/** That a trend's scale does not start at zero, and what that does (review round 7). */
-export function ScaleNote({ start }: { start: string }) {
-  return (
-    <>
-      <b>The scale starts near {start}, not at zero,</b> so changes look larger than they are.
-    </>
-  )
-}
-
 /**
  * A link to the About page's plain explanation of the interval (review
- * round 6): "What does 95% mean?".
+ * round 6), under a single figure's own: "What does 95% mean?".
  */
 export function IntervalHelp({ level }: { level: number | null | undefined }) {
   return (

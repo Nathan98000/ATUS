@@ -31,7 +31,7 @@ test('a home-page starter analysis renders on the deployed site', async ({ page 
   // A cold origin can take about a minute to wake; the snapshot answers at once.
   const labels = page.locator('.compare-chart__label')
   await expect(labels).toHaveText(['Men', 'Women'], { timeout: 180_000 })
-  await expect(page.locator('.result-lead')).toContainText('watching TV')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Watching TV: Men vs Women')
 
   expect(policyErrors).toEqual([])
   expect(apiRequests.length).toBeLessThanOrEqual(MAX_API_REQUESTS)

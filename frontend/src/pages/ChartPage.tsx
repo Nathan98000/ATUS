@@ -67,7 +67,6 @@ import {
   activityName,
   analysisTitle,
   definitionNote,
-  isBuiltInActivity,
   resultHeading,
   sharedPopulationPhrase,
 } from '../domain/describe'
@@ -86,7 +85,6 @@ import {
   resolveSplit,
   seriesSpec,
 } from '../features/population/compareGroups'
-import { buildLexiconIndex } from '../features/activities/lexicon'
 import { formatYears } from '../utils/format'
 import { CompareView } from '../features/results/CompareView'
 import { EstimateView } from '../features/results/EstimateView'
@@ -100,7 +98,6 @@ import { needsPartial2020, partial2020Spec } from '../features/results/partial20
 import { combineYearsLink } from '../features/results/combineYears'
 import { coverageNotes } from '../features/results/coverage'
 import { participantsLink } from '../features/results/participantsLink'
-import { splitComparison } from '../features/results/splitComparison'
 import { SITE_NAME } from '../domain/siteName'
 
 interface ParsedChart extends DrawnChart {
@@ -331,10 +328,6 @@ function Workspace({
         : undefined,
     [activities.data],
   )
-  const lexicon = useMemo(
-    () => (activities.data ? buildLexiconIndex(activities.data.activities) : null),
-    [activities.data],
-  )
   const note = definitionNote(operation, spec, presets.data?.presets, surveyNames)
 
   const result: AnalysisResponse | undefined = query.data?.data ?? query.series?.[0]
@@ -352,12 +345,6 @@ function Workspace({
           operation,
           spec,
           activity,
-          builtInName: isBuiltInActivity(
-            spec.activity,
-            presets.data?.presets ?? [],
-            surveyNames,
-          ),
-          index: lexicon,
           splitBy: split?.by,
         })
 
@@ -588,14 +575,12 @@ function Workspace({
       <SplitTrendView
         series={resolved.options.map((option, index): SplitSeries => ({
           label: option.label,
-          filters: option.population,
           result: query.series?.[index] as TrendResponse,
           partial2020: partialQueries[index]?.data?.data,
         }))}
         legendTitle={resolved.choice.label}
         note={note}
         coverage={coverage}
-        comparison={splitComparison(spec, resolved, query.series, meta.data.data.years)}
       />
     )
   } else if (query.data !== undefined) {
@@ -615,10 +600,11 @@ function Workspace({
 
   // One card from loading to answer, so its heading keeps the focus it was
   // given and nothing jumps when the chart arrives (review round 4: it loads
-  // at a chart's height). The heading is in it, small, over the answer
-  // (review round 7: the topic was larger than the answer, and a picture of
-  // the card did not say whom it covers). It is the page's own heading, but
-  // for the page where a chart is started, which has one of its own.
+  // at a chart's height). The heading is in it (review round 7: a picture of
+  // the card did not say whom it covers), and is the chart's whole title: what
+  // it shows, not what it found (the owner's choice). It is the page's own
+  // heading, but for the page where a chart is started, which has one of its
+  // own.
   const Topic = start ? 'h2' : 'h1'
   // The years come last, and stay on one line.
   const yearsAt = heading.details.lastIndexOf(' · ') + 3

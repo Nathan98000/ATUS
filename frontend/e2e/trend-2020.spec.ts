@@ -38,8 +38,8 @@ test(
     // The hollow point, on the line, and its explanation in plain language.
     await expect(page.getByTestId('point-2020')).toHaveClass(/is-partial/, { timeout: 15_000 })
     await expect(page.getByTestId('unavailable-2020')).toHaveCount(0)
-    await expect(page.getByTestId('partial-note')).toContainText(
-      '2020 (hollow point) is a partial year: the survey paused from March 18 to May 9 because of COVID-19',
+    await expect(page.getByTestId('partial-note')).toHaveText(
+      '2020 (hollow point) data was not collected for the full year',
     )
     // 2019 reaches 2020 by a dotted connector, not the line itself; 2023 is
     // alone after the years this fixture release does not have.

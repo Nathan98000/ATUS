@@ -219,7 +219,7 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
     expect(screen.queryByTestId('unavailable-2020')).not.toBeInTheDocument()
     expect(screen.getByTestId('point-2020')).toHaveClass('is-partial')
     expect(screen.getByTestId('partial-note')).toHaveTextContent(
-      '2020 (hollow point) is a partial year',
+      '2020 (hollow point) data was not collected for the full year',
     )
     expect(screen.getAllByTestId('trend-line-segment')).toHaveLength(2)
     expect(screen.getAllByTestId('trend-line-connector')).toHaveLength(1)

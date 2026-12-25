@@ -2,88 +2,35 @@ import { describe, expect, it } from 'vitest'
 
 import type { AnalysisRequest, EstimateResponse } from '../../api/types'
 import { decodeSpec } from '../../domain/urlSpec'
-import { activitiesFixture, estimateSleepFixture } from '../../test/fixtures'
-import { buildLexiconIndex } from '../activities/lexicon'
+import { estimateSleepFixture } from '../../test/fixtures'
 import { coverageNotes, type CoverageInput } from './coverage'
 import { participantsLink } from './participantsLink'
-
-const index = buildLexiconIndex(activitiesFixture.activities)
 
 function notes(
   input: Partial<Omit<CoverageInput, 'spec'>> & { spec?: Partial<AnalysisRequest> },
 ) {
   return coverageNotes({
     operation: 'estimate',
-    activity: { label: 'Sleeping', include: ['0101'], exclude: [] },
-    builtInName: true,
-    index,
+    activity: { include: ['0101'] },
     ...input,
     spec: { activity: { preset: 'sleep' }, years: [2025], ...input.spec } as AnalysisRequest,
   })
 }
 
 describe('coverageNotes (review round 7)', () => {
-  it('says what else an activity includes', () => {
-    expect(notes({})).toEqual(['“Sleeping” includes sleeplessness.'])
-    // Two names of a long list, so a phone's small print stays short.
-    const [volunteering] = notes({
-      activity: { label: 'Volunteer Activities', include: ['15'], exclude: [] },
-    })
-    expect(volunteering).toMatch(/^“Volunteering” includes [^;]+; [^;]+; and \d+ more\.$/)
-  })
-
-  it('says nothing for a single activity, a link’s own name, or before the list is known', () => {
-    const dancing = { label: 'Dancing', include: ['130109'], exclude: [] }
-    expect(notes({ activity: dancing })).toEqual([])
-    expect(notes({ builtInName: false })).toEqual([])
-    expect(notes({ index: null })).toEqual([])
-  })
-
-  it('says in words what a part of the whole day joins or leaves out', () => {
-    const shopping = {
-      label: 'Shopping and services',
-      include: ['07', '08', '09', '10'],
-      exclude: [],
-    }
-    const covers =
-      '“Shopping and services” covers shopping, professional and personal services, ' +
-      'household services, and government services and civic duties.'
-    // Before the survey's list is known too: the words are the site's.
-    for (const list of [index, null]) {
-      expect(notes({ activity: shopping, index: list })).toEqual([covers])
-    }
-    expect(
-      notes({
-        activity: {
-          label: 'Other leisure and socializing',
-          include: ['12'],
-          exclude: ['120303', '120304'],
-        },
-      }),
-    ).toEqual([
-      '“Other leisure and socializing” covers everything the survey counts as socializing, ' +
-        'relaxing and leisure, except watching TV.',
-    ])
-    // One category of the survey's own: its list says it well.
-    expect(notes({ activity: { label: 'Working', include: ['05'], exclude: [] } })[0]).toMatch(
-      /^“Working” includes work-related activities; /,
-    )
-    // The same name on other codes is a link's own (definitionNote).
-    expect(notes({ activity: { ...shopping, include: ['07'] }, builtInName: false })).toEqual(
-      [],
-    )
+  it('never says what an activity includes (the owner’s choice)', () => {
+    expect(notes({})).toEqual([])
+    expect(notes({ activity: { include: ['07', '08', '09', '10'] } })).toEqual([])
   })
 
   it('says who children at home are, wherever a filter or a group uses them', () => {
     const children =
       "Children at home means anyone under 18 in the household, not only the person's own."
-    const base = { index: null }
-    expect(notes({ ...base, spec: { population: { has_household_children: true } } })).toEqual([
+    expect(notes({ spec: { population: { has_household_children: true } } })).toEqual([
       children,
     ])
     expect(
       notes({
-        ...base,
         operation: 'compare',
         spec: {
           group_a: { has_household_children: true },
@@ -91,16 +38,13 @@ describe('coverageNotes (review round 7)', () => {
         } as never,
       }),
     ).toEqual([children])
-    expect(notes({ ...base, operation: 'trend', splitBy: 'has_household_children' })).toEqual([
-      children,
-    ])
-    expect(notes({ ...base, spec: { population: { sex: 'male' } } })).toEqual([])
+    expect(notes({ operation: 'trend', splitBy: 'has_household_children' })).toEqual([children])
+    expect(notes({ spec: { population: { sex: 'male' } } })).toEqual([])
   })
 
   it('says a share is a daily one, of the kind of day asked for', () => {
     const share = (input: Parameters<typeof notes>[0]) =>
       notes({
-        index: null,
         ...input,
         spec: { ...input.spec, measure: 'participation_rate' },
       })
@@ -119,8 +63,7 @@ describe('coverageNotes (review round 7)', () => {
 
   it('says commuting among those who do it is the whole day’s', () => {
     const commuting = {
-      index: null,
-      activity: { label: 'Travel related to working', include: ['180501'], exclude: [] },
+      activity: { include: ['180501'] },
     }
     expect(
       notes({ ...commuting, spec: { measure: 'average_minutes_per_participant' } }),

@@ -5,8 +5,8 @@
  * says so explicitly rather than pretending every code is one activity.
  *
  * Search finds the presets and everyday words too ("tv", "chores";
- * `synonyms.ts`), and every popular choice and selection says what it
- * covers, in a few everyday words (`plainWords.ts`).
+ * `synonyms.ts`), and every popular choice says what it covers, in a few
+ * everyday words (`plainWords.ts`).
  *
  * The choice reads as one more menu of the chart's controls; its list needs
  * more room than their column, so it opens over the chart beside them, and
@@ -131,7 +131,7 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
     }
   }, [closesByItself])
 
-  const { name, hint } = selected(value, index, presetList)
+  const { name, codesNote } = selected(value, index, presetList)
   return (
     <div className="field activity-picker" ref={pickerRef}>
       <span className="field__label" id={`${id}-label`}>
@@ -142,7 +142,7 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
         type="button"
         className="activity-picker__toggle"
         aria-labelledby={`${id}-label ${id}-name`}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={codesNote ? `${id}-codes` : undefined}
         aria-expanded={open}
         onClick={() => {
           if (!open) retryFailedLists()
@@ -151,9 +151,9 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
       >
         <span id={`${id}-name`}>{name}</span>
       </button>
-      {hint ? (
-        <p className="field-hint" id={`${id}-hint`}>
-          {hint}
+      {codesNote ? (
+        <p className="field-hint" id={`${id}-codes`}>
+          {codesNote}
         </p>
       ) : null}
       {error ? <p className="error-text">{error}</p> : null}
@@ -207,50 +207,38 @@ export function ActivityPicker({ value, onChange, error }: ActivityPickerProps) 
   )
 }
 
-/** The selected activity: its name, and in a few words what it covers. */
+/**
+ * The selected activity's name. What it covers is said in the list, not under
+ * the menu (the owner's choice); only a link's own selection of codes, whose
+ * name may be anything (R14), has a note there: how many codes it is.
+ */
 function selected(
   selection: ActivitySelection,
   index: LexiconIndex | null,
   presets: readonly PresetDefinition[],
-): { name: string; hint: string } {
+): { name: string; codesNote?: string } {
   // A chart's own link names a preset's codes, not the preset.
   const value = stableActivity(selection, presets)
   if (value.preset != null) {
     const preset = presets.find((candidate) => candidate.name === value.preset)
-    return {
-      name: activityName(preset?.label ?? value.preset),
-      hint: preset ? presetHint(preset, index) : plainWords({ preset: value.preset }),
-    }
+    return { name: activityName(preset?.label ?? value.preset) }
   }
   const codes = value.include ?? []
+  // Opened from a bar of the home page's whole day (review round 7), under
+  // its bar's name: the survey's own name for one code would leave out what
+  // the part leaves out ("Personal care, including sleep").
   const part = dayPart(value)
-  if (part !== undefined) {
-    // Opened from a bar of the home page's whole day (review round 7), under
-    // its bar's name: the survey's own name for one code would leave out
-    // what the part leaves out ("Personal care, including sleep").
-    return {
-      name: part.name,
-      hint:
-        part.covers !== undefined
-          ? `Covers ${part.covers}`
-          : index
-            ? codeHint(codes[0] as string, index)
-            : '',
-    }
-  }
+  if (part !== undefined) return { name: part.name }
   const excluded = value.exclude?.length ?? 0
   // A link's exclusions are said, so its one code is not named alone.
   if (codes.length === 1 && excluded === 0 && index) {
     const code = codes[0] as string
     const entry = index.byCode.get(code)
-    return {
-      name: entry ? activityName(entry.name) : `Activity ${code}`,
-      hint: codeHint(code, index),
-    }
+    return { name: entry ? activityName(entry.name) : `Activity ${code}` }
   }
   return {
     name: value.label != null ? activityName(value.label) : 'Custom selection',
-    hint: `${codes.length} ${codes.length === 1 ? 'code' : 'codes'}${excluded > 0 ? `, ${excluded} excluded` : ''}`,
+    codesNote: `${codes.length} ${codes.length === 1 ? 'code' : 'codes'}${excluded > 0 ? `, ${excluded} excluded` : ''}`,
   }
 }
 

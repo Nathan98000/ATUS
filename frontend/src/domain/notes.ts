@@ -5,17 +5,21 @@
  * for analysts (BLS variable names, replicate variance, the activity
  * lexicon). Result pages show every note in plain language instead. A note
  * this module does not recognize is shown exactly as the API wrote
- * it, as a caveat: a new note is never hidden or softened. Two notes are
+ * it, as a caveat: a new note is never hidden or softened. Four notes are
  * left out, true of every result of their kind and saying nothing about
  * this one: that activity codes are harmonized across years (review round
- * 5), and that a difference's interval allows for both groups coming from
- * the same survey (review round 7; the About page explains it).
+ * 5), that a difference's interval allows for both groups coming from the
+ * same survey (review round 7), where education comes from, and that a
+ * weekday's or a weekend day's figure is not the whole week's (the owner's
+ * choice; the About page explains all but the first).
  */
 
 /** The API's notes that are not shown (see above). */
 const OMITTED_NOTES = [
   /^Activity codes use the BLS-harmonized\b/,
   /^The difference's standard error uses per-replicate differences\b/,
+  /^Education comes from the CPS interview\b/,
+  /^Day-type estimates represent the average such day\b/,
 ]
 
 const PLAIN_NOTES: readonly {
@@ -43,16 +47,6 @@ const PLAIN_NOTES: readonly {
     pattern: /^Roster age is topcoded\b/,
     present: () =>
       'The survey records the oldest ages as a group (80 and over in 2003–04, 85 and over since 2005), so age limits of 80 or more select those groups, not exact ages.',
-  },
-  {
-    pattern: /^Education comes from the CPS interview\b/,
-    present: () =>
-      'Education comes from an earlier interview, 2–5 months before the diary day. People with no education on record are left out.',
-  },
-  {
-    pattern: /^Day-type estimates represent the average such day\b/,
-    present: () =>
-      'Each figure is for an average weekday or an average weekend day, not the whole week.',
   },
 ]
 
@@ -101,9 +95,9 @@ const count = (value: number): string => value.toLocaleString('en-US')
 
 /**
  * The caution for a figure resting on few people, or null. When none of the
- * people surveyed did the activity it says why the interval is 0 to 0
- * (every replicate estimate is zero), which would otherwise read as
- * certainty. `who` names the group for a comparison's bar.
+ * people surveyed did the activity, however many they were, it says why the
+ * interval is 0 to 0 (every replicate estimate is zero), which would
+ * otherwise read as certainty. `who` names the group for a comparison's bar.
  */
 export function fewDiariesNote(
   counts: SurveyCounts,
@@ -111,7 +105,10 @@ export function fewDiariesNote(
   who?: string,
 ): string | null {
   const { people, didIt } = behind(counts, measure)
-  if (people >= FEW_DIARIES) return null
+  if (people >= FEW_DIARIES) {
+    if (counts.n_participants !== 0) return null
+    return `None of the ${count(people)} people surveyed${who === undefined ? '' : ` for the bar “${who}”`} did this on their diary day, which is why the confidence interval is 0 to 0.`
+  }
   const bar = who === undefined ? null : `the bar “${who}”`
   let text: string
   if (didIt) {

@@ -49,18 +49,6 @@ export function formatMinutesAsDuration(minutes: number): string {
 /** A duration that rounds to no whole minute, in words. */
 export const LESS_THAN_A_MINUTE = 'less than a minute'
 
-/** A duration in a sentence: 23.2 → "23 minutes"; 72 → "1 hour 12 minutes"; 0.3 → "less than a minute". */
-export function formatDurationWords(minutes: number): string {
-  const totalMinutes = Math.round(Math.abs(minutes))
-  if (totalMinutes === 0) return minutes === 0 ? '0 minutes' : LESS_THAN_A_MINUTE
-  const hours = Math.floor(totalMinutes / 60)
-  const rest = totalMinutes % 60
-  const minutePart = `${rest} ${rest === 1 ? 'minute' : 'minutes'}`
-  if (hours === 0) return minutePart
-  const hourPart = `${hours} ${hours === 1 ? 'hour' : 'hours'}`
-  return rest === 0 ? hourPart : `${hourPart} ${minutePart}`
-}
-
 /** Axis label for a whole-minute tick: 0 → "0"; 30 → "30m"; 60 → "1h"; 90 → "1h 30m"; −15 → "−15m". */
 export function formatDurationTick(minutes: number): string {
   if (minutes === 0) return '0'

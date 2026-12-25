@@ -9,7 +9,6 @@ import {
   formatDifferenceValue,
   formatConfidenceLevel,
   formatDurationTick,
-  formatDurationWords,
   formatEstimate,
   formatMinutesAsDuration,
   formatMinutesDetailed,
@@ -199,17 +198,7 @@ describe('axis tick labels (review finding: no duplicate labels)', () => {
   })
 })
 
-describe('durations in words and on axes', () => {
-  it('writes durations for sentences', () => {
-    expect(formatDurationWords(23.2)).toBe('23 minutes')
-    expect(formatDurationWords(-11.1)).toBe('11 minutes')
-    expect(formatDurationWords(1)).toBe('1 minute')
-    expect(formatDurationWords(72)).toBe('1 hour 12 minutes')
-    expect(formatDurationWords(120)).toBe('2 hours')
-    expect(formatDurationWords(0.3)).toBe('less than a minute')
-    expect(formatDurationWords(0)).toBe('0 minutes')
-  })
-
+describe('durations on axes', () => {
   it('labels whole-minute ticks like a clock', () => {
     expect([0, 30, 60, 90, 180].map(formatDurationTick)).toEqual([
       '0',

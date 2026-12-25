@@ -53,12 +53,12 @@ export function AboutPage() {
       </h2>
       <p>
         Every figure here is an estimate from a sample of people, so it has sampling error. Each
-        comes with a 95% confidence interval, which charts draw as a shaded band or thin lines.
-        The method that produces it is built so that, if the survey were repeated many times
-        with new samples, about 95% of the intervals it produced would contain the true value
-        for the whole population. The interval reflects sampling error only, not other errors,
-        such as people misremembering their day. It is computed from the survey's 160 official
-        replicate weights.
+        comes with a 95% confidence interval (95% CI), which charts draw as a shaded band or
+        thin lines. The method that produces it is built so that, if the survey were repeated
+        many times with new samples, about 95% of the intervals it produced would contain the
+        true value for the whole population. The interval reflects sampling error only, not
+        other errors, such as people misremembering their day. It is computed from the survey's
+        160 official replicate weights.
       </p>
       <p>
         A figure based on few diaries is less dependable than its interval suggests: with fewer
@@ -69,9 +69,8 @@ export function AboutPage() {
       <p>
         When two groups are compared, the confidence interval for their difference allows for
         both groups coming from the same survey; the analysis service computes it, never this
-        page. A trend split into groups draws each group's estimates without intervals; it links
-        to a comparison of two of its groups in one year, which shows the confidence interval
-        for their difference.
+        page. A trend split into groups draws each group's estimates without intervals; a
+        comparison of two of the groups shows the confidence interval for their difference.
       </p>
 
       <h2>Why 2020 is different</h2>
@@ -80,10 +79,10 @@ export function AboutPage() {
         COVID-19 pandemic, so the survey's usual yearly weighting does not cover 2020. BLS
         published 2020 under a separate weighting that represents the weeks that were collected
         (January 1 – March 17 and May 10 – December 31). Trends show 2020 from that weighting as
-        a hollow point, reached by a dotted line, with a note that it is a partial year that may
-        not compare exactly with other years. Choosing 2020 alone uses it too, and the result
-        always says so. The site picks the weighting itself: the 2020 one for 2020, the usual
-        one for every other year.
+        a hollow point, reached by a dotted line, with a note that data was not collected for
+        the full year; it may not compare exactly with other years. Choosing 2020 alone uses it
+        too, and the result always says so. The site picks the weighting itself: the 2020 one
+        for 2020, the usual one for every other year.
       </p>
 
       <h2>Reading the results</h2>
@@ -98,7 +97,7 @@ export function AboutPage() {
         </li>
         <li>
           A trend's scale usually does not start at zero, so its changes look larger than they
-          are; its small print says where it starts.
+          are.
         </li>
         <li>
           "Share of people who do it" is a <b>daily</b> share — the people doing an activity on
@@ -107,6 +106,10 @@ export function AboutPage() {
         <li>
           "Children at home" means any child under 18 in the household — close to, but not the
           same as, being a parent.
+        </li>
+        <li>
+          Education comes from an earlier interview, 2–5 months before the diary day. A chart of
+          an education group leaves out people with no education on record.
         </li>
         <li>
           The number of diaries behind a figure, in its small print, counts the people surveyed,

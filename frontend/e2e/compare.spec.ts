@@ -25,10 +25,8 @@ test('configure, run, understand and reshare a comparison', CORE, async ({ page 
   await expect(values.first()).toHaveText('1h 40m', { timeout: 15_000 })
   await expect(values.nth(1)).toHaveText('1h 7m')
 
-  // The answer names the groups as people (review round 4).
-  await expect(
-    page.getByText('In 2023, men spent 33 minutes more a day sleeping than women.'),
-  ).toBeVisible()
+  // The title says what is compared, not what was found (the owner's choice).
+  await expect(page.getByRole('heading', { name: 'Sleeping: Men vs Women' })).toBeVisible()
   // The difference comes from the API (covariance-correct), in one data
   // line, its interval read from the larger group's side (review round 6).
   const difference = page.getByTestId('difference')

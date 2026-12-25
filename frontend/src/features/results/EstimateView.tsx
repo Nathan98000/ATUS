@@ -1,6 +1,6 @@
 /**
- * Point-estimate result: the answer in one sentence, the number itself with
- * its 95% confidence interval, and a figure that puts it in proportion — the share of
+ * Point-estimate result: the number itself with its 95% confidence interval,
+ * and a figure that puts it in proportion — the share of
  * a 24-hour day for a duration, a hundred people for a rate, the whole
  * population for a count — then the result's notes and the small print.
  */
@@ -10,7 +10,6 @@ import { Link } from 'react-router'
 import type { EstimateResponse } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
 import { fewDiariesNote, sampleNote } from '../../domain/notes'
-import { interpretEstimate } from '../../domain/describe'
 import {
   confidenceIntervalName,
   formatEstimate,
@@ -49,14 +48,13 @@ export function EstimateView({
   note?: string | null
   /** The same figure over the latest years combined (`combineYearsLink`). */
   combine?: { path: string; years: string } | null
-  /** What the activity and the group cover (`coverageNotes`). */
+  /** What the group and the statistic cover (`coverageNotes`). */
   coverage?: readonly string[]
   /** The average among only the people who did it (`participantsLink`), when most did none. */
   participantsPath?: string | null
 }) {
   const { value, unit, ci_lower, ci_upper, confidence_level } = result.estimate
   const formatted = formatEstimate(value, unit)
-  const interpretation = interpretEstimate(result)
   const few = fewDiariesNote(result, result.measure)
   const notes = (
     <WarningBanner
@@ -70,7 +68,6 @@ export function EstimateView({
 
   return (
     <>
-      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
       {noneDidIt ? notes : null}
       <div className="estimate-hero">
         <div className="stat-block">

@@ -44,9 +44,9 @@ the server. The explorer (frontend) now asks, separately and explicitly,
 for 2020 alone under the `pandemic` scheme and draws that answer in the
 trend as a **partial-year point**: hollow, named "partial year" in the
 readout and the screen-reader table, with a note in the chart's small print
-that collection paused March 18 – May 9 and that the point may not compare
-exactly with other years. The one-sentence answer above the chart reads the
-full-year estimates only. This is not the silent fallback the rationale
+that 2020's data was not collected for the full year (that collection paused
+March 18 – May 9, and that the point may not compare exactly with other
+years, is on the About page). This is not the silent fallback the rationale
 above rules out: the estimand is a different, labeled request, and the
 reader sees that it differs. If that request fails, 2020 is the labeled gap
 again. Choosing 2020 alone in the builder switches to the pandemic scheme

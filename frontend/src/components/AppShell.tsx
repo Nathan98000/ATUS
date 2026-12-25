@@ -68,15 +68,12 @@ function ClockMark() {
 const WORDMARK = SITE_NAME.replace('Time Use', 'Time\u00a0Use')
 
 /**
- * Header, footer and the site-wide service notices around every page. The
- * data release and versions are on the About page, not in the footer
- * (review round 4: "analytics 0.2 · API v1" on every page meant nothing to
- * a reader). The home page has no footer (the owner's choice): the About page
- * says who made the site.
+ * Header and the site-wide service notices around every page. There is no
+ * footer (the owner's choice): the About page says that the site is
+ * independent, and which data release and versions it runs on.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const navigated = useFocusOnNavigation()
-  const { pathname } = useLocation()
 
   return (
     <>
@@ -101,23 +98,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ServiceNotice />
         <NavigationFocus value={navigated}>{children}</NavigationFocus>
       </main>
-      {pathname === '/' ? null : (
-        <footer className="site-footer">
-          <div className="site-footer__inner">
-            <p>
-              An independent project — not an official BLS product.
-              {/* Not on the About page itself, which would link to itself. */}
-              {pathname === '/about' ? null : (
-                <>
-                  {' '}
-                  The data release and versions are on the{' '}
-                  <Link to="/about#data">About page</Link>.
-                </>
-              )}
-            </p>
-          </div>
-        </footer>
-      )}
     </>
   )
 }

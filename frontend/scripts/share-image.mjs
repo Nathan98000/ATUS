@@ -18,13 +18,12 @@ const SIZE = { width: 1200, height: 630 }
 
 /** The card alone, filling the picture; the small print is only its source. */
 const STYLE = `
-  .site-header, .site-footer, .controls, .chart-bar, .analysis-actions, .workspace__note, .chart-footnote > :not(.chart-source) { display: none !important; }
+  .site-header, .controls, .chart-bar, .analysis-actions, .workspace__note, .chart-footnote > :not(.chart-source) { display: none !important; }
   main, .workspace { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
   .result-card { box-sizing: border-box; width: 1200px; height: 630px; padding: 38px 56px 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-  .analysis-header { margin-bottom: 8px !important; }
-  .analysis-header h1 { font-size: 27px !important; }
-  .analysis-header__details { font-size: 20px !important; }
-  .result-lead { font-size: 40px !important; line-height: 1.14 !important; max-width: none !important; margin-bottom: 12px !important; }
+  .analysis-header { margin-bottom: 26px !important; }
+  .analysis-header h1 { font-size: 52px !important; line-height: 1.1 !important; }
+  .analysis-header__details { margin-top: 6px !important; font-size: 24px !important; }
   .chart-tick { font-size: 15px !important; }
   .chart-end-label { font-size: 18px !important; }
   .chart-footnote { margin-top: 10px !important; padding-top: 0 !important; border: 0 !important; font-size: 18px !important; }
@@ -51,7 +50,7 @@ try {
   // The chart follows its container's width.
   await page.waitForTimeout(500)
   await page.screenshot({ path: OUTPUT, clip: { x: 0, y: 0, ...SIZE } })
-  process.stdout.write(`${await page.locator('.result-lead').textContent()}\n`)
+  process.stdout.write(`${await page.locator('.chart-end-label').first().textContent()}\n`)
 } finally {
   await browser.close()
 }

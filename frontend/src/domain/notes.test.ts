@@ -20,8 +20,6 @@ describe('presentNote', () => {
       'Pooled estimate: represents the average day across 4 survey years (1,461 days combined).',
       'Confidence interval truncated to [0, 1]; the normal approximation is poor for rates this close to a bound.',
       'Roster age is topcoded (80 in 2003-04, 85 from 2005), so age bounds of 80+ select topcoded groups, not exact ages.',
-      'Education comes from the CPS interview 2-5 months before the diary day and excludes respondents with missing CPS education.',
-      'Day-type estimates represent the average such day (weights are day-of-week calibrated), not a share of the overall week.',
     ]
     const presented = notes.map(presentNote)
     for (const [index, note] of presented.entries()) {
@@ -34,12 +32,17 @@ describe('presentNote', () => {
   })
 
   it('leaves out the notes true of every result of their kind', () => {
-    // The harmonized codes (review round 5), and how a difference's interval
-    // allows for one survey (review round 7; the About page explains it).
+    // The harmonized codes (review round 5), how a difference's interval
+    // allows for one survey (review round 7), where education comes from and
+    // what a weekday's figure is (the owner's choice).
     const difference =
       "The difference's standard error uses per-replicate differences, which accounts for covariance between the group estimates."
     const pooled = 'Pooled estimate: represents the average day across 3 survey years.'
-    expect(shownWarnings([HARMONIZED, difference, pooled])).toEqual([pooled])
+    const education =
+      'Education comes from the CPS interview 2-5 months before the diary day and excludes respondents with missing CPS education.'
+    const days =
+      'Day-type estimates represent the average such day (weights are day-of-week calibrated), not a share of the overall week.'
+    expect(shownWarnings([HARMONIZED, difference, education, pooled, days])).toEqual([pooled])
   })
 
   it('shows an unknown note verbatim', () => {

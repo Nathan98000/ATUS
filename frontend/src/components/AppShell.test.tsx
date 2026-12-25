@@ -48,12 +48,13 @@ describe('links to a part of a page (review round 6)', () => {
     expect(screen.getByRole('heading', { name: 'How sure are the numbers?' })).toHaveFocus()
   })
 
-  it('the home page has no footer; the About page’s does not link to itself', () => {
+  it('no page has a footer: the About page says what it said', () => {
     const home = renderAt('/')
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
     home.unmount()
     renderAt('/about')
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('not an official BLS product')
-    expect(screen.queryByRole('link', { name: 'About page' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveTextContent('not an official BLS product')
+    expect(screen.getByRole('heading', { name: 'Data and versions' })).toBeInTheDocument()
   })
 })

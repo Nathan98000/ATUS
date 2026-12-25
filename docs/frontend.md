@@ -71,8 +71,7 @@ frontend/src/
                  CompareGroupsPicker, SplitPicker
     results/     EstimateView, TrendView (+ SplitTrendView) + TrendChart,
                  CompareView + ComparisonChart, ChartFootnote, ShareButton,
-                 splitComparison (a split trend's way to a confidence
-                 interval), combineYears + FewDiaries (a figure from few
+                 combineYears + FewDiaries (a figure from few
                  diaries, and the latest years combined),
                  chartScale, useElementWidth
   components/ AppShell, ErrorBoundary, LoadingPanel, ErrorPanel, WarningBanner,
@@ -466,12 +465,11 @@ values and standard errors.
   answer is drawn as a **hollow point**, called “partial year” in the
   readout and the screen-reader table, with a note in the small print. The
   line does not run through it: since design review round 4 the steps to
-  and from it are a thin dotted connector (`segmentPieces`), so a 2020 that
-  "may not compare exactly" is not drawn as an ordinary year. The
-  one-sentence answer reads full-year estimates only: the latest and the
-  first year, and since design review round 6 (the owner's decision D9) no
-  range across the years for any trend, so every trend answers in one shape
-  and the chart shows the range. If that request fails, 2020 falls back to
+  and from it are a thin dotted connector (`segmentPieces`), so a 2020 that may
+  not compare exactly is not drawn as an ordinary year. The note is the
+  owner's wording: “2020 (hollow point) data was not collected for the full
+  year”; when the survey paused, and what the dotted lines are, is on the
+  About page. If that request fails, 2020 falls back to
   the gap below.
 - `estimate: null` (any other unavailable year, e.g. no respondents in a
   group) renders as a labeled gap band (“No data”); the line never crosses
@@ -520,35 +518,30 @@ values and standard errors.
   “tv” → Watching TV, “chores” → Housework; review round 7 added words such
   as “shower”, “walking the dog”, “doctor” and “insomnia”), presets first, and among them
   a word that starts with the search before one that only contains it
-  (review round 6: “work” listed Housework before Working). Each popular
+  (review round 6: “work” listed Housework before Working). In the open list, each popular
   choice — the presets and four top-level categories (volunteering, sports
-  and exercise, caring for household members, shopping) — and the selected
-  activity say what they include, from the lexicon's own names; a catch-all
+  and exercise, caring for household members, shopping) — says what it
+  includes, from the lexicon's own names. Under the closed menu there is
+  nothing (the owner's choice), except that a link's own selection of codes
+  still says how many it is (“3 codes, 1 excluded”; R14); a catch-all
   a preset lists itself (“Working, n.e.c.*”) is counted in “and N more”,
   never named (`included`; review round 6). A search that finds nothing
   says what the box finds and that the site has no results by state or
-  city, and offers “Browse all activities”; the filters say the second too,
-  unless a link has set a place (review round 7).
+  city, and offers “Browse all activities”.
 - Confidence intervals are shown wherever the API provides them, always by
   their name, “95% confidence interval” — never as a “likely range”, which
   a confidence interval is not (review round 5): the estimate's interval in
   words, the trend's shaded band, the comparison's whiskers and its
-  difference's interval. The small print says what the band or whiskers
-  are — the whiskers as “each group's” interval, not the difference's — and
-  why (“The survey interviews a sample of people, so each figure is an
-  estimate subject to sampling error”), and links, as the estimate's
-  interval line does, to the About page's “How sure are the numbers?”
-  (“What does 95% mean?”, `IntervalHelp`; review round 6), which says what
-  95% means (the method's coverage over repeated samples) and that the
-  interval reflects sampling error only. A trend split into groups draws no bands (it
-  requests point estimates; a replicate-weight trend per group would cost
-  about ten times as much, and two to six bands overlap): it links instead
-  to a comparison of two of its groups in its latest year — the two, or the
-  highest and the lowest — whose difference has its confidence interval
-  (`splitComparison`, written as the builder writes that comparison, so men
-  vs women for a preset is a prewarmed snapshot entry; review round 4),
-  “How sure is this? Compare men and women in 2025 →” (review round 6: it
-  was 17 words).
+  difference's interval. The small print's key to the band or whiskers is
+  their picture and “95% CI” (the owner's wording). The About page's “How
+  sure are the numbers?” spells the abbreviation out, says what 95% means
+  (the method's coverage over repeated samples) and that the interval
+  reflects sampling error only; the estimate's interval line links to it
+  (“What does 95% mean?”, `IntervalHelp`; review round 6). A trend split into
+  groups draws no bands (it requests point estimates; a replicate-weight
+  trend per group would cost about ten times as much, and two to six bands
+  overlap); the About page says so. Until the owner removed it, a link led
+  from there to a comparison of two of the groups (“How sure is this?”).
   A result without an interval says so (“No confidence interval is
   available for this estimate”). Readouts (tooltips) say values only.
 - **A figure from few diaries says so** (review round 6, the owner's
@@ -576,15 +569,21 @@ values and standard errors.
   6 — a truncated interval, filter caveats) in the “Keep in mind” warning
   style, inside the result's card between the chart and its small print
   (review round 6: below the card they followed the source line) — or, for
-  an estimate of zero because nobody surveyed did the activity, between the
-  answer and the figure (review round 7). Two notes are never shown, being
-  true of every result of their kind and saying nothing about this one
-  (`shownWarnings`): that activity codes are harmonized across years (review
-  round 5), and that a difference's standard error uses per-replicate
-  differences (review round 7; the About page explains the interval). A
+  an estimate of zero because nobody surveyed did the activity, before the
+  figure (review round 7). Such a zero has a caveat however many people were
+  asked (“None of the 2,597 people surveyed did this on their diary day,
+  which is why the confidence interval is 0 to 0.”; `fewDiariesNote`), as
+  nothing else on the page says what it rests on. Four notes are never
+  shown, being true of every result of their kind and saying nothing about
+  this one (`shownWarnings`): that activity codes are harmonized across years
+  (review round 5), that a difference's standard error uses per-replicate
+  differences (review round 7), that education comes from an earlier
+  interview, and that a weekday's or a weekend's figure is the average such
+  day (the last two are the owner's choice). The About page has the interval
+  and the education one. A
   warning the module does not recognize is shown verbatim.
-- **The small print** (`ChartFootnote`), in order: a trend's scale and its
-  band; any gap or partial year; what the result covers; the names a link
+- **The small print** (`ChartFootnote`), in order: the key to the band or
+  whiskers; any gap or partial year; what the result covers; the names a link
   chose (R14, below); the number of diaries behind the figures on a line of
   its own (“Based on 6,146 people's diaries.”, “Diaries behind each bar: Men
   2,922 · Women 3,224.”); then the source line, exactly as the owner wrote
@@ -592,24 +591,21 @@ values and standard errors.
   Bureau of Labor Statistics. Graph by Nathan Nguyen · X: @NathanDNguyen”
   (`SourceLine`, also under the home page's chart; review round 5; since
   review round 6 the count no longer splits it, and “X: @NathanDNguyen”
-  never breaks across lines). The site's footer, on every page but the home page, no longer repeats the
-  data source.
+  never breaks across lines). The site has no footer (the owner's choice): the
+  About page says that this is not an official BLS product, and names the data
+  release and the versions.
 - **What a result covers** (`coverageNotes`, review round 7), one short line
-  of the small print, each part only where it applies: what the activity
-  includes, from the lexicon's own names (up to three, or two “and N more”,
-  as a phone's small print is long; not for a link's own activity name,
-  whose codes R14's line names); that children at home are anyone under 18
+  of the small print, each part only where it applies: that children at home are anyone under 18
   in the household, not only the person's own; that “Share who do it” is the
   share on an average day, not the share who ever do it; and that commuting
-  among those who commute is the whole day's travel, there and back.
+  among those who commute is the whole day's travel, there and back. It does
+  not say what an activity includes (the owner's choice).
 - Formatting precision policy (`utils/format.ts`): durations as h + m
   rounded to the minute, a whole hour as “9h” and axis ticks in the same
   form (“9h”, “9h 10m”, never “9h 00m”; review round 4), a negative one
   signed once (“−8m”, an interval's lower end for a small group; review
-  round 6: it read “-1h -8m”), durations inside a sentence in words (“9
-  hours 2 minutes”); data lines — the number under an estimate, a
-  comparison's difference and their intervals — in the compact form
-  (“Difference: 23m more a day for men (95% confidence interval: 14m to
+  round 6: it read “-1h -8m”); every line in the
+  compact form (“Difference: 23m more a day for men (95% confidence interval: 14m to
   33m)”; review round 6: “3 hours 28 minutes … 184 to 233 minutes”), with a
   decimal of a minute only when both ends would otherwise read the same
   (detailed form: one decimal of minutes); axis tick labels with the fewest
@@ -638,11 +634,12 @@ values and standard errors.
   those names, so since review round 5 its links carry no such note; the
   survey's names come from the activity list, read from the snapshot on
   the result page.
-- Result headings (`resultHeading`) are the first, small lines of the
-  chart's own card, over the answer, which is its largest text (review round
-  7: on a phone the topic, its statistic and the buttons took the screen
-  before the answer, and a cropped picture of the card did not say whom it
-  covers). The title is the activity's plain name and a comparison's two
+- Result headings (`resultHeading`) are the first lines of the chart's own
+  card, so that a cropped picture of the card says what it shows and whom it
+  covers (review round 7). The title says what the chart shows, never what
+  it found: a sentence that answered the chart's question stood under it
+  from review round 4 until the owner chose simpler titles. It is the
+  activity's plain name and a comparison's two
   groups (“Housework: with and without children at home” where those are the
   builder's own two groups, “Sleeping: Men vs Women” otherwise); the details
   line is the statistic, the people and the years, once each: “Average time
@@ -655,55 +652,27 @@ values and standard errors.
   top right, and under the card on a phone (`useNarrowScreen`: the order in the
   page, not only on screen, so the keyboard meets it there too), where an
   estimate's “See every year, 2003–2025” leads it.
-- Every result leads with a one-sentence plain-language answer, a
-  deterministic template over response fields (`interpretEstimate`,
-  `interpretTrend`, `interpretSplitTrend`, `describeDifference`) —
-  descriptive wording only, no causal claims, no significance language.
-  Since review round 4 it reads as English: the population as people
-  (`peoplePhrase`: “Americans age 15 and over”, “women ages 25–54”, “people
-  with children under 18 at home”), the activity without quotation marks
-  (“spent … sleeping”, “… on household activities”), durations in words,
-  no nested brackets or interpuncts. A comparison's or a split trend's
-  groups are named as people (“men spent 23 minutes more a day watching TV
-  than women”) only when a group's label is exactly the plain description
-  of its own filters; any other label, a link's included, follows “for” as
-  written (R14). Sexes are “men” and “women” everywhere, the filter's choices
-  included, and an activity's name follows “on” unless all of it is what
-  people do (“spent … sleeping”, but “… on socializing, relaxing, and
-  leisure”; `activityPhrase`; review round 7). An average per day over
-  everyone says so, as it is low for what few people do in a day (“13
-  minutes a day on travel related to working in 2025, averaged over
-  everyone, including people who did none that day”), and its number's
-  caption reads “per day, averaged over everyone”; where nearly everyone did
-  it (sleep) the sentence keeps “averaged across all days of the week”.
-  Where most people surveyed did none, a line under the figure links to the
-  same analysis as “Time among those who do it” (`participantsLink`): a
-  click is one request, viewing costs none. A zero because nobody surveyed
-  did the activity is said of them, not of the population: “None of the 13
-  unemployed women ages 25–34 in the 2025 survey spent any time volunteering
-  on their diary day, too few people to rely on.” (review round 7). A
-  comparison's difference is stated in one data line under
-  its bars, in the compact form, naming the larger group once and reading
-  its 95% confidence interval from that group's side (review round 6: it
-  restated the answer and named each group again): “Difference: less
-  than a minute more a day for people with children under 18 at home (95%
-  confidence interval: 4m less to 4m more)”, “… 0.4 percentage points
-  higher on weekdays (95% confidence interval: 0.9 lower to 1.7 higher)”.
-  A split trend's answer gives each group's latest value and, since review
-  round 6 (D9), its first: “In 2025, men spent 2 hours 49 minutes a day
-  watching TV and women 2 hours 25 minutes, compared with 2 hours 46
-  minutes and 2 hours 25 minutes in 2003.” Two years whose values read the
-  same are “about the same as in 2003”, not compared (review round 7). When
-  the API's interval for the difference includes zero, the answer says so in
-  plain words and names no larger group: “In 2025, there was no clear
-  difference in time spent on housework between people with and without
-  children under 18 at home.” (`noClearDifference`; the owner's decision,
-  review round 7, in place of D3's “but the 95% confidence interval for the
-  difference includes zero”). It reads the interval's sign, computes nothing
-  and claims no significance; the “Difference” line under the bars keeps the
-  estimate and its interval. Groups a link named itself still only follow
-  “for” (R14): “… was not clearly different for <A> and for <B>.”
-- Each result is one chart with its answer as the title (2026-10-22 design
+- Words on a result read as English (review round 4): the population as
+  people (`peoplePhrase`: “Americans age 15 and over”, “women ages 25–54”,
+  “people with children under 18 at home”), “men” and “women” everywhere,
+  the filter's choices included. A comparison's groups are named as people in
+  its difference line only when a group's label is exactly the plain
+  description of its own filters; any other label, a link's included,
+  follows “for” as written (R14). Descriptive wording only: no causal claims,
+  no significance language.
+- An estimate's caption reads “per day, averaged over everyone”, as an
+  average over everyone is low for what few people do in a day. Where most
+  people surveyed did none, a line under the figure links to the same
+  analysis as “Time among those who do it” (`participantsLink`): a click is
+  one request, viewing costs none.
+- A comparison's difference is stated in one data line under its bars
+  (`describeDifference`), naming the larger group once and reading its 95%
+  confidence interval from that group's side (review round 6):
+  “Difference: less than a minute more a day for people with children under
+  18 at home (95% confidence interval: 4m less to 4m more)”, “… 0.4
+  percentage points higher on weekdays (95% confidence interval: 0.9 lower to
+  1.7 higher)”.
+- Each result is one chart (2026-10-22 design
   review, after the earlier Shiny app): an estimate's figure puts it in
   proportion (a duration as a stretch of a 24-hour day, a rate as dots
   among a hundred people, five rows of twenty, or ten of ten on a phone, a
@@ -721,16 +690,14 @@ values and standard errors.
   the first year, 2003, 2007, 2011…). A single line's points are drawn where
   they have 18px each, and otherwise only at partial years, the last year and
   the year under the cursor (review round 7: on a phone 23 rings nearly
-  touched and hid the line). The scale fits the data, so where it does not start at zero
-  the small print begins “The scale starts near 8h 30m, not at zero, so
-  changes look larger than they are.” (`croppedScaleStart`, also under the
-  home page's chart; review round 7). A duration under an hour also draws the first hour of the
+  touched and hid the line). The scale fits the data and need
+  not start at zero, which its axis labels show and the About page says; a
+  note under the chart said so too until the owner removed it. A duration under an hour also draws the first hour of the
   day enlarged under the day bar, with its interval as a whisker when that
   fits inside the hour (review round 6: 7 minutes was a sliver). A trend split into groups draws up to six lines, each
   its own colour and dash pattern (the series palette in `global.css`,
   validated together for colour-vision deficiency; no pattern is dots, which
-  mean the steps to and from 2020, and the small print says so: review round
-  7), with a legend above the
+  mean the steps to and from 2020: review round 7), with a legend above the
   chart and a readout listing every group at the year under the cursor.
   Since review round 4 its lines carry points only at their ends (and
   partial years, and the year under the cursor), 2px on a phone, and with
@@ -826,7 +793,7 @@ values and standard errors.
   fifth of the highest value (`LEAST_SPAN`), so a small change stays small. The
   cards carry no icons: they repeated the picture beneath them (review round 7).
 - The home page ends with those cards: the owner had “Good to know” removed
-  (the About page says it all) and, on this page alone, the footer. Four cards
+  (the About page says it all). Four cards
   stand in a row, two and two under 70rem, one on a phone. On a screen taller
   than the page they grow into the room, up to 27rem.
 - So does its chart, **where an average day goes** (`DayChart`; review round
@@ -845,10 +812,8 @@ values and standard errors.
   is not shown.
 - Nine of the parts have names of the site's own (“Chores and cooking”,
   “Shopping and services”). `isBuiltInActivity` knows them by name and exact
-  codes, so a chart opened from a bar carries no note about survey codes; a
-  part that joins categories or leaves something out says what it covers in
-  words instead (`coverageNotes`: “‘Shopping and services’ covers shopping,
-  professional and personal services, …”). The controls name it the same way, and say how many codes a link of another
+  codes, so a chart opened from a bar carries no note about survey codes.
+  The controls name it the same way, and say how many codes a link of another
   name leaves out. The same name on other codes is still a link's own name (R14).
 
 ## Accessibility
