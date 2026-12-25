@@ -217,23 +217,30 @@ export function peoplePhrase(population: PopulationRequest | undefined): string 
   return [...before, noun, ...after, clauses.join(' and ')].filter(Boolean).join(' ')
 }
 
-/** "a day", or "per weekday" / "per weekend day", and the day it describes. */
+/** "a day", or "per weekday" / "per weekend day", and the days it describes. */
 export function dayPhrase(population: PopulationRequest | undefined): {
   per: string
   average: string
   given: string
+  days: string
 } {
   if (population?.day_type === 'weekend') {
     return {
       per: 'per weekend day',
       average: 'an average weekend day',
       given: 'a given weekend day',
+      days: 'weekend days',
     }
   }
   if (population?.day_type === 'weekday') {
-    return { per: 'per weekday', average: 'an average weekday', given: 'a given weekday' }
+    return {
+      per: 'per weekday',
+      average: 'an average weekday',
+      given: 'a given weekday',
+      days: 'weekdays',
+    }
   }
-  return { per: 'a day', average: 'an average day', given: 'a given day' }
+  return { per: 'a day', average: 'an average day', given: 'a given day', days: 'all days' }
 }
 
 /**
@@ -516,42 +523,91 @@ export function offeredPresets<T extends { label: string }>(presets: readonly T[
 }
 
 export interface ResultHeading {
-  /** The statistic, e.g. "Average time per day" or "…, by year". */
-  eyebrow: string
   /** The activity (and, for a comparison, the two groups). */
   title: string
-  /** Everything else, said once: definition, population, years. */
-  subtitle: string
+  /** Everything else, said once: the statistic, the people, the years. */
+  details: string
+}
+
+/** What a trend is split by: the choice and its name ("Sex"), and the filters its groups share. */
+export interface HeadingSplit {
+  by: string
+  label: string
+  shared: PopulationRequest
 }
 
 /**
- * A result page's heading: what was measured, for what, for whom, when —
- * each said once, without the activity's definition parenthetical in the
- * title itself.
+ * The small line above a result's answer: what was measured, for whom, when
+ * — each said once, without the activity's definition parenthetical. It is
+ * part of the chart's card, so a picture of the card says who it covers
+ * (review round 7): nobody left out is "Americans age 15 and over", or
+ * "Americans" where the groups themselves are ages.
  */
 export function resultHeading(
   operation: Operation,
   spec: AnalysisRequest,
   activityLabel: string,
+  split: HeadingSplit | null = null,
 ): ResultHeading {
   const name = activityName(activityLabel)
   const measure = measureName(spec.measure ?? 'average_minutes_per_day')
-  const details: string[] = []
+  const everyone = (byAge: boolean) => (byAge ? 'Americans' : peoplePhrase(undefined))
   let title = name
+  let statistic = measure
+  let people: string
   if (operation === 'compare') {
     const compare = spec as CompareRequest
-    title = `${name}: ${compare.label_a ?? 'Group A'} vs ${compare.label_b ?? 'Group B'}`
+    title = `${name}: ${comparedGroups(compare)}`
     const shared = sharedPopulationPhrase(spec)
-    if (shared !== null) details.push(`Both groups: ${shared}`)
+    people =
+      shared !== null
+        ? `Both groups: ${shared}`
+        : everyone([compare.group_a, compare.group_b].some(hasAges))
+  } else if (split !== null) {
+    // The chart's legend names the groups; this says what they differ in.
+    statistic = `${measure} by ${split.label.toLowerCase()}`
+    people =
+      sharedPopulationPhrase({ ...spec, population: split.shared }) ??
+      everyone(split.by === 'age')
   } else {
-    details.push(populationPhrase(spec.population))
+    people = sharedPopulationPhrase(spec) ?? everyone(false)
   }
-  details.push(formatYears(spec.years))
   return {
-    eyebrow: operation === 'trend' ? `${measure}, by year` : measure,
     title,
-    subtitle: details.filter((detail) => detail !== '').join(' · '),
+    details: [statistic, people, formatYears(spec.years)]
+      .filter((detail) => detail !== '')
+      .join(' · '),
   }
+}
+
+function hasAges(population: PopulationRequest | undefined): boolean {
+  return population?.age_min != null || population?.age_max != null
+}
+
+/**
+ * A comparison's two groups in its heading: "Men vs Women", or, for the
+ * built-in groups by children at home, "with and without children at home"
+ * (review round 7: the two labels filled three lines of a phone).
+ */
+function comparedGroups(spec: CompareRequest): string {
+  const { group_a: a, group_b: b, label_a: labelA, label_b: labelB } = spec
+  const byChildren = [a, b].every(
+    (group) =>
+      group != null &&
+      group.has_household_children != null &&
+      Object.entries(group).every(
+        ([name, value]) => name === 'has_household_children' || value == null,
+      ),
+  )
+  if (
+    byChildren &&
+    a?.has_household_children !== b?.has_household_children &&
+    isPlainGroupLabel(labelA ?? '', a) &&
+    isPlainGroupLabel(labelB ?? '', b)
+  ) {
+    return 'with and without children at home'
+  }
+  return `${labelA ?? 'Group A'} vs ${labelB ?? 'Group B'}`
 }
 
 /**
@@ -864,7 +920,7 @@ export interface DifferenceDescription {
    * 4m more"; null without one.
    */
   interval: string | null
-  /** Whether the difference's confidence interval includes zero. */
+  /** Whether the difference's confidence interval includes zero: no clear difference. */
   includesZero: boolean
   /** The one-sentence answer a comparison leads with. */
   sentence: string
@@ -897,14 +953,71 @@ function namedGroup(
   return { who, day, name: isDay ? lowerFirst(label) : who, isDay }
 }
 
+/** Two groups of people together: "men and women", "people with and without children…". */
+function bothPeople(a: string, b: string): string {
+  const children = /^(.+?) with(?:out)? (children under 18 at home)$/
+  const [, whoA, clause] = children.exec(a) ?? []
+  const [, whoB] = children.exec(b) ?? []
+  // Not where another clause comes first ("with a bachelor's degree and …").
+  return whoA !== undefined && whoA === whoB && !whoA.endsWith(' and')
+    ? `${whoA} with and without ${clause}`
+    : `${a} and ${b}`
+}
+
+/**
+ * The answer of a comparison whose interval includes zero (review round 7,
+ * the owner's decision D3 revisited: "…spent under a minute more a day …,
+ * but the 95% confidence interval for the difference includes zero" had to
+ * be read twice): "there was no clear difference in time spent on housework
+ * between men and women". Not "no difference": the survey could not tell.
+ */
+function noClearDifference(
+  measure: string,
+  activity: string,
+  a: NamedGroup,
+  b: NamedGroup,
+): string {
+  const samePeople = a.who === b.who
+  const sameDays = a.day.days === b.day.days
+  // A link's own labels only ever follow "for" (R14).
+  const labelled = `${measureSubject(measure, activity, a.day) ?? lowerFirst(measureName(measure))} was not clearly different for ${a.name} and for ${b.name}`
+  if (a.who === null || b.who === null || (samePeople && sameDays)) return labelled
+  const between = sameDays
+    ? bothPeople(a.who, b.who)
+    : samePeople
+      ? `${a.day.days} and ${b.day.days}`
+      : `${a.who} on ${a.day.days} and ${b.who} on ${b.day.days}`
+  const none = 'there was no clear difference'
+  // The same people on different days: what they are compared on names them.
+  const whose = samePeople ? ` of ${a.who}` : ''
+  const onDay = sameDays ? ` on ${a.day.average}` : ''
+  switch (measure) {
+    case 'average_minutes_per_day':
+      return samePeople
+        ? `${none} in the time ${a.who} spent ${activity} between ${between}`
+        : `${none} in time spent ${activity}${sameDays && a.day.per !== 'a day' ? ` on ${a.day.days}` : ''} between ${between}`
+    case 'participation_rate':
+      return `${none} between ${between} in the share${whose} who spent time ${activity}${onDay}`
+    case 'average_minutes_per_participant':
+      return samePeople
+        ? `among ${a.who} who spent any time ${activity}, ${none} between ${between} in the time spent on it`
+        : `${none} between ${between} in the time spent ${activity} among those who did any${sameDays ? ` on ${a.day.given}` : ''}`
+    case 'participants_per_day':
+      return `${none} between ${between} in the number${whose} who spent time ${activity}${onDay}`
+    default:
+      return labelled
+  }
+}
+
 /**
  * A comparison in words, from the API's difference (group A − group B): who
  * the estimate is larger for, by how much, and the confidence interval as a
  * range of "more for A / more for B". Built-in groups are named as people
  * ("In 2025, men spent 23 minutes more a day watching TV than women"); a
  * link's own labels only ever follow "for". When the API's interval
- * includes zero the sentence says so (review round 4): it reads the
- * interval's sign, makes no significance claim, and computes nothing.
+ * includes zero the sentence says there was no clear difference, and names
+ * no larger group (`noClearDifference`; the data line keeps the estimate and
+ * its interval): it reads the interval's sign and computes nothing.
  * `spec` (the request) tells built-in group names from a link's own.
  */
 export function describeDifference(
@@ -987,10 +1100,6 @@ export function describeDifference(
   const years = result.group_a.years
   const when =
     years.length === 1 ? `In ${formatYears(years)}` : `Across ${formatYears(years)} combined`
-  const caveat =
-    includesZero && larger !== null
-      ? `, but the ${confidenceIntervalName(level)} for the difference includes zero`
-      : ''
 
   let body: string | null = null
   if (larger !== null && big.who !== null && small.who !== null) {
@@ -1030,8 +1139,10 @@ export function describeDifference(
     }
   }
   let sentence: string
-  if (body !== null) {
-    sentence = `${when}, ${body}${caveat}.`
+  if (includesZero && larger !== null) {
+    sentence = `${when}, ${noClearDifference(result.measure, activity, a, b)}.`
+  } else if (body !== null) {
+    sentence = `${when}, ${body}.`
   } else {
     const subject =
       measureSubject(result.measure, activity, a.day) ?? lowerFirst(measureName(result.measure))
@@ -1039,7 +1150,7 @@ export function describeDifference(
     sentence =
       larger === null
         ? `${when}, ${subject} was the same for ${a.name} and for ${b.name}.`
-        : `${when}, ${subject} was ${magnitude(difference.value)} ${comparative} for ${big.name} than for ${small.name}${caveat}.`
+        : `${when}, ${subject} was ${magnitude(difference.value)} ${comparative} for ${big.name} than for ${small.name}.`
   }
   return {
     larger,

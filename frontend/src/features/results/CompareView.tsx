@@ -40,62 +40,60 @@ export function CompareView({
   ].filter((text): text is string => text !== null)
 
   return (
-    <div className="result-stack">
-      <section className="card result-card" aria-label="Group estimates">
-        <p className="result-lead">{described.sentence}</p>
-        <ComparisonChart
-          unit={unit}
-          groups={[
-            {
-              label: result.label_a,
-              estimate: result.group_a.estimate,
-              colorVar: '--series-1',
-              role: 'Group A',
-            },
-            {
-              label: result.label_b,
-              estimate: result.group_b.estimate,
-              colorVar: '--series-2',
-              role: 'Group B',
-            },
-          ]}
-        />
+    <>
+      <p className="result-lead">{described.sentence}</p>
+      <ComparisonChart
+        unit={unit}
+        groups={[
+          {
+            label: result.label_a,
+            estimate: result.group_a.estimate,
+            colorVar: '--series-1',
+            role: 'Group A',
+          },
+          {
+            label: result.label_b,
+            estimate: result.group_b.estimate,
+            colorVar: '--series-2',
+            role: 'Group B',
+          },
+        ]}
+      />
 
-        {/* One data line: the difference from the larger group's side, its
+      {/* One data line: the difference from the larger group's side, its
             interval in parentheses (review round 6: it restated the answer
             and named each group again). */}
-        <p className="difference-line" data-testid="difference">
-          <b>Difference:</b> {described.amount}
-          {described.interval !== null ? ` (${described.interval})` : ''}
-        </p>
+      <p className="difference-line" data-testid="difference">
+        <b>Difference:</b> {described.amount}
+        {described.interval !== null ? ` (${described.interval})` : ''}
+      </p>
 
-        <WarningBanner
-          warnings={result.warnings}
-          notes={few.map((text, index) => (
-            <FewDiaries
-              key={index}
-              text={text}
-              combine={index === few.length - 1 ? combine : null}
-            />
-          ))}
-        />
-        <ChartFootnote
-          range={
-            hasIntervals
-              ? { mark: 'whisker', level: result.group_a.estimate.confidence_level ?? null }
-              : undefined
-          }
-          notes={note != null ? [note] : []}
-          coverage={coverage}
-          sample={compareSampleNote(
-            [
-              { label: result.label_a, counts: result.group_a },
-              { label: result.label_b, counts: result.group_b },
-            ],
-            result.measure,
-          )}
-        />
-      </section>
-    </div>
+      <WarningBanner
+        warnings={result.warnings}
+        notes={few.map((text, index) => (
+          <FewDiaries
+            key={index}
+            text={text}
+            combine={index === few.length - 1 ? combine : null}
+          />
+        ))}
+      />
+      <ChartFootnote
+        range={
+          hasIntervals
+            ? { mark: 'whisker', level: result.group_a.estimate.confidence_level ?? null }
+            : undefined
+        }
+        notes={note != null ? [note] : []}
+        coverage={coverage}
+        sample={compareSampleNote(
+          [
+            { label: result.label_a, counts: result.group_a },
+            { label: result.label_b, counts: result.group_b },
+          ],
+          result.measure,
+        )}
+      />
+    </>
   )
 }

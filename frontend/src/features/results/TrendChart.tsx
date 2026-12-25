@@ -15,7 +15,8 @@
  * each its own colour and dash pattern, named in a legend above, without
  * bands — and the readout lists every group at the year under the cursor.
  * Its lines carry points only at their ends (and the year under the cursor),
- * so six lines of 23 years stay lines on a phone; with up to four lines and
+ * so six lines of 23 years stay lines on a phone, and so does one trend
+ * whose years are that close together; with up to four lines and
  * room for them, each is also labeled at its end (review round 4). The
  * readout says values only; the band carries the uncertainty. A
  * partial-year point (2020, from the pandemic weights) is drawn hollow,
@@ -32,25 +33,35 @@ import {
   formatEstimate,
   formatPeopleCompact,
 } from '../../utils/format'
-import { durationTicks, linearScale, niceTicks, segmentPieces, trendDomain } from './chartScale'
+import {
+  durationTicks,
+  linearScale,
+  niceTicks,
+  segmentPieces,
+  trendDomain,
+  yearTicks,
+} from './chartScale'
 import { useElementWidth } from './useElementWidth'
 
 /** Drawn at the container's own width, so text keeps its CSS size. */
 const DEFAULT_WIDTH = 760
 const MIN_WIDTH = 280
 /** The right margin holds the latest value's label (at least this wide). */
-const MARGIN = { top: 22, right: 64, bottom: 34, left: 58 }
-const NARROW_MARGIN = { top: 22, right: 52, bottom: 34, left: 50 }
+const MARGIN = { right: 64, bottom: 34, left: 58 }
+const NARROW_MARGIN = { right: 52, bottom: 34, left: 50 }
+/**
+ * Above the plot: room for the highest point, or for a gap's "No data"
+ * label (review round 7: 75px stood empty over a phone's chart).
+ */
+const TOP = 8
+const TOP_WITH_GAP_LABEL = 22
 /** The right margin when no end label is drawn: room for the last point. */
 const NO_LABEL_RIGHT = 20
-/** Room each x-axis year label needs. */
-const MIN_YEAR_TICK_SPACING = 52
 /**
- * The last regular year tick stays at least this share of a step before the
- * last year, which is always labeled (review round 6: "2021 2025" touched on
- * a phone).
+ * A trend whose years are closer than this draws points only where a split
+ * trend does (review round 7: on a phone 23 of them nearly touched).
  */
-const LAST_TICK_GAP = 0.75
+const MIN_POINT_SPACING = 18
 /** A split trend labels its lines' ends when it has at most this many lines. */
 const MAX_END_LABELS = 4
 /** Approximate width of one end-label character (13px text), for its margin. */
@@ -59,9 +70,10 @@ const END_LABEL_CHAR = 7.4
 const MIN_END_LABEL_GAP = 16
 /**
  * Each line's dash pattern, in series order, so identity never rests on
- * colour alone (the colours are `--series-1`…`--series-6`).
+ * colour alone (the colours are `--series-1`…`--series-6`). None is dotted:
+ * dots lead to and from a partial year (review round 7).
  */
-const SERIES_DASHES = ['none', '7 5', '2 4', '10 4 2 4', '14 6', '4 3']
+const SERIES_DASHES = ['none', '7 5', '14 4', '10 4 2 4', '14 4 2 4 2 4', '4 5']
 /** The dotted connector to and from a partial-year point, in any series. */
 const PARTIAL_DASH = '1 5'
 
@@ -163,7 +175,6 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
   const width = Math.max(measuredWidth, MIN_WIDTH)
   const narrow = width < 520
   const height = narrow ? 260 : 360
-  const baseMargin = narrow ? NARROW_MARGIN : MARGIN
   const single = series.length === 1
 
   const lines = useMemo(
@@ -192,6 +203,10 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
     const points = allPoints.filter((point) => point.year === year)
     return points.every((point) => point.estimate == null) ? [points[0] as TrendPoint] : []
   })
+  const baseMargin = {
+    ...(narrow ? NARROW_MARGIN : MARGIN),
+    top: unavailable.length > 0 ? TOP_WITH_GAP_LABEL : TOP,
+  }
   const minYear = years[0] as number
   const maxYear = years[years.length - 1] as number
 
@@ -252,18 +267,8 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
   const yTickLabels = isDuration(unit)
     ? yTicks.map((tick) => formatClockTick(tick, yTicks))
     : formatAxisTicks(yTicks, unit)
-  const maxXTicks = Math.max(
-    2,
-    Math.floor((width - margin.left - margin.right) / MIN_YEAR_TICK_SPACING),
-  )
-  const xTickStep = Math.max(1, Math.ceil((maxYear - minYear) / Math.min(8, maxXTicks)))
-  const xTicks = years.filter(
-    (year) =>
-      year === maxYear ||
-      ((year - minYear) % xTickStep === 0 && maxYear - year >= xTickStep * LAST_TICK_GAP),
-  )
-
   const yearWidth = years.length > 1 ? x(minYear + 1) - x(minYear) : 40
+  const xTicks = yearTicks(years, yearWidth)
   const plotTop = margin.top
   const plotBottom = height - margin.bottom
 
@@ -481,9 +486,10 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
                 .filter((segment) => segment.length === 1)
                 .flatMap((segment) => segment.map((point) => point.year)),
             )
-            // A split trend's lines carry points only where a reader needs one.
+            // A split trend's lines, or one whose points would nearly touch,
+            // carry points only where a reader needs one.
             const marked = (year: number) =>
-              single ||
+              (single && yearWidth >= MIN_POINT_SPACING) ||
               year === activeYear ||
               year === lastYear ||
               partial(year) ||

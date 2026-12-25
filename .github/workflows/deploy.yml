@@ -345,8 +345,13 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # SITE_ORIGIN gives shared links' preview picture its full address. It is
+      # the repository variable, set after the first verified deploy
+      # (docs/deployment.md, owner step 4.1): empty until then, which builds too.
       - name: Build the SPA (same-origin)
         working-directory: frontend
+        env:
+          SITE_ORIGIN: ${{ vars.PUBLIC_BASE_URL }}
         run: |
           npm ci
           npm run build

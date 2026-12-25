@@ -13,7 +13,7 @@
  * analyses. The already-fetched result is seeded into the query cache under
  * the canonical key, so the rewrite never refetches.
  */
-import { useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -36,6 +36,7 @@ import type {
   CompareResponse,
   EstimateResponse,
   Operation,
+  PopulationRequest,
   TrendResponse,
 } from '../api/types'
 import { isOperation } from '../api/types'
@@ -80,6 +81,7 @@ import { combineYearsLink } from '../features/results/combineYears'
 import { coverageNotes } from '../features/results/coverage'
 import { participantsLink } from '../features/results/participantsLink'
 import { splitComparison } from '../features/results/splitComparison'
+import { useNarrowScreen } from '../features/results/useNarrowScreen'
 
 type ParsedLink =
   | { invalid: string }
@@ -178,6 +180,12 @@ const LOADING_MESSAGES: Record<Operation, string> = {
   estimate: 'Working out the number…',
   trend: 'Working out the trend…',
   compare: 'Comparing the two groups…',
+}
+/** What a result's card is called, for screen readers. */
+const RESULT_REGIONS: Record<Operation, string> = {
+  estimate: 'Estimate',
+  trend: 'Trend',
+  compare: 'Group estimates',
 }
 const SPLIT_LOADING_MESSAGE = 'Working out a line for each group…'
 const UNKNOWN_SPLIT = 'It splits the trend into groups that this data release does not offer.'
@@ -294,37 +302,47 @@ function AnalysisRunner({
         })
 
   const splitPhrase = resolved ? `by ${resolved.choice.label.toLowerCase()}` : null
-  // More groups than the subtitle names: it says what they differ in
+  // More groups than the page's title names: it says what they differ in
   // (review round 7: "4 groups" said nothing).
   const splitUnnamed = resolved !== null && resolved.options.length > 3
-  // The subtitle names a comparison's shared filters: they restrict both
+  // The filters every group of a split trend shares.
+  const sharedBySplit = { ...spec.population } as Record<string, unknown>
+  if (resolved !== null) {
+    for (const name of choiceDimensions(resolved.choice.by)) delete sharedBySplit[name]
+  }
+  // The heading names a comparison's shared filters: they restrict both
   // groups and must be named with the result, not only inside its collapsed
   // panels (review round 3).
-  const heading = resultHeading(operation, spec, activityLabel)
-  if (resolved !== null) {
-    // The groups say who; the population is named only when it narrows them.
-    const groups = resolved.options.map((option) => option.label)
-    const shared = { ...spec.population } as Record<string, unknown>
-    for (const name of choiceDimensions(resolved.choice.by)) delete shared[name]
-    const sharedPhrase = sharedPopulationPhrase({ ...spec, population: shared })
-    heading.eyebrow = `${heading.eyebrow} and ${resolved.choice.label.toLowerCase()}`
-    heading.subtitle = [
-      splitUnnamed ? `By ${resolved.choice.label.toLowerCase()}` : groups.join(', '),
-      sharedPhrase,
-      formatYears(spec.years),
-    ]
-      .filter((part) => part !== null)
-      .join(' · ')
-  }
+  const heading = resultHeading(
+    operation,
+    spec,
+    activityLabel,
+    resolved === null
+      ? null
+      : {
+          by: resolved.choice.by,
+          label: resolved.choice.label,
+          shared: sharedBySplit as PopulationRequest,
+        },
+  )
 
-  // A split trend's title names its groups, as its subtitle does.
+  // A split trend's title names its groups, up to three.
   const title =
     resolved !== null
       ? [
           activityName(activityLabel),
-          heading.subtitle.replaceAll(' · ', ' — '),
+          splitUnnamed
+            ? `By ${resolved.choice.label.toLowerCase()}`
+            : resolved.options.map((option) => option.label).join(', '),
+          sharedPopulationPhrase({ ...spec, population: sharedBySplit })?.replaceAll(
+            ' · ',
+            ' — ',
+          ),
+          formatYears(spec.years),
           ...(splitUnnamed ? [] : [splitPhrase]),
-        ].join(' — ')
+        ]
+          .filter((part) => part != null)
+          .join(' — ')
       : analysisTitle(operation, spec, activityLabel)
 
   useEffect(() => {
@@ -387,6 +405,7 @@ function AnalysisRunner({
     meta.data !== undefined && waking ? WAKING_LOADING_MESSAGE : announcedLoadingMessage
 
   const retryMeta = () => retry(() => refetchFailed(meta, populationMetadata))
+  const narrow = useNarrowScreen()
 
   if (splitUnusable) return <InvalidLink message={UNKNOWN_SPLIT} />
   // A paused quota or an incompatible API replaces the whole page.
@@ -399,97 +418,123 @@ function AnalysisRunner({
     )
   }
 
+  const trendAnswered = trendPath !== null && query.data !== undefined && !query.isError
+  // On a phone the buttons follow the chart, so the answer comes first
+  // (review round 7), and lead with the next question, every year (review
+  // round 6); on a wide screen they sit above it.
+  const actions = (
+    <div className="analysis-actions">
+      {narrow && trendAnswered ? (
+        <Link className="btn analysis-actions__next" to={trendPath}>
+          See every year, {allYears}
+        </Link>
+      ) : null}
+      <ShareButton />
+      <Link className="btn btn--small" to={adjustHref}>
+        Change this chart
+      </Link>
+      {!narrow && trendPath !== null ? (
+        <Link className="btn btn--small" to={trendPath}>
+          View {allYears} trend
+        </Link>
+      ) : null}
+    </div>
+  )
+
+  let region = 'Loading'
+  let body: ReactNode = null
+  if (metaFailed) {
+    // The analysis query is version-keyed on /meta and stays disabled
+    // while it has no version tag — a failing /meta must surface here,
+    // or a cold deep link would show the loading state forever.
+    region = 'Problem'
+    body = <ErrorPanel error={metaError} onRetry={retryMeta} />
+  } else if (meta.data === undefined || query.isPending) {
+    // Not a live region itself: the persistent one below announces each
+    // state once (a second region with the same text is read twice).
+    body = (
+      <LoadingPanel
+        announce={false}
+        message={loadingMessage}
+        hint={
+          meta.data !== undefined && !waking
+            ? 'The first time can take up to a minute; after that it is nearly instant.'
+            : undefined
+        }
+      />
+    )
+  } else if (query.isError) {
+    region = 'Problem'
+    body = (
+      <ErrorPanel
+        error={query.error}
+        onRetry={() => retry(() => query.refetch())}
+        adjustHref={adjustHref}
+      />
+    )
+  } else if (query.series !== undefined && resolved) {
+    region = 'Trend by group'
+    body = (
+      <SplitTrendView
+        series={resolved.options.map((option, index): SplitSeries => ({
+          label: option.label,
+          filters: option.population,
+          result: query.series?.[index] as TrendResponse,
+          partial2020: partialQueries[index]?.data?.data,
+        }))}
+        legendTitle={resolved.choice.label}
+        note={note}
+        coverage={coverage}
+        comparison={splitComparison(spec, resolved, query.series, meta.data.data.years)}
+      />
+    )
+  } else if (query.data !== undefined) {
+    region = RESULT_REGIONS[operation]
+    body = (
+      <ResultBody
+        operation={operation}
+        spec={spec}
+        result={query.data.data}
+        partial2020={partialQueries[0]?.data?.data}
+        note={note}
+        coverage={coverage}
+        combine={combineYearsLink(operation, spec, meta.data.data.years)}
+      />
+    )
+  }
+
   return (
     <div className="analysis-page">
-      <header className="analysis-header">
-        <div>
-          <p className="eyebrow">{heading.eyebrow}</p>
-          <h1 tabIndex={-1}>{heading.title}</h1>
-          <p className="analysis-header__details">{heading.subtitle}</p>
+      {resettled || !narrow ? (
+        <div className="analysis-bar">
           {resettled ? (
-            <p className="analysis-header__note" data-testid="resettled-note">
+            <p className="analysis-bar__note" data-testid="resettled-note">
               This link was made with older settings. It now uses the site's current ones, so
               its numbers may differ slightly from when it was shared.
             </p>
           ) : null}
+          {narrow ? null : actions}
         </div>
-        <div className="analysis-header__actions">
-          <ShareButton />
-          <Link className="btn btn--small" to={adjustHref}>
-            Change this chart
-          </Link>
-          {trendPath !== null ? (
-            <Link className="btn btn--small analysis-header__trend" to={trendPath}>
-              View {allYears} trend
-            </Link>
-          ) : null}
-        </div>
-      </header>
-
-      {metaFailed ? (
-        // The analysis query is version-keyed on /meta and stays disabled
-        // while it has no version tag — a failing /meta must surface here,
-        // or a cold deep link would show the loading state forever.
-        <ErrorPanel error={metaError} onRetry={retryMeta} />
-      ) : meta.data === undefined || query.isPending ? (
-        // Not a live region itself: the persistent one below announces each
-        // state once (a second region with the same text is read twice).
-        // In the result's own card, at a chart's height, so nothing jumps
-        // when the chart arrives (review round 4).
-        <section className="card result-card result-card--loading" aria-label="Loading">
-          <LoadingPanel
-            announce={false}
-            message={loadingMessage}
-            hint={
-              meta.data !== undefined && !waking
-                ? 'The first time can take up to a minute; after that it is nearly instant.'
-                : undefined
-            }
-          />
-        </section>
-      ) : query.isError ? (
-        <ErrorPanel
-          error={query.error}
-          onRetry={() => retry(() => query.refetch())}
-          adjustHref={adjustHref}
-        />
-      ) : query.series !== undefined && resolved ? (
-        <SplitTrendView
-          series={resolved.options.map((option, index): SplitSeries => ({
-            label: option.label,
-            filters: option.population,
-            result: query.series?.[index] as TrendResponse,
-            partial2020: partialQueries[index]?.data?.data,
-          }))}
-          legendTitle={resolved.choice.label}
-          note={note}
-          coverage={coverage}
-          comparison={
-            meta.data
-              ? splitComparison(spec, resolved, query.series, meta.data.data.years)
-              : null
-          }
-        />
-      ) : query.data !== undefined ? (
-        <ResultBody
-          operation={operation}
-          spec={spec}
-          result={query.data.data}
-          partial2020={partialQueries[0]?.data?.data}
-          note={note}
-          coverage={coverage}
-          combine={meta.data ? combineYearsLink(operation, spec, meta.data.data.years) : null}
-        />
       ) : null}
-      {/* On a phone the next question, every year, follows the answer
-          instead of crowding the buttons above it (review round 6). */}
-      {trendPath !== null && query.data !== undefined && !query.isError ? (
-        <p className="analysis-next">
-          <Link className="btn" to={trendPath}>
-            See every year, {allYears}
-          </Link>
-        </p>
-      ) : null}
+      {/* One card from loading to answer, so its heading keeps the focus it
+          was given and nothing jumps when the chart arrives (review round 4:
+          it loads at a chart's height). The heading is in it, small, over
+          the answer (review round 7: the topic was larger than the answer,
+          and a picture of the card did not say whom it covers). */}
+      <section
+        className={`card result-card${region === 'Loading' ? ' result-card--loading' : ''}`}
+        aria-label={region}
+      >
+        <header className="analysis-header">
+          <h1 tabIndex={-1}>{heading.title}</h1>
+          {/* A line may end with a dot, never begin with one. */}
+          <p className="analysis-header__details">
+            {heading.details.replaceAll(' · ', '\u00a0· ')}
+          </p>
+        </header>
+        {body}
+      </section>
+      {narrow ? actions : null}
       {/* Persistent live region: reliably announces the start and end of a
           potentially ~10 s computation (content mounted with its text
           already present is often not announced by screen readers). */}

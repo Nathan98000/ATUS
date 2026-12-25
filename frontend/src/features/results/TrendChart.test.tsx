@@ -2,9 +2,9 @@
  * The 2020-gap behavior is a correctness requirement: unavailable years must
  * render as a labeled gap — no connecting line, no interpolation, no zero.
  */
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { TrendPoint } from '../../api/types'
 import { trendLeisureFixture } from '../../test/fixtures'
@@ -233,6 +233,58 @@ describe('TrendChart partial years and split lines (review round 4)', () => {
     expect(
       legend.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+  })
+})
+
+describe('a chart of newspaper quality (review round 7)', () => {
+  const trend = (width: number, years: readonly TrendPoint[]) => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, width, 360),
+    )
+    render(
+      <TrendChart
+        series={[{ label: 'All', points: years }]}
+        unit="minutes_per_day"
+        measureLabel="Average time per day"
+      />,
+    )
+    return screen.queryAllByTestId(/^point-/).map((point) => point.dataset.testid)
+  }
+
+  it('draws only the last year’s point where they would nearly touch', () => {
+    // 22 full years on a phone (2020 has no estimate here).
+    expect(trend(311, points)).toEqual(['point-2025'])
+  })
+
+  it('draws every point with room for it, a phone’s short trend included', () => {
+    expect(trend(1097, points)).toHaveLength(22)
+    cleanup()
+    expect(trend(311, points.slice(-5))).toHaveLength(5)
+  })
+
+  it('dots no line of a split trend: dots lead to and from 2020', () => {
+    const { container } = render(
+      <TrendChart
+        series={['A', 'B', 'C', 'D', 'E', 'F'].map((label) => ({ label, points }))}
+        unit="minutes_per_day"
+        measureLabel="Average time per day"
+      />,
+    )
+    const dashes = Array.from(container.querySelectorAll('.series-key .chart-line'), (line) =>
+      line.getAttribute('stroke-dasharray'),
+    )
+    expect(new Set(dashes).size).toBe(6)
+    // Every pattern begins with a dash, not a dot.
+    expect(dashes.every((dash) => dash === 'none' || Number(dash?.split(' ')[0]) >= 4)).toBe(
+      true,
+    )
   })
 })
 

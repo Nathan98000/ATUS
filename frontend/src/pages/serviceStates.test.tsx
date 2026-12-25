@@ -1493,7 +1493,9 @@ describe('static snapshot and prewake', () => {
     expect(within(chart).getByText(/^In 2025, men spent /)).toBeInTheDocument()
     expect(within(chart).getByRole('application')).toBeInTheDocument()
     expect(
-      within(chart).getByText('2020 (hollow points) is a partial year.', { exact: false }),
+      within(chart).getByText('2020 (hollow points, dotted lines) is a partial year.', {
+        exact: false,
+      }),
     ).toBeInTheDocument()
     expect(within(chart).getByRole('link', { name: 'Open this chart' })).toHaveAttribute(
       'href',

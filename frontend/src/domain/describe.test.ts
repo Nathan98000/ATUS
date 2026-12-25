@@ -4,6 +4,7 @@ import type {
   CompareRequest,
   CompareResponse,
   EstimateResponse,
+  PopulationRequest,
   TrendResponse,
 } from '../api/types'
 import {
@@ -359,23 +360,21 @@ describe('splitActivityLabel', () => {
 })
 
 describe('resultHeading', () => {
-  it('says the statistic, the activity, and the rest once', () => {
+  it('says the activity, the statistic, and the rest once', () => {
     expect(resultHeading('estimate', estimateSleepFixture.spec as never, 'Sleeping')).toEqual({
-      eyebrow: 'Average time per day',
       title: 'Sleeping',
-      subtitle: 'Ages 25–54 · 2025',
+      details: 'Average time per day · Ages 25–54 · 2025',
     })
   })
 
-  it('drops a definition qualifier and names a trend by year', () => {
+  it('drops a definition qualifier and says whom an unfiltered chart covers', () => {
     const heading = resultHeading(
       'trend',
       trendLeisureFixture.spec as never,
       trendLeisureFixture.activity.label,
     )
-    expect(heading.eyebrow).toBe('Average time per day, by year')
     expect(heading.title).toBe('Leisure and sports')
-    expect(heading.subtitle).toBe('Everyone age 15 and over · 2003–2025')
+    expect(heading.details).toBe('Average time per day · Americans age 15 and over · 2003–2025')
   })
 
   it('offers one preset per name, the BLS-table one where two share it', () => {
@@ -391,6 +390,22 @@ describe('resultHeading', () => {
     expect(activityName(presets[1]?.label as string)).toBe('Eating and drinking')
   })
 
+  it('names what a split trend’s groups differ in, and the filters they share', () => {
+    const spec = trendLeisureFixture.spec as never
+    const heading = (by: string, label: string, shared: PopulationRequest) =>
+      resultHeading('trend', spec, 'Sleeping', { by, label, shared }).details
+    expect(heading('education_level', 'Education', {})).toBe(
+      'Average time per day by education · Americans age 15 and over · 2003–2025',
+    )
+    expect(heading('sex', 'Sex', { age_min: 65 })).toBe(
+      'Average time per day by sex · Ages 65 and over · 2003–2025',
+    )
+    // Age groups need not cover everyone aged 15 and over.
+    expect(heading('age', 'Age', {})).toBe(
+      'Average time per day by age · Americans · 2003–2025',
+    )
+  })
+
   it("names a comparison's groups in the title and its shared filters below", () => {
     const spec = {
       activity: { preset: 'sleep' },
@@ -403,8 +418,43 @@ describe('resultHeading', () => {
     }
     expect(resultHeading('compare', spec as never, 'Sleeping')).toMatchObject({
       title: 'Sleeping: Men vs Women',
-      subtitle: 'Both groups: Ages 65 and over · 2025',
+      details: 'Average time per day · Both groups: Ages 65 and over · 2025',
     })
+    expect(
+      resultHeading('compare', { ...spec, population: {} } as never, 'Sleeping').details,
+    ).toBe('Average time per day · Americans age 15 and over · 2025')
+    const byAge = {
+      ...spec,
+      population: {},
+      group_a: { age_max: 24 },
+      group_b: { age_min: 65 },
+    }
+    expect(resultHeading('compare', byAge as never, 'Sleeping').details).toBe(
+      'Average time per day · Americans · 2025',
+    )
+  })
+
+  it('joins the built-in groups by children at home, and only those (review round 7)', () => {
+    const spec = {
+      activity: { preset: 'housework' },
+      years: [2025],
+      group_a: { has_household_children: true },
+      group_b: { has_household_children: false },
+      label_a: 'With children at home',
+      label_b: 'Without children at home',
+    }
+    const title = (change: object) =>
+      resultHeading('compare', { ...spec, ...change } as never, 'Housework').title
+    expect(title({})).toBe('Housework: with and without children at home')
+    // A link's own label stays as written (R14)…
+    expect(title({ label_a: 'Parents' })).toBe('Housework: Parents vs Without children at home')
+    // …and so do groups that differ in more than that.
+    expect(
+      title({
+        group_a: { has_household_children: true, sex: 'male' },
+        label_a: 'Men · with children at home',
+      }),
+    ).toBe('Housework: Men · with children at home vs Without children at home')
   })
 })
 
@@ -511,7 +561,7 @@ describe('describeDifference', () => {
     expect(described.interval).toBe('95% confidence interval: 3m to 19m')
   })
 
-  it('says when the confidence interval includes zero (review round 4)', () => {
+  it('says there was no clear difference when the interval includes zero', () => {
     const straddling: CompareResponse = {
       ...compareChildrenFixture,
       difference: {
@@ -525,9 +575,134 @@ describe('describeDifference', () => {
     expect(described.includesZero).toBe(true)
     // Whole minutes: "less" and "more" already tell the ends apart.
     expect(described.interval).toBe('95% confidence interval: 4m less to 4m more')
-    expect(described.sentence).toMatch(
-      /, but the 95% confidence interval for the difference includes zero\.$/,
+    // The line under the bars keeps the estimate the sentence leaves out.
+    expect(described.amount).toBe(
+      'less than a minute more a day for Household children present',
     )
+    // A link's own labels only ever follow "for" (R14).
+    expect(described.sentence).toBe(
+      'In 2025, average time a day spent on household activities was not clearly different ' +
+        'for Household children present and for No household children.',
+    )
+  })
+
+  describe('no clear difference between built-in groups (review round 7, D3 revisited)', () => {
+    const sentence = (
+      groupA: PopulationRequest,
+      groupB: PopulationRequest,
+      measure = 'average_minutes_per_day',
+      shared: PopulationRequest = {},
+    ) => {
+      const { group_a: a, group_b: b } = compareChildrenFixture
+      const group = (base: typeof a, filters: PopulationRequest) => ({
+        ...base,
+        activity: { ...base.activity, label: 'Volunteer Activities' },
+        spec: { ...base.spec, population: { ...shared, ...filters } },
+      })
+      return describeDifference(
+        {
+          ...compareChildrenFixture,
+          measure,
+          label_a: populationPhrase(groupA),
+          label_b: populationPhrase(groupB),
+          group_a: group(a, groupA),
+          group_b: group(b, groupB),
+          difference: {
+            ...compareChildrenFixture.difference,
+            value: -0.4,
+            ci_lower: -4,
+            ci_upper: 3.6,
+          },
+        } as CompareResponse,
+        {
+          activity: { include: ['15'] },
+          years: [2025],
+          population: shared,
+          group_a: groupA,
+          group_b: groupB,
+        } as CompareRequest,
+      ).sentence
+    }
+    const men: PopulationRequest = { sex: 'male' }
+    const women: PopulationRequest = { sex: 'female' }
+    const weekday: PopulationRequest = { day_type: 'weekday' }
+    const weekend: PopulationRequest = { day_type: 'weekend' }
+
+    it('joins people with and without children at home', () => {
+      expect(
+        sentence({ has_household_children: true }, { has_household_children: false }),
+      ).toBe(
+        'In 2025, there was no clear difference in time spent volunteering between people ' +
+          'with and without children under 18 at home.',
+      )
+      // Not where another clause comes first.
+      expect(
+        sentence(
+          { has_household_children: true },
+          { has_household_children: false },
+          undefined,
+          {
+            education_level: 'bachelor_or_higher',
+          },
+        ),
+      ).toContain(
+        "between people with a bachelor's degree or higher and with children under 18 at home " +
+          "and people with a bachelor's degree or higher and without children under 18 at home.",
+      )
+    })
+
+    it.each([
+      [
+        'average_minutes_per_day',
+        'there was no clear difference in time spent volunteering between men and women.',
+      ],
+      [
+        'participation_rate',
+        'there was no clear difference between men and women in the share who spent time volunteering on an average day.',
+      ],
+      [
+        'average_minutes_per_participant',
+        'there was no clear difference between men and women in the time spent volunteering among those who did any on a given day.',
+      ],
+      [
+        'participants_per_day',
+        'there was no clear difference between men and women in the number who spent time volunteering on an average day.',
+      ],
+    ])('says it of two groups of people: %s', (measure, expected) => {
+      expect(sentence(men, women, measure)).toBe(`In 2025, ${expected}`)
+    })
+
+    it.each([
+      [
+        'average_minutes_per_day',
+        'there was no clear difference in the time men spent volunteering between weekdays and weekend days.',
+      ],
+      [
+        'participation_rate',
+        'there was no clear difference between weekdays and weekend days in the share of men who spent time volunteering.',
+      ],
+      [
+        'average_minutes_per_participant',
+        'among men who spent any time volunteering, there was no clear difference between weekdays and weekend days in the time spent on it.',
+      ],
+      [
+        'participants_per_day',
+        'there was no clear difference between weekdays and weekend days in the number of men who spent time volunteering.',
+      ],
+    ])('says it of the same people on different days: %s', (measure, expected) => {
+      expect(sentence(weekday, weekend, measure, men)).toBe(`In 2025, ${expected}`)
+    })
+
+    it('names the days both groups are restricted to, and days that differ', () => {
+      expect(sentence(men, women, undefined, weekend)).toBe(
+        'In 2025, there was no clear difference in time spent volunteering on weekend days ' +
+          'between men and women.',
+      )
+      expect(sentence({ ...men, ...weekday }, { ...women, ...weekend })).toBe(
+        'In 2025, there was no clear difference in time spent volunteering between men on ' +
+          'weekdays and women on weekend days.',
+      )
+    })
   })
 
   it('spans both groups when the interval includes zero', () => {

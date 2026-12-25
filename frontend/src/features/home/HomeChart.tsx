@@ -69,7 +69,8 @@ export function HomeChart({ years }: { years: readonly number[] }) {
         </p>
       ) : null}
       <p className="home-chart__small-print">
-        Average time per day. {hasPartial ? '2020 (hollow points) is a partial year. ' : ''}
+        Average time per day.{' '}
+        {hasPartial ? '2020 (hollow points, dotted lines) is a partial year. ' : ''}
         <Link
           to={analysisPath('trend', specs.trend, {
             by: HOME_CHART.split.by,

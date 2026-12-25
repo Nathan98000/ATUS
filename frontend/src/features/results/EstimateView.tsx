@@ -69,46 +69,44 @@ export function EstimateView({
   const noneDidIt = result.n_participants === 0
 
   return (
-    <div className="result-stack">
-      <section className="card result-card" aria-label="Estimate">
-        {interpretation ? <p className="result-lead">{interpretation}</p> : null}
-        {noneDidIt ? notes : null}
-        <div className="estimate-hero">
-          <div className="stat-block">
-            <span className="stat-value">{formatted.primary}</span>
-            <span className="stat-secondary">{valueCaption(result)}</span>
-            {ci_lower != null && ci_upper != null ? (
-              <>
-                <p className="stat-uncertainty">
-                  {confidenceIntervalName(confidence_level, true)}:{' '}
-                  <b>{formatReadableInterval(ci_lower, ci_upper, unit)}</b>
-                </p>
-                <p className="stat-help">
-                  <IntervalHelp level={confidence_level} />
-                </p>
-              </>
-            ) : (
+    <>
+      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
+      {noneDidIt ? notes : null}
+      <div className="estimate-hero">
+        <div className="stat-block">
+          <span className="stat-value">{formatted.primary}</span>
+          <span className="stat-secondary">{valueCaption(result)}</span>
+          {ci_lower != null && ci_upper != null ? (
+            <>
               <p className="stat-uncertainty">
-                No confidence interval is available for this estimate.
+                {confidenceIntervalName(confidence_level, true)}:{' '}
+                <b>{formatReadableInterval(ci_lower, ci_upper, unit)}</b>
               </p>
-            )}
-          </div>
-          <EstimateFigure result={result} />
+              <p className="stat-help">
+                <IntervalHelp level={confidence_level} />
+              </p>
+            </>
+          ) : (
+            <p className="stat-uncertainty">
+              No confidence interval is available for this estimate.
+            </p>
+          )}
         </div>
-        {participantsPath != null ? (
-          <p className="participants-link" data-testid="participants-link">
-            Most people surveyed did none of this on their diary day.{' '}
-            <Link to={participantsPath}>See the average for only the people who did →</Link>
-          </p>
-        ) : null}
-        {noneDidIt ? null : notes}
-        <ChartFootnote
-          notes={note != null ? [note] : []}
-          coverage={coverage}
-          sample={sampleNote(result, result.measure)}
-        />
-      </section>
-    </div>
+        <EstimateFigure result={result} />
+      </div>
+      {participantsPath != null ? (
+        <p className="participants-link" data-testid="participants-link">
+          Most people surveyed did none of this on their diary day.{' '}
+          <Link to={participantsPath}>See the average for only the people who did →</Link>
+        </p>
+      ) : null}
+      {noneDidIt ? null : notes}
+      <ChartFootnote
+        notes={note != null ? [note] : []}
+        coverage={coverage}
+        sample={sampleNote(result, result.measure)}
+      />
+    </>
   )
 }
 

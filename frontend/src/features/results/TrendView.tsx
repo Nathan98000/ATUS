@@ -32,13 +32,25 @@ import { croppedScaleStart } from './chartScale'
 import { PARTIAL_YEAR, withPartial2020 } from './partial2020'
 import { TrendChart } from './TrendChart'
 
-/** The small print for a 2020 drawn from its partial-year estimate. */
-function PartialNote() {
+/**
+ * The small print for a 2020 drawn from its partial-year estimate, and what
+ * the dotted lines beside it are (review round 7), as far as there are any.
+ */
+function PartialNote({ points }: { points: readonly TrendPoint[] }) {
+  const drawn = (year: number) =>
+    points.some((point) => point.year === year && point.estimate != null)
+  const before = drawn(PARTIAL_YEAR - 1)
+  const after = drawn(PARTIAL_YEAR + 1)
   return (
     <span data-testid="partial-note">
       <span className="chart-key__swatch chart-key__swatch--partial" aria-hidden="true" />
       <b>{PARTIAL_YEAR} (hollow point) is a partial year:</b> the survey paused from March 18 to
       May 9 because of COVID-19, so it may not compare exactly with other years.
+      {before && after
+        ? ' Dotted lines lead to and from it.'
+        : before || after
+          ? ` The dotted line leads ${before ? 'to' : 'from'} it.`
+          : ''}
     </span>
   )
 }
@@ -89,70 +101,66 @@ export function TrendView({
   const lines = [{ label: measureLabel, points, partialYears }]
 
   return (
-    <div className="result-stack">
-      <section className="card result-card" aria-label="Trend">
-        {interpretation ? <p className="result-lead">{interpretation}</p> : null}
-        <TrendChart series={lines} unit={unit} measureLabel={measureLabel} />
-        <WarningBanner warnings={result.warnings} notes={few === null ? [] : [few]} />
-        <ChartFootnote
-          scaleStart={croppedScaleStart(lines, unit)}
-          range={
-            hasBand
-              ? { mark: 'band', level: firstEstimate?.confidence_level ?? null }
-              : undefined
-          }
-          notes={[
-            ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
-            ...unavailable.map((point) => <GapNote key={point.year} point={point} />),
-            ...(note != null ? [note] : []),
-          ]}
-          coverage={coverage}
-        />
-        {/* Hidden by its wrapper: a table ignores the 1px width, and would
+    <>
+      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
+      <TrendChart series={lines} unit={unit} measureLabel={measureLabel} />
+      <WarningBanner warnings={result.warnings} notes={few === null ? [] : [few]} />
+      <ChartFootnote
+        scaleStart={croppedScaleStart(lines, unit)}
+        range={
+          hasBand ? { mark: 'band', level: firstEstimate?.confidence_level ?? null } : undefined
+        }
+        notes={[
+          ...(partialYears.length > 0 ? [<PartialNote key="partial" points={points} />] : []),
+          ...unavailable.map((point) => <GapNote key={point.year} point={point} />),
+          ...(note != null ? [note] : []),
+        ]}
+        coverage={coverage}
+      />
+      {/* Hidden by its wrapper: a table ignores the 1px width, and would
             widen the page on a phone. */}
-        <div className="visually-hidden">
-          <table>
-            <caption>
-              {measureLabel} by year ({unitLabel(unit)})
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Year</th>
-                <th scope="col">Estimate</th>
-                <th scope="col">
-                  {confidenceIntervalName(firstEstimate?.confidence_level, true)}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((point) => (
-                <tr key={point.year}>
-                  <th scope="row">{yearHeader(point.year, partialYears)}</th>
-                  {point.estimate == null ? (
-                    <td colSpan={2}>
-                      No data. {presentUnavailableReason(point.unavailable_reason)}
+      <div className="visually-hidden">
+        <table>
+          <caption>
+            {measureLabel} by year ({unitLabel(unit)})
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              <th scope="col">Estimate</th>
+              <th scope="col">
+                {confidenceIntervalName(firstEstimate?.confidence_level, true)}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.year}>
+                <th scope="row">{yearHeader(point.year, partialYears)}</th>
+                {point.estimate == null ? (
+                  <td colSpan={2}>
+                    No data. {presentUnavailableReason(point.unavailable_reason)}
+                  </td>
+                ) : (
+                  <>
+                    <td>{formatEstimate(point.estimate.value, unit).primary}</td>
+                    <td>
+                      {point.estimate.ci_lower != null && point.estimate.ci_upper != null
+                        ? formatReadableInterval(
+                            point.estimate.ci_lower,
+                            point.estimate.ci_upper,
+                            unit,
+                          )
+                        : '—'}
                     </td>
-                  ) : (
-                    <>
-                      <td>{formatEstimate(point.estimate.value, unit).primary}</td>
-                      <td>
-                        {point.estimate.ci_lower != null && point.estimate.ci_upper != null
-                          ? formatReadableInterval(
-                              point.estimate.ci_lower,
-                              point.estimate.ci_upper,
-                              unit,
-                            )
-                          : '—'}
-                      </td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -212,65 +220,65 @@ export function SplitTrendView({
   )
 
   return (
-    <div className="result-stack">
-      <section className="card result-card" aria-label="Trend by group">
-        {interpretation ? <p className="result-lead">{interpretation}</p> : null}
-        <TrendChart
-          series={lines}
-          unit={unit}
-          measureLabel={measureLabel}
-          legendTitle={legendTitle}
-        />
-        {comparison ? (
-          <p className="split-comparison">
-            <Link to={comparison.path}>{comparison.text}</Link>
-          </p>
-        ) : null}
-        <WarningBanner warnings={warnings} notes={few === null ? [] : [few]} />
-        <ChartFootnote
-          scaleStart={croppedScaleStart(lines, unit)}
-          notes={[
-            ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
-            ...gaps.map((point) => <GapNote key={point.year} point={point} />),
-            ...(note != null ? [note] : []),
-          ]}
-          coverage={coverage}
-        />
-        <div className="visually-hidden">
-          <table>
-            <caption>
-              {measureLabel} by year and {legendTitle.toLowerCase()} ({unitLabel(unit)})
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Year</th>
-                {lines.map(({ label }) => (
-                  <th key={label} scope="col">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {years.map((year) => (
-                <tr key={year}>
-                  <th scope="row">{yearHeader(year, partialYears)}</th>
-                  {lines.map(({ label, points }) => {
-                    const estimate = points.find((point) => point.year === year)?.estimate
-                    return (
-                      <td key={label}>
-                        {estimate != null
-                          ? formatEstimate(estimate.value, unit).primary
-                          : 'No data'}
-                      </td>
-                    )
-                  })}
-                </tr>
+    <>
+      {interpretation ? <p className="result-lead">{interpretation}</p> : null}
+      <TrendChart
+        series={lines}
+        unit={unit}
+        measureLabel={measureLabel}
+        legendTitle={legendTitle}
+      />
+      {comparison ? (
+        <p className="split-comparison">
+          <Link to={comparison.path}>{comparison.text}</Link>
+        </p>
+      ) : null}
+      <WarningBanner warnings={warnings} notes={few === null ? [] : [few]} />
+      <ChartFootnote
+        scaleStart={croppedScaleStart(lines, unit)}
+        notes={[
+          ...(partialYears.length > 0
+            ? [<PartialNote key="partial" points={lines.flatMap((line) => line.points)} />]
+            : []),
+          ...gaps.map((point) => <GapNote key={point.year} point={point} />),
+          ...(note != null ? [note] : []),
+        ]}
+        coverage={coverage}
+      />
+      <div className="visually-hidden">
+        <table>
+          <caption>
+            {measureLabel} by year and {legendTitle.toLowerCase()} ({unitLabel(unit)})
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              {lines.map(({ label }) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+            </tr>
+          </thead>
+          <tbody>
+            {years.map((year) => (
+              <tr key={year}>
+                <th scope="row">{yearHeader(year, partialYears)}</th>
+                {lines.map(({ label, points }) => {
+                  const estimate = points.find((point) => point.year === year)?.estimate
+                  return (
+                    <td key={label}>
+                      {estimate != null
+                        ? formatEstimate(estimate.value, unit).primary
+                        : 'No data'}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }

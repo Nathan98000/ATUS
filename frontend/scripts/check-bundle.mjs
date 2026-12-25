@@ -17,7 +17,8 @@
  *    security headers and cache rules ADR-011 relies on;
  * 5. `dist/openapi.json`, the published API schema (ADR-011), is missing or
  *    is not byte for byte `frontend/openapi.json` (the build copies it), or
- *    `dist/api/` exists (the edge Worker answers every /api path first).
+ *    `dist/api/` exists (the edge Worker answers every /api path first);
+ * 6. `index.html` names no share image (`og:image`), or one `dist/` lacks.
  *
  * Usage: node scripts/check-bundle.mjs [distDir]   (default: dist)
  * Needs Node >= 22.18 (it imports src/deploy/staticHeaders.ts directly).
@@ -176,6 +177,16 @@ if (existsSync(join(dist, 'api'))) {
   findings.push(
     'dist/api/ exists, but /api belongs to the edge Worker (static files there are never served)',
   )
+}
+
+// 6. The picture a shared link shows.
+const shareImage = /<meta\s+property="og:image"\s+content="([^"]*)"/i.exec(index)?.[1]
+const shareImagePath =
+  shareImage === undefined ? null : new URL(shareImage, 'https://site.invalid').pathname
+if (shareImagePath === null) {
+  findings.push('index.html names no share image (og:image)')
+} else if (!existsSync(join(dist, shareImagePath))) {
+  findings.push(`index.html names a share image that ${dist}/ lacks: ${shareImagePath}`)
 }
 
 if (findings.length > 0) {

@@ -329,7 +329,7 @@ The workflows in `.github/workflows/` read exactly these names; nothing else is 
 
 1. **`PUBLIC_BASE_URL`** = `https://<worker>.<account-subdomain>.workers.dev`, set twice:
    - **now, as an environment variable of `production`** (step 4.2, "Environment variables"). The deploy job runs in that environment and reads it there: GitHub gives an environment variable precedence over a repository variable of the same name: "the environment-level variable takes precedence" ([configuration variable precedence](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), accessed 2026-10-21).
-   - **only after step 8 has verified the site, as a repository variable** (**Settings → Secrets and variables → Actions → Variables → New repository variable**). The monitors run as soon as it exists: they decide whether to run before they enter an environment, so only a repository variable starts them. Set earlier, every edge check would fail, and email you, every 30 minutes until the approved deploy has published the Worker and the snapshot.
+   - **only after step 8 has verified the site, as a repository variable** (**Settings → Secrets and variables → Actions → Variables → New repository variable**). The monitors run as soon as it exists: they decide whether to run before they enter an environment, so only a repository variable starts them. Set earlier, every edge check would fail, and email you, every 30 minutes until the approved deploy has published the Worker and the snapshot. The next deploy's build also reads it (as `SITE_ORIGIN`) to give the picture a shared link shows its full address, which X needs: the links of the first deploy show their title there without the picture.
 2. **Settings → Environments → New environment `production`:**
    - Required reviewers: yourself, with **Prevent self-review OFF** (otherwise nobody can approve).
    - Deployment branches and tags: "Selected branches and tags": `main` and the tag pattern `v*`.
@@ -616,7 +616,7 @@ Follow [Owner account setup](#owner-account-setup-19) in this order. Each step t
 1. `scripts/ops/release_manifest.py fetch` downloads the assets named in `releases/current.json` from the GitHub release. Each must have exactly the recorded size and SHA-256, and the artifact's own manifest must agree with `current.json`.
 2. It restores the dump into a `postgres:16` service with `atus restore-serving-db`, as a non-superuser `neondb_owner`. That applies `scripts/ops/roles.sql`, so `atus_api` has exactly its production privileges and role defaults; then it runs `VACUUM (ANALYZE)` and the restore checks.
 3. It pulls the pushed digest and runs it read-only: `--read-only`, every capability dropped, production mode, the release's `ATUS_EXPECTED_DATA_VERSION`, and generous per-client limits for the builder. The image must report `build` = `GITHUB_SHA`.
-4. It builds the same-origin SPA, then the snapshot step, the same command the local stack runs: `python scripts/build_snapshot.py --api-base <that API> --edge-secret-file <file> --requests-script frontend/scripts/snapshot-requests.mjs --api-build "$GITHUB_SHA" --data-version "$DATA_VERSION" --out frontend/dist/snap` (its stdout is `SNAPSHOT_ID`), then `--verify frontend/dist/snap`. Every analysis response must carry `X-Data-Version`, `X-Analytics-Version` and `X-Response-Format`, and every prewarmed spec must succeed on the release (no `--skip-refused`, which exists for the local stack's fixture data only).
+4. It builds the same-origin SPA (`SITE_ORIGIN` from the repository variable `PUBLIC_BASE_URL`), then the snapshot step, the same command the local stack runs: `python scripts/build_snapshot.py --api-base <that API> --edge-secret-file <file> --requests-script frontend/scripts/snapshot-requests.mjs --api-build "$GITHUB_SHA" --data-version "$DATA_VERSION" --out frontend/dist/snap` (its stdout is `SNAPSHOT_ID`), then `--verify frontend/dist/snap`. Every analysis response must carry `X-Data-Version`, `X-Analytics-Version` and `X-Response-Format`, and every prewarmed spec must succeed on the release (no `--skip-refused`, which exists for the local stack's fixture data only).
 5. It runs `npm run check:bundle` and checks the Workers static-asset limits (20,000 files, 25 MiB each), then hands `frontend/dist` to the deploy job as the artifact `site-dist`. The artifact is kept 30 days, the longest the deploy job can wait for your approval.
 
 The snapshot is built before anything deploys, so a failed restore or snapshot deploys nothing.
@@ -659,7 +659,7 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
    - run the first Worker deploy yourself (owner steps 1.3.3–1.3.4: build `frontend/dist` and run `npm ci` in `edge/` first; `RENDER_ORIGIN` must exist by then). Until step 5 the public hostname serves that build without a snapshot.
 5. Approve `deploy`. It deploys the same digest through the hook, publishes the Worker with the release vars and runs the smoke. Then `promote` tags that digest `live`.
 6. Point the service at `:live` (owner step 2.7). From then on nothing on Render names the bootstrap digest.
-7. After step 8 has verified the site, set the repository variable `PUBLIC_BASE_URL` (owner step 4.1). The monitors start with it.
+7. After step 8 has verified the site, set the repository variable `PUBLIC_BASE_URL` (owner step 4.1). The monitors start with it, and links shared from the next deploy on show their picture on X.
 
 ### 8. Prove the deployment
 
@@ -857,7 +857,7 @@ Secrets are generated into `~/.config/atus/edge.env` by `scripts/ops/gen_edge_se
 
 | Name | Kind and where | Your copy | Example | Rotation |
 |---|---|---|---|---|
-| `PUBLIC_BASE_URL` | variable of the environment `production` (the deploy job), and the **repository** variable (the monitors), set only after step 8 | — | `https://atus.<account-subdomain>.workers.dev` | never (every share link contains it); keep both copies equal |
+| `PUBLIC_BASE_URL` | variable of the environment `production` (the deploy job), and the **repository** variable (the monitors, and the build's `SITE_ORIGIN`), set only after step 8 | — | `https://atus.<account-subdomain>.workers.dev` | never (every share link contains it); keep both copies equal |
 | `CLOUDFLARE_API_TOKEN` | secret, `production` | none (Cloudflare shows it once) | Custom token: Workers Editor on the one Worker, this account only, 90-day TTL | [Rotation](#rotation), before it expires |
 | `CLOUDFLARE_ACCOUNT_ID` | secret, `production` (not sensitive) | — | 32 hex characters | never |
 | `RENDER_DEPLOY_HOOK_URL` | secret, `production` | none | `https://api.render.com/deploy/srv-<id>?key=<key>` | [Rotation](#rotation) |
@@ -871,6 +871,7 @@ Secrets are generated into `~/.config/atus/edge.env` by `scripts/ops/gen_edge_se
 **Which workflow uses which name.**
 
 - **`deploy.yml`, job `deploy` (environment `production`):** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (wrangler), `RENDER_DEPLOY_HOOK_URL` (the deploy), `RENDER_ORIGIN` (the build wait and the origin-lock check), `PUBLIC_BASE_URL` (the smoke; `production`'s copy) and, when set, `EDGE_OPS_TOKEN` (the smoke's budget read). No other job of any workflow can read them, except `api-switch` below; `tests/deploy/test_workflows.py` asserts it.
+- **`deploy.yml`, job `snapshot`:** `PUBLIC_BASE_URL` (the repository variable; empty before the first verified deploy), for the address of the picture shared links show.
 - **`deploy.yml`, job `api-switch` (environment `production`; operations `pause-api` and `resume-api` only):** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (`wrangler secret bulk`) and `PUBLIC_BASE_URL` (its check of `/api/_edge/health`). No Render secret.
 - **`edge-check.yml`, `deep-check.yml`:** `PUBLIC_BASE_URL` (the repository variable) only. The edge check calls `/api/_edge/health`; the deep check calls `/api/health`, and reads the `live` tag's commit with the run's own `GITHUB_TOKEN` (`packages: read`).
 - **`quota-report.yml` (environment `ops`):** `PUBLIC_BASE_URL` and `EDGE_OPS_TOKEN`, for `/api/_ops/budget`; optionally `CLOUDFLARE_ANALYTICS_TOKEN` and `CLOUDFLARE_ANALYTICS_ACCOUNT`, for the account's Worker requests today (Cloudflare's GraphQL Analytics API; without them that line is a SKIP).

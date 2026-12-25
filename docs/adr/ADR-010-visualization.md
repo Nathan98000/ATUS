@@ -48,5 +48,7 @@ aria-live description.
   2020 E2E journey).
 - Bundle stays small (whole app: 110.8 kB gzip, one chunk — no chart-library
   code splitting needed).
+- A dotted line means one thing, the way to and from a partial year: a split
+  trend's own dash patterns are all dashes (design review round 7).
 - New chart types are real work rather than a config object; acceptable —
   Phase 4 needs two, and the scale helpers are reusable.

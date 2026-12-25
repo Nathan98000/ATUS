@@ -1,8 +1,9 @@
 /**
  * scripts/check-bundle.mjs, the deploy-time guard on dist/: no baked-in
  * development API (F24), no inline code the CSP forbids, the <meta> CSP
- * backstop, the _headers rules, and the published OpenAPI schema. The last
- * test builds the real app and checks the result.
+ * backstop, the _headers rules, the published OpenAPI schema, and the
+ * picture a shared link shows. The last test builds the real app and checks
+ * the result.
  */
 import { spawnSync } from 'node:child_process'
 import {
@@ -32,14 +33,16 @@ const OPENAPI = readFileSync(join(FRONTEND, 'openapi.json'))
 const POLICY =
   headersForPath(parseHeadersFile(SITE_HEADERS), '/').get('content-security-policy') ?? ''
 const META = `<meta http-equiv="Content-Security-Policy" content="${metaContentSecurityPolicy(POLICY).replaceAll("'", '&#39;')}">`
+const SHARE_TAG = '<meta property="og:image" content="/share-image.png" />'
 
 const scratch: string[] = []
 
-function indexHtml({ meta = META, extra = '' } = {}): string {
+function indexHtml({ meta = META, share = SHARE_TAG, extra = '' } = {}): string {
   return [
     '<!doctype html><html><head>',
     meta,
     '<meta charset="UTF-8" />',
+    share,
     '<link rel="stylesheet" href="/boot.css" />',
     '<script type="module" crossorigin src="/assets/index-abc123.js"></script>',
     extra,
@@ -58,6 +61,7 @@ function distWith({
   mkdirSync(join(dist, 'assets'))
   writeFileSync(join(dist, 'assets', 'index-abc123.js'), code)
   writeFileSync(join(dist, 'index.html'), html)
+  writeFileSync(join(dist, 'share-image.png'), '')
   if (headers !== null) writeFileSync(join(dist, '_headers'), headers)
   if (openapi !== null) writeFileSync(join(dist, 'openapi.json'), openapi)
   return dist
@@ -116,6 +120,16 @@ describe('check-bundle.mjs', () => {
     ['a javascript: URL', '<a href="javascript:void(0)">x</a>', /javascript: URL/],
   ])('fails on %s in the HTML', (_label, extra, message) => {
     expectFailure(distWith({ html: indexHtml({ extra }) }), message)
+  })
+
+  it('requires the picture a shared link shows, at either form of its address', () => {
+    const site = SHARE_TAG.replace('content="', 'content="https://atus.example.dev')
+    expect(check(distWith({ html: indexHtml({ share: site }) })).status).toBe(0)
+    expectFailure(distWith({ html: indexHtml({ share: '' }) }), /names no share image/)
+    expectFailure(
+      distWith({ html: indexHtml({ share: SHARE_TAG.replace('share-image', 'old') }) }),
+      /names a share image that .* lacks: \/old\.png/,
+    )
   })
 
   it('ignores markup inside HTML comments', () => {

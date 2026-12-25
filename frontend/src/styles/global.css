@@ -1701,17 +1701,49 @@ details.panel > .panel__body {
 
 /* ---------- Analysis page ---------- */
 
-.analysis-header {
+/* Over the card: what a link's page has to say, and the buttons (which
+   follow the card on a phone). */
+.analysis-bar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  margin-bottom: 0.7rem;
+}
+
+/* A link written with settings the site no longer uses (review round 6). */
+.analysis-bar__note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  max-width: 40rem;
+}
+
+.analysis-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 1.1rem;
+  margin-left: auto;
+}
+
+/* The result's topic, one small line over its answer (review round 7: at
+   36px over the answer's 21px it was the louder of the two). */
+.analysis-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.65rem;
+  margin-bottom: 0.45rem;
 }
 
 .analysis-header h1 {
-  margin-bottom: 0.15rem;
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--accent);
 }
 
 /*
@@ -1724,57 +1756,14 @@ details.panel > .panel__body {
   overflow-wrap: anywhere;
 }
 
-.analysis-header > div {
+.analysis-header > * {
   min-width: 0;
 }
 
 .analysis-header__details {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--ink-faint);
-}
-
-/* A link written with settings the site no longer uses (review round 6). */
-.analysis-header__note {
-  margin: 0.45rem 0 0;
-  font-size: 0.85rem;
-  color: var(--ink-soft);
-  max-width: 40rem;
-}
-
-/* The trend of an estimate: a button beside the others on a wide screen,
-   after the answer on a phone (review round 6: three buttons wrapped to two
-   rows above it). */
-.analysis-next {
-  display: none;
-  margin: 1rem 0 0;
-}
-
-@media (max-width: 40rem) {
-  .analysis-header__trend {
-    display: none;
-  }
-  .analysis-next {
-    display: block;
-  }
-  .analysis-next .btn {
-    width: 100%;
-  }
-}
-
-/* What was measured, above a result's title: sentence case, in the accent. */
-.eyebrow {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--accent);
-  margin: 0 0 0.2rem;
-}
-
-.analysis-header__actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 .share-button {
@@ -1789,13 +1778,8 @@ details.panel > .panel__body {
   font-weight: 600;
 }
 
-.result-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-/* The result: its answer as the chart's title, the chart, its small print. */
+/* The result: its topic, its answer as the chart's title, the chart, its
+   small print. */
 .result-card {
   padding: 1.6rem 1.8rem 1.3rem;
 }
@@ -1804,8 +1788,11 @@ details.panel > .panel__body {
 .result-card--loading {
   min-height: 26rem;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+}
+
+.result-card--loading .loading-panel {
+  margin: auto;
 }
 
 /* A split trend's way to a confidence interval: a comparison in one year. */
@@ -1818,13 +1805,13 @@ details.panel > .panel__body {
 .result-lead {
   font-family: var(--font-display);
   font-stretch: 92%;
-  font-size: 1.3rem;
+  font-size: 1.75rem;
   font-weight: 600;
-  line-height: 1.32;
-  letter-spacing: -0.005em;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
   color: var(--ink);
-  margin: 0 0 1.3rem;
-  max-width: 46rem;
+  margin: 0 0 1.1rem;
+  max-width: 58rem;
   text-wrap: pretty;
 }
 
@@ -1840,6 +1827,7 @@ details.panel > .panel__body {
 
 .chart-footnote p {
   margin: 0.2rem 0;
+  text-wrap: pretty;
 }
 
 .chart-footnote b {
@@ -1882,6 +1870,7 @@ details.panel > .panel__body {
   grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
   gap: 1.2rem 3rem;
   align-items: center;
+  margin-top: 1.5rem;
 }
 
 .estimate-figure {
@@ -2001,12 +1990,14 @@ details.panel > .panel__body {
   right: 0;
 }
 
-/* A rate among a hundred people: ten rows of ten dots. */
+/* A rate among a hundred people: five rows of twenty dots, which fill the
+   card beside the number (review round 7: ten rows of ten left half of it
+   blank), and ten rows of ten on a phone. */
 .hundred-grid {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 5px;
-  max-width: 16rem;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 7px;
+  max-width: 44rem;
 }
 
 .hundred-grid__dot {
@@ -2022,6 +2013,11 @@ details.panel > .panel__body {
 @media (max-width: 720px) {
   .estimate-hero {
     grid-template-columns: 1fr;
+  }
+  .hundred-grid {
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    max-width: 16rem;
   }
 }
 
@@ -2400,9 +2396,6 @@ details.panel > .panel__body {
   .group-editors {
     grid-template-columns: 1fr;
   }
-  .analysis-header__actions {
-    width: 100%;
-  }
   .home-hero h1,
   .home-hero:has(.home-chart) h1 {
     font-size: 2.2rem;
@@ -2411,6 +2404,30 @@ details.panel > .panel__body {
     padding: 1.1rem 1rem 1rem;
   }
   .result-lead {
-    font-size: 1.18rem;
+    font-size: 1.32rem;
+    line-height: 1.24;
+    margin-bottom: 0.6rem;
+  }
+}
+
+/* A phone: the buttons under the card, sharing its width. */
+@media (max-width: 40rem) {
+  .analysis-actions {
+    margin-top: 0.9rem;
+    align-items: flex-start;
+  }
+  .analysis-actions > * {
+    flex: 1;
+  }
+  .analysis-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+  .analysis-actions .analysis-actions__next {
+    flex: 1 0 100%;
+  }
+  .analysis-actions .share-button {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }

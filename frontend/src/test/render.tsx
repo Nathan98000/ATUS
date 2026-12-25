@@ -39,6 +39,15 @@ export function routesFor(children: ReactNode) {
   )
 }
 
+/** A phone's width for the rest of the test, where the page asks for it (`useNarrowScreen`). */
+export function narrowScreen(): void {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
 /**
  * Runs `body` on a fake clock that still advances with real time, so MSW,
  * React and Testing Library keep working while the test jumps over long

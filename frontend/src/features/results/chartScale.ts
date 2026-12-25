@@ -132,6 +132,46 @@ export function durationTicks(min: number, max: number, maxCount = 5): number[] 
   return niceTicks(min, max, maxCount)
 }
 
+/** Room a year label needs on the x axis: its own width and a gap. */
+const YEAR_LABEL_ROOM = 36
+/** A longer axis labels no more years than this. */
+const MAX_YEAR_LABELS = 8
+/**
+ * The last round year stays at least this share of a step before the last
+ * year, which is always labeled (review round 6: "2021 2025" touched on a
+ * phone).
+ */
+const LAST_LABEL_GAP = 0.75
+
+/**
+ * The years a trend's axis labels: each one where they fit, else round ones
+ * (2005, 2010, 2015…; review round 7: "2003, 2009, 2015, 2025") or, over a
+ * few years, every second one back from the last. The last year is always
+ * labeled. `yearWidth` is one year's width on the axis.
+ */
+export function yearTicks(years: readonly number[], yearWidth: number): number[] {
+  const first = years[0]
+  const last = years[years.length - 1]
+  if (first === undefined || last === undefined) return []
+  const fits = (gap: number) => gap * yearWidth >= YEAR_LABEL_ROOM
+  if (
+    years.length <= MAX_YEAR_LABELS &&
+    years.every((year, index) => index === 0 || fits(year - (years[index - 1] as number)))
+  ) {
+    return [...years]
+  }
+  const step =
+    [2, 5, 10].find(
+      (candidate) => fits(candidate) && (last - first) / candidate <= MAX_YEAR_LABELS,
+    ) ?? 20
+  const anchor = step === 2 ? last % 2 : 0
+  const ticks = years.filter(
+    (year) => year === last || (year % step === anchor && last - year >= step * LAST_LABEL_GAP),
+  )
+  // Few enough round years that only the last is labeled: the first one too.
+  return ticks.length === 1 && fits(last - first) ? [first, last] : ticks
+}
+
 /**
  * A run of a trend's points as lines: full-weight pieces between full-year
  * points, and a dotted connector for each step to or from a partial-year

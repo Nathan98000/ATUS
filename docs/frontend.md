@@ -52,7 +52,8 @@ frontend/src/
               warnings and unavailable reasons in plain language),
               presentError.ts,
               prewarm.ts (starter examples + prewarmed snapshot specs)
-  deploy/     staticHeaders.ts (reads the _headers rules of the static host)
+  deploy/     staticHeaders.ts (reads the _headers rules of the static host),
+              shareImage.ts (the picture a shared link shows)
   features/
     activities/  lexicon.ts (client index), synonyms.ts (everyday words for
                  search), ActivityPicker
@@ -68,7 +69,7 @@ frontend/src/
                  splitComparison (a split trend's way to a confidence
                  interval), combineYears + FewDiaries (a figure from few
                  diaries, and the latest years combined),
-                 chartScale, useElementWidth
+                 chartScale, useElementWidth, useNarrowScreen
   components/ AppShell, ErrorBoundary, LoadingPanel, ErrorPanel, WarningBanner,
               AnalysisTypeIcon,
               ServiceNotice (waking / reload notices), ServiceInterruption
@@ -84,11 +85,14 @@ frontend/e2e/
 frontend/scripts/
   snapshot-requests.mjs  prints the prewarmed analysis requests for the snapshot
   check-bundle.mjs       the deploy guard on dist/ (API address, inline code,
-                         <meta> CSP, _headers, the published openapi.json)
+                         <meta> CSP, _headers, the published openapi.json,
+                         the share image)
+  share-image.mjs        draws public/share-image.png from the running site
   api-types.mjs          generates / checks src/api/generated.ts
 frontend/public/
   _headers               response headers of the static site (CSP, HSTS, cache rules)
   boot.css               styles the boot shell in index.html
+  share-image.png        the 1200×630 picture every shared link shows
 ```
 
 ## API integration
@@ -614,11 +618,23 @@ values and standard errors.
   those names, so since review round 5 its links carry no such note; the
   survey's names come from the activity list, read from the snapshot on
   the result page.
-- Result headings (`resultHeading`): the statistic as the eyebrow, the
-  activity's plain name (and a comparison's two groups) as the title, and
-  the population and years once in the details line. A trend split into more
-  than three groups names the dimension there (“By education · 2003–2025”),
-  as its legend names the groups (review round 7).
+- Result headings (`resultHeading`) are the first, small lines of the
+  chart's own card, over the answer, which is its largest text (review round
+  7: on a phone the topic, its statistic and the buttons took the screen
+  before the answer, and a cropped picture of the card did not say whom it
+  covers). The title is the activity's plain name and a comparison's two
+  groups (“Housework: with and without children at home” where those are the
+  builder's own two groups, “Sleeping: Men vs Women” otherwise); the details
+  line is the statistic, the people and the years, once each: “Average time
+  per day · Americans age 15 and over · 2003–2025”. A split trend names what
+  its groups differ in (“Average time per day by education · …”), as its
+  legend names the groups. Where the groups are ages, which need not cover
+  everyone aged 15 and over, the people are “Americans”.
+- One card (`.result-card`) holds the page from loading to answer, so the
+  heading a click has focused stays in place. “Copy link” and “Change this
+  chart” sit above the card, and under it on a phone (`useNarrowScreen`: the
+  order in the page, not only on screen, so the keyboard meets them there
+  too), where an estimate's “See every year, 2003–2025” leads them.
 - Every result leads with a one-sentence plain-language answer, a
   deterministic template over response fields (`interpretEstimate`,
   `interpretTrend`, `interpretSplitTrend`, `describeDifference`) —
@@ -658,15 +674,20 @@ values and standard errors.
   watching TV and women 2 hours 25 minutes, compared with 2 hours 46
   minutes and 2 hours 25 minutes in 2003.” Two years whose values read the
   same are “about the same as in 2003”, not compared (review round 7). When
-  the API's interval for the difference
-  includes zero, the answer adds “but the 95% confidence interval for the
-  difference includes zero”: it
-  reads the interval's sign, computes nothing and claims no significance
-  (the owner's decision D3, review round 4).
+  the API's interval for the difference includes zero, the answer says so in
+  plain words and names no larger group: “In 2025, there was no clear
+  difference in time spent on housework between people with and without
+  children under 18 at home.” (`noClearDifference`; the owner's decision,
+  review round 7, in place of D3's “but the 95% confidence interval for the
+  difference includes zero”). It reads the interval's sign, computes nothing
+  and claims no significance; the “Difference” line under the bars keeps the
+  estimate and its interval. Groups a link named itself still only follow
+  “for” (R14): “… was not clearly different for <A> and for <B>.”
 - Each result is one chart with its answer as the title (2026-10-22 design
   review, after the earlier Shiny app): an estimate's figure puts it in
   proportion (a duration as a stretch of a 24-hour day, a rate as dots
-  among a hundred people, a count against the whole population); the
+  among a hundred people, five rows of twenty, or ten of ten on a phone, a
+  count against the whole population); the
   comparison chart is a bar chart from zero (`ComparisonChart`, HTML rather
   than SVG so labels wrap and text keeps its size), with values beside the
   bars; the trend chart draws at its container's measured width
@@ -674,16 +695,22 @@ values and standard errors.
   its latest value labeled at the line's end (hidden while the readout
   shows that year; the right margin fits the label, so none is cut off,
   and is given back to the plot when no label is drawn — review round 6).
-  Year ticks keep the last regular one at least three quarters of a step
-  before the always-labeled last year (review round 6: “2021 2025” touched
-  on a phone). The scale fits the data, so where it does not start at zero
+  Year labels (`yearTicks`) are each year of a short trend and round years of
+  a longer one, 2005, 2010, 2015, 2020, and always the last; a round year
+  gives way where it would touch the last (review round 7: they counted from
+  the first year, 2003, 2007, 2011…). A single line's points are drawn where
+  they have 18px each, and otherwise only at partial years, the last year and
+  the year under the cursor (review round 7: on a phone 23 rings nearly
+  touched and hid the line). The scale fits the data, so where it does not start at zero
   the small print begins “The scale starts near 8h 30m, not at zero, so
   changes look larger than they are.” (`croppedScaleStart`, also under the
   home page's chart; review round 7). A duration under an hour also draws the first hour of the
   day enlarged under the day bar, with its interval as a whisker when that
   fits inside the hour (review round 6: 7 minutes was a sliver). A trend split into groups draws up to six lines, each
   its own colour and dash pattern (the series palette in `global.css`,
-  validated together for colour-vision deficiency), with a legend above the
+  validated together for colour-vision deficiency; no pattern is dots, which
+  mean the steps to and from 2020, and the small print says so: review round
+  7), with a legend above the
   chart and a readout listing every group at the year under the cursor.
   Since review round 4 its lines carry points only at their ends (and
   partial years, and the year under the cursor), 2px on a phone, and with
@@ -723,12 +750,21 @@ values and standard errors.
   is a calm card — “This link doesn't open a chart”, the likely cause for a
   link cut off when it was copied (a base64 or a JSON that ends early:
   `CUT_OFF`), “Make a chart” and “Home” — and so is Not found; a link
-  written with settings the site no longer uses says so under its heading
+  written with settings the site no longer uses says so above its chart
   (“This link was made with older settings. It now uses the site's current
   ones, so its numbers may differ slightly from when it was shared.”,
-  carried in its history entry across the rewrite); on a phone an
-  estimate's “See every year, 2003–2025” follows the answer instead of
-  wrapping the buttons above it.
+  carried in its history entry across the rewrite).
+- A shared link's preview (review round 7: posted on X, a link had no
+  picture and the site's name for a title) is the same for every link, as
+  the site is one static page: the tags in `index.html`, titled “How
+  Americans spend their time”, and `public/share-image.png`, the site's own
+  sleep trend at 1200×630, drawn from the running site by
+  `scripts/share-image.mjs` (its numbers are the API's; draw it again with
+  each survey year). There is no `og:url`, which would make every chart's
+  link one page to the sites that show previews. X wants the picture's full
+  address, which only a deployment knows: `SITE_ORIGIN` at build time
+  (`src/deploy/shareImage.ts`; docs/deployment.md). A build without it keeps
+  the path.
 - The home page's starter cards preview their answers from the static
   snapshot only (`snapshotAnalysis`): a home page visit never wakes the
   analysis service or spends its quota, and without a snapshot (development)

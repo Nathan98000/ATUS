@@ -21,7 +21,7 @@ import {
 import { Link } from 'react-router'
 
 import { COLD_START_BUDGET_MS } from '../api/resilience'
-import { LocationProbe, testQueryClient, withFakeClock } from '../test/render'
+import { LocationProbe, narrowScreen, testQueryClient, withFakeClock } from '../test/render'
 import { analysisHeaders, api, errorResponse, server } from '../test/server'
 import { withAnalysisSettings } from '../features/builder/state'
 import { AnalysisPage } from './AnalysisPage'
@@ -80,12 +80,46 @@ describe('estimate results', () => {
     expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument()
   })
 
-  it('heads the result with the statistic, the activity, and the rest said once', async () => {
+  it("heads the chart's own card with its topic, over the answer (review round 7)", async () => {
     renderAnalysisRoute(`/analysis/estimate?spec=${encodeSpec(sleepSpec)}`)
+    const heading = screen.getByRole('heading', { level: 1 })
+    // The same card, and the same heading, from loading to answer: a page
+    // opened by a click has put the focus on it.
+    expect(heading.closest('section')).toHaveAccessibleName('Loading')
     await screen.findByText('8h 49m')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Sleeping$/)
-    expect(screen.getByText('Average time per day')).toHaveClass('eyebrow')
-    expect(screen.getByText('Ages 25–54 · 2025')).toBeInTheDocument()
+    const card = screen.getByRole('region', { name: 'Estimate' })
+    expect(within(card).getByRole('heading', { level: 1 })).toBe(heading)
+    expect(heading).toHaveTextContent(/^Sleeping$/)
+    expect(heading.nextElementSibling).toHaveTextContent(
+      /^Average time per day · Ages 25–54 · 2025$/,
+    )
+    const answer = within(card).getByText(/^People ages 25–54 spent an estimated 8 hours/)
+    expect(answer).toHaveClass('result-lead')
+    expect(
+      heading.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('puts the buttons before the chart, and after it on a phone (review round 7)', async () => {
+    const follows = () => {
+      const card = screen.getByRole('region', { name: 'Estimate' })
+      const copy = screen.getByRole('button', { name: 'Copy link' })
+      expect(screen.getByRole('link', { name: 'Change this chart' })).toBeInTheDocument()
+      return Boolean(card.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING)
+    }
+    const route = `/analysis/estimate?spec=${encodeSpec(sleepSpec)}`
+    const { unmount } = renderAnalysisRoute(route)
+    await screen.findByText('8h 49m')
+    expect(follows()).toBe(false)
+    expect(screen.getByRole('link', { name: 'View 2003–2025 trend' })).toBeInTheDocument()
+    unmount()
+
+    narrowScreen()
+    renderAnalysisRoute(route)
+    await screen.findByText('8h 49m')
+    expect(follows()).toBe(true)
+    expect(screen.getByRole('link', { name: 'See every year, 2003–2025' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^View/ })).not.toBeInTheDocument()
   })
 
   it('rewrites the URL to the canonical spec from the response without refetching', async () => {
@@ -196,7 +230,7 @@ describe('trend and compare results', () => {
     ])
     // The small print says what 2020 is; the API's jargon stays out.
     expect(screen.getByTestId('partial-note')).toHaveTextContent(
-      /^2020 \(hollow point\) is a partial year: the survey paused from March 18 to May 9 because of COVID-19/,
+      /^2020 \(hollow point\) is a partial year: the survey paused from March 18 to May 9 because of COVID-19.* Dotted lines lead to and from it\.$/,
     )
     expect(screen.queryByText(/TUFNWGTP|TU20FWGT/)).not.toBeInTheDocument()
     expect(screen.queryByText(/coded the same way/)).not.toBeInTheDocument()
@@ -209,7 +243,9 @@ describe('trend and compare results', () => {
     expect(screen.queryByText(/Activity codes/)).not.toBeInTheDocument()
     // The heading drops the definition parenthetical altogether.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Leisure and sports$/)
-    expect(screen.getByText('Everyone age 15 and over · 2003–2025')).toBeInTheDocument()
+    expect(
+      screen.getByText('Average time per day · Americans age 15 and over · 2003–2025'),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/BLS table/)).not.toBeInTheDocument()
     // The answer leads, from full-year estimates only: latest and first year
     // in words, and no range beside a partial year (review round 5).
@@ -275,13 +311,13 @@ describe('trend and compare results', () => {
         'Groups compared: Household children present (with children at home) and No household children (without children at home).',
       ),
     ).toBeInTheDocument()
-    // No shared filters: the details line names only the definition and year.
+    // No shared filters: the details line says whom both groups are drawn from.
     expect(screen.queryByText(/Both groups:/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       /^Household activities: Household children present vs No household children$/,
     )
     expect(
-      screen.getByText('2025', { selector: '.analysis-header__details' }),
+      screen.getByText('Average time per day · Americans age 15 and over · 2025'),
     ).toBeInTheDocument()
   })
 
@@ -550,7 +586,9 @@ describe('a trend split into groups', () => {
     // A legend names the lines; no band is drawn for several.
     expect(screen.getByText('Sex')).toHaveClass('chart-legend__title')
     expect(screen.queryByTestId('ci-band')).not.toBeInTheDocument()
-    expect(screen.getByText('Average time per day, by year and sex')).toHaveClass('eyebrow')
+    expect(
+      screen.getByText('Average time per day by sex · Americans age 15 and over · 2003–2025'),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(/^In 2025, men spent 5 hours 10 minutes a day on leisure and sports/),
     ).toBeInTheDocument()

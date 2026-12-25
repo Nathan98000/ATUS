@@ -7,6 +7,7 @@ import {
   durationTicksFromZero,
   segmentPieces,
   ticksFromZero,
+  yearTicks,
 } from './chartScale'
 
 describe('ticks from zero', () => {
@@ -91,5 +92,34 @@ describe('where a trend’s scale starts (review round 7)', () => {
     expect(croppedScaleStart([line(DAY, [3, 0.5, 6], [9, 5, 13])], DAY)).toBeNull()
     expect(croppedScaleStart([line(DAY, [0.4], [0.5])], DAY)).toBeNull()
     expect(croppedScaleStart([{ points: [{ year: 2020, estimate: null }] }], DAY)).toBeNull()
+  })
+})
+
+describe('year labels (review round 7)', () => {
+  const span = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, index) => first + index)
+
+  it('labels round years, and always the last', () => {
+    // 9px a year on a phone, 45px on a wide screen: the same labels.
+    for (const yearWidth of [9, 45]) {
+      expect(yearTicks(span(2003, 2025), yearWidth)).toEqual([2005, 2010, 2015, 2020, 2025])
+    }
+    // 2025 would touch 2026.
+    expect(yearTicks(span(2003, 2026), 9)).toEqual([2005, 2010, 2015, 2020, 2026])
+  })
+
+  it('labels each year of a short trend, or every second one back from the last', () => {
+    expect(yearTicks(span(2019, 2025), 40)).toEqual(span(2019, 2025))
+    expect(yearTicks(span(2015, 2025), 45)).toEqual([2015, 2017, 2019, 2021, 2023, 2025])
+    expect(yearTicks([2025], 40)).toEqual([2025])
+  })
+
+  it('labels the years a link picked out, round or not', () => {
+    expect(yearTicks([2003, 2013, 2023], 14)).toEqual([2003, 2013, 2023])
+  })
+
+  it('labels the first year when no round one fits', () => {
+    expect(yearTicks(span(2021, 2024), 20)).toEqual([2022, 2024])
+    expect(yearTicks(span(2021, 2024), 13)).toEqual([2021, 2024])
   })
 })

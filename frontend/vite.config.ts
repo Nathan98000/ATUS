@@ -7,6 +7,7 @@ import { type Plugin, defineConfig, loadEnv } from 'vite'
 
 import { apiBaseConfigError, resolveApiBase } from './src/api/apiBase.ts'
 import { ASSET_SALT, outputFileNames } from './src/deploy/assetNames.ts'
+import { withShareImageOrigin } from './src/deploy/shareImage.ts'
 import {
   type HeaderRule,
   cspAllowsConnection,
@@ -113,6 +114,18 @@ function publishOpenApiPlugin(): Plugin {
   }
 }
 
+/** The share image's full address, when the build knows the site's (shareImage.ts). */
+function shareImagePlugin(siteOrigin: string | undefined): Plugin {
+  return {
+    name: 'atus-share-image',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => withShareImageOrigin(html, siteOrigin),
+    },
+  }
+}
+
 /**
  * `vite preview` serves the build with the headers of the built `_headers`
  * file, as the static host does — so every E2E run checks the deployed CSP,
@@ -164,6 +177,7 @@ export default defineConfig(({ command, mode }) => {
       react(),
       metaCspPlugin(env.VITE_API_BASE_URL),
       publishOpenApiPlugin(),
+      shareImagePlugin(process.env.SITE_ORIGIN),
       previewStaticHeadersPlugin(),
     ],
     // Bundle names carry ASSET_SALT when set (the recovery after a Cloudflare
