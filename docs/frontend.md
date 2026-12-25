@@ -977,12 +977,18 @@ takes `CF-Connecting-IP` from the request when one is sent, so every test
 sends its own address from 198.19.0.0/16, and the per-visitor limits apply
 per test rather than to the whole suite), and tests that inject failures
 into `/api/v1/meta` first hide the snapshot (`withoutSnapshot`), since the
-deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-10-23, at
-c880254 (E2E suite: `frontend/e2e` tree d4aae9719461,
+deployed SPA would otherwise read `/meta` from `/snap/`. On 2026-12-24, at
+9132a82 (E2E suite: `frontend/e2e` tree d030826f91dc,
 `frontend/playwright.config.ts` blob 18a0605b8ef4), all 67 runs passed in
 stack mode (Chromium desktop 52, mobile 4, WebKit 11), after the stack smoke
 (15/15), the edge probe (13/13) and `deploy_smoke.py` (13/13, 17 requests),
-and `deploy.yml`'s browser smoke passed. That run was on the tree then
+with the API image built from that commit, and `deploy.yml`'s browser smoke
+passed. That run followed batch 1 of design review round 7, which added no
+test: the suite reads the new names and captions (“Make a chart”, “per day,
+averaged over everyone”), and the builder's axe check also covers a search
+that finds nothing. Before that, on 2026-10-23, at c880254, all 67 runs had
+passed (Chromium desktop 52, mobile 4, WebKit 11), with the same smoke, edge
+probe and `deploy_smoke.py` results and the browser smoke. That run was on the tree then
 committed as c880254 (its suite exactly; the code differed only in two CSS
 comments and unit-test titles), with the API image built from it under
 8be59ec's label, whose API c880254 does not change. It followed design
