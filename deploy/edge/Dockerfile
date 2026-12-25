@@ -21,9 +21,16 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     WRANGLER_SEND_METRICS=false \
     WRANGLER_SEND_ERROR_REPORTS=false \
     WRANGLER_HIDE_BANNER=true \
-    CLOUDFLARE_CF_FETCH_ENABLED=false
+    CLOUDFLARE_CF_FETCH_ENABLED=false \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 RUN mkdir -p /work/edge /work/frontend/dist && chown -R node:node /work
+
+# workerd (since late 2026) refuses to start without system CA certificates,
+# and the slim image has none. Node's own bundled roots serve, pinned with the
+# base image's digest; the local Worker calls only plain HTTP on loopback.
+RUN mkdir -p /etc/ssl/certs \
+    && node -p "require('node:tls').rootCertificates.join('\n')" > "$SSL_CERT_FILE"
 WORKDIR /work/edge
 USER node
 
