@@ -74,14 +74,14 @@
     "required": ["EDGE_AUTH_SECRET", "RENDER_ORIGIN", "OPS_TOKEN", "IP_HMAC_KEY"]
   },
   // Persistent analysis-result cache (ADR-011 "Edge tiers"). The namespace id
-  // is not secret: replace the placeholder with the id printed by
-  // `npx --no-install wrangler kv namespace create atus-results --update-config=false`
+  // is not secret: this is the owner's namespace ATUS_KV. For another one, use the
+  // id printed by `npx --no-install wrangler kv namespace create <name> --update-config=false`
   // (after `npm ci` here). Without that flag wrangler's default answers add a second
   // binding, which test/node/config.test.ts refuses.
   "kv_namespaces": [
     {
       "binding": "RESULT_CACHE",
-      "id": "00000000000000000000000000000000"
+      "id": "0333d5ebe7954110a32935597a0b58c4"
     }
   ],
   // Quota governor (ADR-015): one SQLite-backed Durable Object, named by an
