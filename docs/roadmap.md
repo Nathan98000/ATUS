@@ -256,8 +256,8 @@ implemented, and no Worker var selects the API origin).
    release 0325's serving database is published as an immutable GitHub
    release, which `releases/current.json` names, and restored into Neon; the
    first Worker deploy and two approved deploy runs published the site.
-   Still to turn on: CodeQL, Dependabot alerts and Dependabot security updates
-   (step 4.4).
+   CodeQL default setup, Dependabot alerts and Dependabot security updates are
+   on (step 4.4).
 3. **Prove the deployment** (deployment.md, step 8): done on 2026-12-26. The
    deploy runs checked the public URL with HTTP requests and Playwright,
    including the security headers and CSP, the origin lock, and live

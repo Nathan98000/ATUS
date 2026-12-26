@@ -72,7 +72,7 @@ for (const name of scripts) {
 const htmlFiles = list(dist).filter((name) => name.endsWith('.html'))
 for (const name of htmlFiles) {
   const html = read(join(dist, name)).replace(/<!--[\s\S]*?-->/g, '')
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (!/\bsrc\s*=/i.test(match[1]) || match[2].trim() !== '') {
       findings.push(`inline script in ${name}: ${match[0].slice(0, 80)}`)
     }

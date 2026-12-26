@@ -113,6 +113,11 @@ describe('check-bundle.mjs', () => {
 
   it.each([
     ['an inline script', '<script>alert(1)</script>', /inline script/],
+    [
+      'an inline script closed with attributes',
+      '<script>alert(1)</script foo>',
+      /inline script/,
+    ],
     ['a script with both src and a body', '<script src="/a.js">x()</script>', /inline script/],
     ['a <style> element', '<style>p{}</style>', /<style> element/],
     ['a style attribute', '<p style="color:red">x</p>', /style attribute/],
