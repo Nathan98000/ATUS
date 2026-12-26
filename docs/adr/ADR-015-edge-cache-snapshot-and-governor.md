@@ -268,7 +268,7 @@ The decisions are unchanged. This section records where the implementation diffe
 
   A local rehearsal against release 0325 is recorded in [`../deployment.md`](../deployment.md#7-first-approved-deploy-ci), step 7. On fixture data, `scripts/smoke_stack.sh --edge` (and the `ci.yml` job `e2e-stack`) builds a snapshot with `--skip-refused`.
 - **`NEON_PROJECT_ID` is a committed var.**
-  - It is empty in `edge/wrangler.jsonc`, and `deploy.yml` does not set it. A deploy therefore runs the governor in conservative mode until the owner commits the project id and loads `NEON_API_KEY` with `wrangler secret put`.
+  - `deploy.yml` does not set it. A deploy runs the governor in conservative mode until the owner has committed the project id in `edge/wrangler.jsonc` and loaded `NEON_API_KEY` with `wrangler secret put`. The first deploy (2026-12-26) had neither: about a dozen analyses, spread over one afternoon, used up a network's share of the day's compute (row 4). The id of release 0325's project was committed the same day.
   - The same edit is due at every release that moves to a new project ("Staleness across releases").
   - `keep_vars` is not set, so a value set only in the Cloudflare dashboard would not survive the next deploy.
 - **Who reads the ops report.**

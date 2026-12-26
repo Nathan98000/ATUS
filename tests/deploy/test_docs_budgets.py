@@ -187,7 +187,9 @@ def test_the_ground_truth_lever_names_both_neon_settings():
     governor = _read(EDGE / "src" / "governor.ts")
     configured = _section(governor, "private neonConfigured(): boolean {", "\n  }\n")
     assert "this.env.NEON_API_KEY" in configured and "this.env.NEON_PROJECT_ID" in configured
-    assert re.search(r'"NEON_PROJECT_ID":\s*""', _read(WRANGLER))
+    # Empty (conservative mode) or the release's project; its form is held by
+    # edge/test/node/config.test.ts.
+    assert re.search(r'"NEON_PROJECT_ID":\s*"[A-Za-z0-9-]*"', _read(WRANGLER))
     row = _row(_read(OPERATIONS), "Governor daily caps")
     assert "NEON_PROJECT_ID" in row and "edge/wrangler.jsonc" in row
     assert "ground_truth" in row and "/api/_ops/budget" in row

@@ -818,7 +818,7 @@ The decision is unchanged. This section records where the implementation (code, 
   - a client prefix is also capped at 300 admissions a day, refunded ones included;
   - the compute charge is sized from the API's `Server-Timing: db;dur=`.
 - **Failing closed.** Analysis POSTs and, since review round 1, the metadata GETs the static snapshot cannot answer (counted lookups) are governed, and both fail closed. The Worker answers the other metadata GETs from the snapshot without the governor. `/api/health` and the prewake are not governed (ADR-015, "What this does not protect against").
-- **Neon key.** `NEON_PROJECT_ID` is committed empty in `edge/wrangler.jsonc` and `deploy.yml` does not set it, so a first deploy runs the governor in conservative mode.
+- **Neon key.** `NEON_PROJECT_ID` was committed empty in `edge/wrangler.jsonc` and `deploy.yml` does not set it, so the first deploy ran the governor in conservative mode. The id has been committed since (2026-12-26; ADR-015).
 - **Unknowns tooling.** The "ops-only echo build" and the "ops-token DB-free sleep endpoint (130 s)" under "Unknowns" do not exist in `src/` or `edge/src/`. They must be written, and removed again, before those rows can be measured. The URL-targeted replay exists: `scripts/replay_deployed.py`, with a hard budget of 40 requests and the F66 broad selector included.
 
 ### API and database details

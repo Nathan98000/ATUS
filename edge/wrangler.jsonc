@@ -55,7 +55,7 @@
     // Neon project id (not secret). With the optional NEON_API_KEY secret the
     // governor paces against Neon's own month-to-date usage (ADR-015);
     // empty = conservative mode.
-    "NEON_PROJECT_ID": ""
+    "NEON_PROJECT_ID": "curly-union-58626672"
   },
   // Secrets are never in this file. Generate them with
   // scripts/ops/gen_edge_secrets.sh (writes ~/.config/atus/edge.env, chmod 600)
