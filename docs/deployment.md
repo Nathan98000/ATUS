@@ -53,11 +53,11 @@ flowchart LR
 
 ## Providers and hostnames
 
-Placeholders stay until the owner picks the names.
+The owner picked the public address on 2026-12-25: `https://american-time-use.nathandnguyen.workers.dev`, that is `<worker>` = `american-time-use` and `<account-subdomain>` (also `<sub>`) = `nathandnguyen`. The other placeholders stay until their names exist.
 
 | Component | Provider and plan | Hostname | Public? |
 |---|---|---|---|
-| SPA, static snapshot, `/api` proxy | Cloudflare Workers Free (static assets + one Worker) | `https://<worker>.<account-subdomain>.workers.dev`; recommended `<worker>` = `atus` | **Yes.** The only hostname in share links |
+| SPA, static snapshot, `/api` proxy | Cloudflare Workers Free (static assets + one Worker) | `https://<worker>.<account-subdomain>.workers.dev`; `<worker>` = `american-time-use` | **Yes.** The only hostname in share links |
 | Result cache | Workers KV Free, one namespace | none (binding) | No |
 | Quota governor | Durable Object (SQLite backend) on Workers Free | none (binding) | No |
 | API | Render Free web service (0.1 CPU / 512 MB), image-backed | `https://<service>.onrender.com`; recommended `<service>` = `atus-api-<6 random chars>` | Reachable but never linked; secret-gated (403) |
@@ -248,8 +248,8 @@ All values are **PROJECTION** from the limits above. Nothing here was load-teste
 
 **Before you start, decide:**
 
-1. **The Cloudflare account subdomain.** It appears in every share link, and changing it later breaks all of them. It must be 63 characters or fewer, using letters, digits and dashes. It must not contain another person's or organisation's name; your GitHub handle is a good choice.
-2. **The Worker name** (recommended `atus`). The public URL becomes `https://atus.<subdomain>.workers.dev`.
+1. **The Cloudflare account subdomain.** It appears in every share link, and changing it later breaks all of them. It must be 63 characters or fewer, using letters, digits and dashes. It must not contain another person's or organisation's name. The owner chose `nathandnguyen` on 2026-12-25.
+2. **The Worker name:** `american-time-use` (chosen by the owner on 2026-12-25; the site is not called ATUS). The public URL becomes `https://american-time-use.<subdomain>.workers.dev`.
 
 ### 1. Cloudflare (Workers Free)
 
@@ -309,11 +309,11 @@ All values are **PROJECTION** from the limits above. Nothing here was load-teste
 1. Sign up at `console.neon.tech` on the **Free** plan. Ignore "Claim $20 in free credits" and every upgrade prompt. If any card prompt appears, stop.
 2. **Create project** `atus-<release>-<build8>`:
    - **Postgres 16**;
-   - cloud **AWS**, region **US East 1 (N. Virginia)**, or the pairing from step 2.2;
-   - database name `atus`.
+   - region **AWS US East (N. Virginia)**, `aws-us-east-1`: Render offered Virginia when the owner looked on 2026-12-25 (step 2.2);
+   - nothing else under "Services" but the Postgres database.
 
-   Keep the default owner role `neondb_owner`.
-3. **Branches → production → Computes → Edit:** autoscaling **min 0.25 CU, max 2 CU**, then Save. Edit the compute itself: changing the project defaults does not change an existing compute. Scale to zero stays at the fixed 5 minutes.
+   Keep the default database (`neondb`, unless the form asks for a name) and owner role `neondb_owner`. No name is assumed: the restore reads the database from the connection string (rehearsed on 2026-12-25 with a database named `neondb`).
+3. **Postgres database → Computes → Edit** (with the default branch selected): autoscaling **min 0.25 CU, max 2 CU**, then Save. Edit the compute itself: changing the project defaults does not change an existing compute. Scale to zero stays at the fixed 5 minutes.
 4. Do **not** create branches or read replicas, and do not run an instant restore on this project. Each would add to the project's 1 GB.
 5. *(After implementation provides the restore script.)*
    1. **Connect**, with connection pooling **off** (the direct host, without `-pooler`). Copy the `neondb_owner` connection string into a new file for this project, `~/.config/atus/neon-<release>-<build8>.env` (named like the project), as `ATUS_OWNER_DATABASE_URL=...`. Neon's string carries `sslmode=require`, which encrypts but verifies no server; the restore never uses it that way: for a remote host it always connects with `sslmode=verify-full&sslrootcert=system` (keeping `channel_binding`), so the string can be pasted as is (review round 3). Keep that file outside the repo, `chmod 600`. Use one file per Neon project and keep the previous project's file until that project's deletion is approved: a data rollback needs its `atus_api` DSN ([operations.md](operations.md#serving-db-build-and-restore)).
@@ -582,7 +582,7 @@ Follow [Owner account setup](#owner-account-setup-19) in this order. Each step t
   - `run_worker_first` lists both `/api` and `/api/*`;
   - static assets come from `frontend/dist`;
   - the release vars keep their safe defaults, except the three you change by hand and commit: `EPOCH` (1 to 32 letters, digits, `.`, `_` or `-`; never empty, which would turn the edge cache off), `PREWAKE` (`on` or `off`) and `NEON_PROJECT_ID`, which may hold the project id you commit (letters, digits and hyphens, at most 64; `edge/test/node/config.test.ts`). The Worker tests pin those three (`edge/test/release.ts`), so a commit that bumps `EPOCH` or turns `PREWAKE` off changes `edge/wrangler.jsonc` alone and passes CI and the deploy's `edge-config` job.
-- **Names** (`edge/wrangler.jsonc`): Worker `atus`, KV binding `RESULT_CACHE` (replace the placeholder namespace id with the one `kv namespace create` prints), Durable Object binding `GOVERNOR`, class `Governor`, migration tag `v1`.
+- **Names** (`edge/wrangler.jsonc`): Worker `american-time-use`, KV binding `RESULT_CACHE` (replace the placeholder namespace id with the one `kv namespace create` prints), Durable Object binding `GOVERNOR`, class `Governor`, migration tag `v1`.
 - **Secrets:** `scripts/ops/gen_edge_secrets.sh [--render-origin https://<service>.onrender.com]` writes `~/.config/atus/edge.env` and prints the commands, including the first deploy's filtered `--secrets-file` (see [Cloudflare Worker](#cloudflare-worker)).
 - **Rehearsed locally:** `scripts/smoke_stack.sh --edge --e2e` runs this Worker, with the same `wrangler.jsonc`, in front of the production-mode API (step 0).
 - **What `frontend/dist` contains** (`npm run build` without `VITE_API_BASE_URL`): the SPA with a relative API base, `_headers` (CSP with `connect-src 'self'`, HSTS, `Permissions-Policy`, `index.html` and `/snap/current.json` no-cache, hashed assets and `/snap/<id>/*` immutable), and a `<meta>` CSP backstop in `index.html`. The SPA fallback is `not_found_handling = "single-page-application"` in `wrangler.jsonc`; the snapshot is added under `snap/` by step 7.
@@ -670,7 +670,7 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
 - Security headers on both origins: the SPA's `_headers` and the Worker's own. Include the SPA-fallback `index.html`, where `_headers` may not apply (ADR-011 "Risks").
 - `/health` (allowing for the cold start), then `/api/v1/meta` (the Worker answers it from the snapshot; `/api/v1/meta?check=1` reaches the API as a counted lookup), one cached analysis, the SPA shell and one starter analysis rendering, with no CSP violations in the console.
 - At least 2 snapshot entries recomputed live and compared under §9: by the API on Render against Neon, never answered from the edge cache (an `X-Cache: edge` answer fails the check).
-- The deploy job runs these checks (step 7). To repeat them by hand: `python scripts/ops/deploy_smoke.py --base-url https://atus.<sub>.workers.dev --require-snapshot --recompute 2` (exit status 3: everything passed but the quota governor refused the recompute, which is owed until the time its OWED rows name), then `PUBLIC_BASE_URL=... npx playwright test -c playwright.deployed.config.ts` in `frontend/`. The README gets the live URL only after this step passes.
+- The deploy job runs these checks (step 7). To repeat them by hand: `python scripts/ops/deploy_smoke.py --base-url https://american-time-use.<sub>.workers.dev --require-snapshot --recompute 2` (exit status 3: everything passed but the quota governor refused the recompute, which is owed until the time its OWED rows name), then `PUBLIC_BASE_URL=... npx playwright test -c playwright.deployed.config.ts` in `frontend/`. The README gets the live URL only after this step passes.
 - **Then start the monitors:** set the repository variable `PUBLIC_BASE_URL` (owner step 4.1). Until it exists, the edge check, deep check and quota report are skipped.
 
 ### 9. Quota-budgeted post-deploy replay
@@ -683,7 +683,7 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
      `python scripts/replay_deployed.py --base-url http://127.0.0.1:8000 --record expected-<release>.json`.
      Keep the file outside the repository.
   2. Against the site, with the release's `data_version` (`releases/current.json`):
-     `python scripts/replay_deployed.py --base-url https://atus.<sub>.workers.dev --expected expected-<release>.json --expect-data-version <data_version> --report replay.json`.
+     `python scripts/replay_deployed.py --base-url https://american-time-use.<sub>.workers.dev --expected expected-<release>.json --expect-data-version <data_version> --report replay.json`.
      The replay fails unless every answer carries that `X-Data-Version`, and when the site reports the data version the file was recorded from (the full database compared with itself).
 - **What it sends.** The 24 BLS benchmarks of `atus_pipeline.analytics.benchmarks` (23 distinct specifications), `/api/v1/meta`, a full-period sleep trend, a by-sex comparison, and last the F66 broad selector (every tier-1 code pooled over every multi-year year, with replicate variance): 28 requests.
   - The broad selector is the costliest analysis on the serving DB. ADR-011 adds it to this replay so that the statement timeout is sized with it (ADR-012). Its response time is in the report.
@@ -827,7 +827,7 @@ Never set on Render. The data commands (`atus load`, `atus build-serving-db`, `a
 
 ### Cloudflare Worker
 
-`edge/wrangler.jsonc` is authoritative for these names: Worker `atus`, KV binding `RESULT_CACHE`, Durable Object binding `GOVERNOR` with class `Governor` (migration tag `v1`). The local stack's `edge` service and `.env.production.example` use the same names.
+`edge/wrangler.jsonc` is authoritative for these names: Worker `american-time-use`, KV binding `RESULT_CACHE`, Durable Object binding `GOVERNOR` with class `Governor` (migration tag `v1`). The local stack's `edge` service and `.env.production.example` use the same names.
 
 | Secret | Set in (your copy) | If unset | Example | Rotation |
 |---|---|---|---|---|
@@ -857,7 +857,7 @@ Secrets are generated into `~/.config/atus/edge.env` by `scripts/ops/gen_edge_se
 
 | Name | Kind and where | Your copy | Example | Rotation |
 |---|---|---|---|---|
-| `PUBLIC_BASE_URL` | variable of the environment `production` (the deploy job), and the **repository** variable (the monitors, and the build's `SITE_ORIGIN`), set only after step 8 | — | `https://atus.<account-subdomain>.workers.dev` | never (every share link contains it); keep both copies equal |
+| `PUBLIC_BASE_URL` | variable of the environment `production` (the deploy job), and the **repository** variable (the monitors, and the build's `SITE_ORIGIN`), set only after step 8 | — | `https://american-time-use.<account-subdomain>.workers.dev` | never (every share link contains it); keep both copies equal |
 | `CLOUDFLARE_API_TOKEN` | secret, `production` | none (Cloudflare shows it once) | Custom token: Workers Editor on the one Worker, this account only, 90-day TTL | [Rotation](#rotation), before it expires |
 | `CLOUDFLARE_ACCOUNT_ID` | secret, `production` (not sensitive) | — | 32 hex characters | never |
 | `RENDER_DEPLOY_HOOK_URL` | secret, `production` | none | `https://api.render.com/deploy/srv-<id>?key=<key>` | [Rotation](#rotation) |
@@ -1006,7 +1006,7 @@ Every deploy run's summary records what ran before it and what it deployed, what
 - **Edge (SPA, snapshot, Worker and its vars):**
   1. `cd edge && npx --no-install wrangler rollback <previous version id> --message "rollback"`. Without an id, wrangler offers the version before the current one.
   2. **If wrangler says "The following secrets have changed since version … was deployed"**, confirming redeploys that version with its old secret values. After an edge-secret rotation the old `EDGE_AUTH_SECRET` is no longer in the API's `ATUS_EDGE_SECRETS`, so every proxied request would get 403 `forbidden_origin`; an old `RENDER_ORIGIN` or a revoked `NEON_API_KEY` comes back the same way. Decline, and choose a version deployed after the secret change. If you need an older one, first make the API accept the old edge secret too (Render `ATUS_EDGE_SECRETS=<current>,<EDGE_AUTH_SECRET_PREVIOUS from edge.env>`, "Save and deploy", wait until live), then confirm. You cannot fix the secrets afterwards with `wrangler secret put`: wrangler 4.148 refuses to edit a secret while a version other than the latest is deployed.
-  3. Check with `python scripts/ops/monitors.py edge --base-url https://atus.<sub>.workers.dev --expect-snapshot-id <its SNAPSHOT_ID> --expect-data-version <its DATA_VERSION>`, the vars of the version you rolled back to (`npx --no-install wrangler versions view <version id> --json` lists them among its bindings; "This run" in the summary of the Deploy run that deployed it names them too), and run one analysis through the site. Without the two options the check passes on any consistent edge, the version you rolled away from included (review round 4).
+  3. Check with `python scripts/ops/monitors.py edge --base-url https://american-time-use.<sub>.workers.dev --expect-snapshot-id <its SNAPSHOT_ID> --expect-data-version <its DATA_VERSION>`, the vars of the version you rolled back to (`npx --no-install wrangler versions view <version id> --json` lists them among its bindings; "This run" in the summary of the Deploy run that deployed it names them too), and run one analysis through the site. Without the two options the check passes on any consistent edge, the version you rolled away from included (review round 4).
   4. The pause switch is a pair of secrets too: a version from before a switch change brings back that version's switch (wrangler lists `API_PAUSED_UNTIL` among the changed secrets). The edge check reports it (`api_paused`, WARN); set it again with `deploy.yml` once the latest version is deployed.
 - **Data:** the release switch in reverse (ADR-013; the commands are in [operations.md "Rollback"](operations.md#rollback)):
   1. restore the previous `ATUS_DATABASE_URL` and `ATUS_EXPECTED_DATA_VERSION` on Render;

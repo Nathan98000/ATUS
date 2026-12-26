@@ -124,7 +124,7 @@ describe('upstream request headers', () => {
     const calls = mockOrigin(() => apiJson('{}'))
     let request: Request
     try {
-      request = new Request('https://atus.example.workers.dev/api/v1/meta', {
+      request = new Request('https://american-time-use.example.workers.dev/api/v1/meta', {
         headers: { 'CF-Connecting-IP': value },
       })
     } catch {

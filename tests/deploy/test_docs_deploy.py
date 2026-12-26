@@ -306,7 +306,8 @@ def test_the_edge_monitor_confirms_the_release_wherever_it_decides_one():
 
     rollback = _flat(_section(_read(DEPLOYMENT), "- **Edge (SPA, snapshot, Worker and its vars):**",
                               "- **Data:**"))
-    assert "monitors.py edge --base-url https://atus.<sub>.workers.dev --expect-snapshot-id " \
+    assert "monitors.py edge --base-url https://american-time-use.<sub>.workers.dev " \
+        "--expect-snapshot-id " \
         "<its SNAPSHOT_ID> --expect-data-version <its DATA_VERSION>" in rollback
     assert "wrangler versions view <version id> --json" in rollback
 

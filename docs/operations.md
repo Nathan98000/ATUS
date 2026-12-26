@@ -198,7 +198,7 @@ All runs below were local. Nothing has been compared on a deployed host.
 
 ### Conventions
 
-- **Placeholders.** `SITE=https://atus.<account-subdomain>.workers.dev` is the public URL, the repository variable `PUBLIC_BASE_URL`. `ORIGIN=https://<service>.onrender.com` is the API host; it is never published.
+- **Placeholders.** `SITE=https://american-time-use.<account-subdomain>.workers.dev` is the public URL, the repository variable `PUBLIC_BASE_URL`. `ORIGIN=https://<service>.onrender.com` is the API host; it is never published.
 - **Secrets** live only in the provider stores and in your files `~/.config/atus/edge.env` and `~/.config/atus/neon*.env` (mode 600; [configuration reference](deployment.md#owner-files-configatus-chmod-600)). Load a value into the environment without printing it, for example:
 
   ```bash
@@ -244,7 +244,7 @@ The procedure is [deployment.md step 7](deployment.md#7-first-approved-deploy-ci
    - runs `wrangler deploy` with the release vars;
    - runs `deploy_smoke.py` (at most 30 requests) and one browser journey;
    - writes the rollback notes into the run summary.
-5. **Check:** the run summary, Render → Events (the deploy is live), Cloudflare → Workers → `atus` → Deployments, and the edge monitor, with the snapshot and data from the "This run" column of the summary's Rollback table:
+5. **Check:** the run summary, Render → Events (the deploy is live), Cloudflare → Workers → `american-time-use` → Deployments, and the edge monitor, with the snapshot and data from the "This run" column of the summary's Rollback table:
 
    ```bash
    python scripts/ops/monitors.py edge --base-url "$SITE" \
@@ -544,7 +544,7 @@ Restore every release artifact once, as production will, into a fresh cluster wi
 2. **Read the error code** of a failing request (browser network panel: `error.code`, `details.reason`, `details.budget`) and look it up below.
 3. **Look at the providers:**
    - Render → the service → Events (deploys, restarts, "Image Pull Failed", suspension notices) and Logs. The logs are one JSON access line per request (`status`, `error`, `db_ms`, `request_id`, `edge_authenticated`) plus a metrics event every 5 minutes while requests arrive; Render keeps them for 7 days.
-   - Cloudflare → Workers → `atus` → Logs (one line per `/api` request with outcome, origin status and `Server-Timing`) and Deployments.
+   - Cloudflare → Workers → `american-time-use` → Logs (one line per `/api` request with outcome, origin status and `Server-Timing`) and Deployments.
    - Neon → the release project: compute state, Monitoring, usage (compute hours, network transfer, storage), any quota notice.
    - GitHub → Actions: the latest monitor runs, and the latest Deploy run's summary.
    - Email notices from Render, Neon, Cloudflare and GitHub.

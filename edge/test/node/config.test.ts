@@ -84,7 +84,7 @@ describe('wrangler.jsonc', () => {
   })
 
   it('uses the expected name, entry point and a compatibility date >= 2025-04-01', () => {
-    expect(raw.name).toBe('atus')
+    expect(raw.name).toBe('american-time-use')
     expect(raw.main).toBe('src/index.ts')
     expect(raw.compatibility_date! >= '2025-04-01').toBe(true)
   })

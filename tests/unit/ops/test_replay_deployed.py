@@ -136,7 +136,7 @@ def test_record_writes_every_response_and_needs_a_loopback_api(fake_server, tmp_
     assert expected["format"] == 1 and expected["analytics_version"] == "0.2"
     assert expected["data_version"] == DV_FULL
     assert len(expected["responses"]) == 27  # meta + 23 benchmarks + 3 replays
-    assert replay.main(["--base-url", "https://atus.example.workers.dev",
+    assert replay.main(["--base-url", "https://american-time-use.example.workers.dev",
                         "--record", str(tmp_path / "x.json")]) == 2
     assert "only against a local API" in capsys.readouterr().err
 

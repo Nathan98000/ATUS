@@ -26,7 +26,7 @@ budget:
     python scripts/replay_deployed.py --base-url http://127.0.0.1:8000 \\
         --record expected-0325.json
     # 2. against the public site (at most 40 requests, paced):
-    python scripts/replay_deployed.py --base-url https://atus.<sub>.workers.dev \\
+    python scripts/replay_deployed.py --base-url https://american-time-use.<sub>.workers.dev \\
         --expected expected-0325.json --expect-data-version <the release's> \\
         --report replay.json
 

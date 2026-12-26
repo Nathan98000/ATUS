@@ -20,7 +20,7 @@ import type { Governor } from '../../src/governor'
 import { originBreaker } from '../../src/upstream'
 import { resetWakeState } from '../../src/wake'
 
-export const BASE = 'https://atus.example.workers.dev'
+export const BASE = 'https://american-time-use.example.workers.dev'
 
 /** The fake edge secret configured for the tests. */
 export const EDGE_SECRET = env.EDGE_AUTH_SECRET

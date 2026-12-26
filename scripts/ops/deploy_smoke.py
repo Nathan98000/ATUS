@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Post-deploy smoke test of the public site, at most 40 requests (ADR-011 "Deploy").
 
-    python scripts/ops/deploy_smoke.py --base-url https://atus.<sub>.workers.dev \\
+    python scripts/ops/deploy_smoke.py --base-url https://american-time-use.<sub>.workers.dev \\
         --expect-build "$GITHUB_SHA" --expect-data-version "<data version>" \\
         --expect-snapshot-id "<snapshot id>" --require-snapshot --recompute 2 \\
         [--origin-lock] [--ops-budget] [--report smoke.json]

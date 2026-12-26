@@ -3,8 +3,8 @@
 
 Run by the scheduled GitHub workflows; standard library only:
 
-    python scripts/ops/monitors.py edge  --base-url https://atus.<sub>.workers.dev
-    python scripts/ops/monitors.py deep  --base-url https://atus.<sub>.workers.dev
+    python scripts/ops/monitors.py edge  --base-url https://american-time-use.<sub>.workers.dev
+    python scripts/ops/monitors.py deep  --base-url https://american-time-use.<sub>.workers.dev
     EDGE_OPS_TOKEN=... python scripts/ops/monitors.py quota --base-url https://...
 
 ``edge`` (every 30 min, ``.github/workflows/edge-check.yml``): the static SPA

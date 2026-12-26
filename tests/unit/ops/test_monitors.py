@@ -498,8 +498,8 @@ def test_base_urls_are_restricted(url):
 
 def test_loopback_http_and_https_are_accepted():
     assert httpcheck.validate_base_url("http://127.0.0.1:8541/") == "http://127.0.0.1:8541"
-    assert httpcheck.validate_base_url("https://atus.x.workers.dev") == \
-        "https://atus.x.workers.dev"
+    assert httpcheck.validate_base_url("https://american-time-use.x.workers.dev") == \
+        "https://american-time-use.x.workers.dev"
 
 
 def test_the_budget_is_enforced_before_sending(fake_server):

@@ -19,7 +19,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // The public hostname is https://<name>.<account-subdomain>.workers.dev and
   // is baked into every share link: choose it once.
-  "name": "atus",
+  "name": "american-time-use",
   "main": "src/index.ts",
   // >= 2025-04-01 so navigation requests that match no asset get the SPA's
   // index.html without invoking the Worker (assets_navigation_prefers_asset_serving).

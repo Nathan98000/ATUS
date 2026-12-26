@@ -38,9 +38,10 @@ describe("a shared link's preview (review round 7)", () => {
   })
 
   it("gives the picture its full address when the build knows the site's origin", () => {
-    expect(
-      meta(withShareImageOrigin(indexHtml, 'https://atus.example.workers.dev/'))['og:image'],
-    ).toBe(`https://atus.example.workers.dev${SHARE_IMAGE}`)
+    const site = 'https://american-time-use.example.workers.dev'
+    expect(meta(withShareImageOrigin(indexHtml, `${site}/`))['og:image']).toBe(
+      site + SHARE_IMAGE,
+    )
     expect(withShareImageOrigin(indexHtml, undefined)).toBe(indexHtml)
     expect(withShareImageOrigin(indexHtml, '')).toBe(indexHtml)
   })

@@ -17,7 +17,7 @@ and the SPA shows its paused page. Standard library only:
         (``render_quota``, ``render_suspended`` or ``maintenance``). For
         ``resume-api`` both are null, which deletes them.
 
-    api_pause.py verify --base-url https://atus.<sub>.workers.dev \\
+    api_pause.py verify --base-url https://american-time-use.<sub>.workers.dev \\
         --operation pause-api --until 2026-12-01 --reason render_quota
         Read ``/api/_edge/health`` (answered by the Worker; nothing reaches
         Render or Neon) until its ``api_paused`` field shows the new state:

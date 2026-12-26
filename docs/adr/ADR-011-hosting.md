@@ -83,7 +83,7 @@ Adopt proposal **P5** from the judge panel: Cloudflare Workers edge, Render Free
 
 | Role | Provider and plan | Hostname |
 |---|---|---|
-| Public origin: SPA, static result snapshot, `_headers` | Cloudflare Workers Free, static assets | `https://<worker>.<account-subdomain>.workers.dev` (recommended `<worker>` = `atus`); the only hostname in share links |
+| Public origin: SPA, static result snapshot, `_headers` | Cloudflare Workers Free, static assets | `https://<worker>.<account-subdomain>.workers.dev` (`<worker>` = `american-time-use`, the owner's choice of 2026-12-25; `atus` was recommended); the only hostname in share links |
 | `/api/*` proxy, edge authentication, response headers | Cloudflare Workers Free, the same Worker script | same origin |
 | Persistent result cache | Workers KV Free, one namespace | binding only |
 | Quota governor | one Durable Object with SQLite storage, Workers Free | binding only |

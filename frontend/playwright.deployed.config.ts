@@ -5,7 +5,7 @@
  * full suite runs through the stack's edge in stack mode instead
  * (playwright.config.ts, E2E_BASE_URL; `ci.yml`, job e2e-stack).
  *
- *   PUBLIC_BASE_URL=https://atus.<sub>.workers.dev npx playwright test -c playwright.deployed.config.ts
+ *   PUBLIC_BASE_URL=https://american-time-use.<sub>.workers.dev npx playwright test -c playwright.deployed.config.ts
  *
  * Starts no web server and talks to nothing but PUBLIC_BASE_URL. One
  * Chromium journey, no retries: the post-deploy smoke stays within its
