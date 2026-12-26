@@ -69,6 +69,20 @@ describe('About page: its figures', () => {
 
   it('2020 has 313 days with diaries and 53 without', () => {
     expect([COLLECTED_DAYS, MISSING_DAYS]).toEqual([313, 53])
+    // Its calendar has a square for each, and leaves out the right ones.
+    const { container } = renderWithProviders(<AboutPage />)
+    const months = Array.from(container.querySelectorAll('.year__month'), (month) => ({
+      name: month.querySelector('.year__name')?.textContent,
+      days: month.querySelectorAll('.year__day').length,
+      none: month.querySelectorAll('.year__day--none').length,
+    }))
+    expect(months.reduce((sum, { days }) => sum + days, 0)).toBe(COLLECTED_DAYS + MISSING_DAYS)
+    expect(months[1]).toEqual({ name: 'Feb', days: 29, none: 0 })
+    expect(months.filter(({ none }) => none > 0)).toEqual([
+      { name: 'Mar', days: 31, none: 14 },
+      { name: 'Apr', days: 30, none: 30 },
+      { name: 'May', days: 31, none: 9 },
+    ])
   })
 
   it('the ten people give each statistic its own answer', () => {

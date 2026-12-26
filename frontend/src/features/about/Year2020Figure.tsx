@@ -1,9 +1,8 @@
 /**
  * The days of 2020 the survey has diaries for (ATUS User's Guide, section
- * 9.2.1): January 1 to March 17 and May 10 to December 31.
+ * 9.2.1), January 1 to March 17 and May 10 to December 31, on a calendar: a
+ * row per month, a square per day.
  */
-import type { CSSProperties } from 'react'
-
 import { PARTIAL_YEAR } from '../results/partial2020'
 import { AboutFigure } from './AboutFigure'
 
@@ -13,7 +12,7 @@ const daysBefore = (month: number, day: number) =>
   (Date.UTC(PARTIAL_YEAR, month - 1, day) - Date.UTC(PARTIAL_YEAR, 0, 1)) / MS_PER_DAY
 
 const DAYS = daysBefore(13, 1)
-const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 /** The first day without diaries, and the first with them again. */
 const STOPPED = daysBefore(3, 18)
 const RESUMED = daysBefore(5, 10)
@@ -30,32 +29,35 @@ export function Year2020Figure() {
         className="year"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         role="img"
-        aria-label="The year 2020 as a bar. There are diaries for January 1 to March 17 and for May 10 to December 31, and none for March 18 to May 9."
-        style={
-          {
-            '--from': STOPPED / DAYS,
-            '--share': MISSING_DAYS / DAYS,
-          } as CSSProperties
-        }
+        aria-label="A calendar of 2020. There are diaries for January 1 to March 17 and for May 10 to December 31, and none for March 18 to May 9."
       >
-        <p className="year__gap-label">
-          No diaries
-          <br />
-          March 18 – May 9
+        {MONTHS.map((name, index) => {
+          const first = daysBefore(index + 1, 1)
+          const length = daysBefore(index + 2, 1) - first
+          return (
+            <div key={name} className="year__month">
+              <span className="year__name">{name}</span>
+              {Array.from({ length }, (_, day) => (
+                <span
+                  key={day}
+                  className={
+                    first + day >= STOPPED && first + day < RESUMED
+                      ? 'year__day year__day--none'
+                      : 'year__day'
+                  }
+                />
+              ))}
+            </div>
+          )
+        })}
+        <p className="year__key">
+          <span>
+            <span className="year__day" /> Diaries
+          </span>
+          <span>
+            <span className="year__day year__day--none" /> No diaries, March 18 – May 9
+          </span>
         </p>
-        <div className="year__bar">
-          <span className="year__gap" />
-        </div>
-        <div className="year__months">
-          {MONTHS.map((month, index) => (
-            <span
-              key={index}
-              style={{ flexGrow: daysBefore(index + 2, 1) - daysBefore(index + 1, 1) }}
-            >
-              {month}
-            </span>
-          ))}
-        </div>
       </div>
     </AboutFigure>
   )

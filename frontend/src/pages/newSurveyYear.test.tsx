@@ -270,9 +270,8 @@ describe('a new survey year arrives through /meta alone (§15)', () => {
         name: /^About/,
       }),
     )
-    expect(await screen.findByText(/multi-year release/)).toHaveTextContent(
-      /release 0326 \(\s*2003–2026/,
-    )
+    const release = await screen.findByText('BLS multi-year release')
+    expect(release.closest('dl')).toHaveTextContent(/release0326Years2003–2026/)
   })
 
   it('a 2026 result carries the 0326 data version and offers the 2003–2026 trend', async () => {

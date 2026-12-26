@@ -11,7 +11,7 @@
  * 5), that a difference's interval allows for both groups coming from the
  * same survey (review round 7), where education comes from, and that a
  * weekday's or a weekend day's figure is not the whole week's (the owner's
- * choice; the About page explains all but the first).
+ * choice). The About page has the one on education.
  */
 
 /** The API's notes that are not shown (see above). */

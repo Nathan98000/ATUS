@@ -94,9 +94,8 @@ test('a release announcing 2026 reaches every year control, and 2020 is still pa
 
   // The About page names the release.
   await page.goto('/about')
-  await expect(page.getByText(/multi-year release/)).toContainText(
-    /release 0326 \(\s*2019–2026/,
-  )
+  await expect(page.getByRole('definition').filter({ hasText: /^0326$/ })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: /^2019–2026$/ })).toBeVisible()
 
   // The home page's starters ask for 2026, and the full-period trend for every year.
   await page.goto('/')

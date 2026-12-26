@@ -1913,6 +1913,8 @@ main:has(> .home-page) {
 }
 
 .about-intro {
+  display: grid;
+  gap: 1.8rem 3rem;
   padding: 1.2rem 0 2.4rem;
 }
 
@@ -1923,7 +1925,7 @@ main:has(> .home-page) {
   margin-bottom: 0.9rem;
 }
 
-.about-intro p {
+.about-intro__text > p {
   max-width: 42rem;
   margin: 0 0 0.6rem;
   color: var(--ink-soft);
@@ -1976,29 +1978,59 @@ main:has(> .home-page) {
   margin: 0 0 0.85rem;
 }
 
-/* Words, and beside them the figure that shows the same. */
-@media (min-width: 56rem) {
-  .about-part--figure {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 3.5rem;
-    align-items: start;
+.about-part__text > p:last-child {
+  margin-bottom: 0;
+}
+
+/* What goes with a part's words is under them, and beside them where there is
+   room: each row fills the page's width, and its two sides end together. */
+.about-part {
+  display: grid;
+  gap: 1.4rem 3rem;
+}
+
+.about-pair {
+  display: grid;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 48rem) {
+  .about-pair {
+    grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+
+  /* The two figures start on one line, whichever words are longer. */
+  .about-pair .about-part {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    border-top: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .about-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+  }
+
+  .about-part--survey,
+  .about-part--data {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (min-width: 72rem) {
+  .about-part--statistics {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   }
 }
 
 .about-figure {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 1.25rem 1.4rem 1.1rem;
-}
-
-.about-part--figure > .about-figure {
-  margin-top: 1.4rem;
-}
-
-@media (min-width: 56rem) {
-  .about-part--figure > .about-figure {
-    margin-top: 0;
-  }
 }
 
 .about-figure__title {
@@ -2076,24 +2108,36 @@ main:has(> .home-page) {
   color: var(--ink-faint);
 }
 
-/* From one person's day to a number: a real sequence, so it is numbered. */
+/* From one person's day to a number: a real sequence, so it is numbered. A
+   sheet ruled in four. */
 .about-steps {
   counter-reset: step;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.6rem;
-  margin: 0 0 2.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .about-steps li {
   counter-increment: step;
-  border-top: 3px solid var(--accent);
-  padding-top: 0.9rem;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 0.9rem;
+  padding: 1.2rem 1.4rem;
+}
+
+.about-steps li:nth-child(even) {
+  border-left: 1px solid var(--border);
+}
+
+.about-steps li:nth-child(n + 3) {
+  border-top: 1px solid var(--border);
 }
 
 .about-steps__icon {
+  grid-row: span 2;
   width: 2rem;
   height: 2rem;
   color: var(--accent);
@@ -2101,7 +2145,7 @@ main:has(> .home-page) {
 }
 
 .about-steps h3 {
-  margin: 0.45rem 0 0.3rem;
+  margin: 0.15rem 0 0.3rem;
   font-size: 1.05rem;
 }
 
@@ -2115,20 +2159,21 @@ main:has(> .home-page) {
   color: var(--ink-soft);
 }
 
-@media (max-width: 60rem) {
-  .about-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* Which day people are asked about. */
+.week {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Which day people are asked about. */
 .week__bars {
+  flex: 1;
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.6rem;
   align-items: end;
-  height: 13rem;
+  min-height: 13rem;
   padding-top: 1.5rem;
   border-bottom: 1px solid var(--chart-axis);
 }
@@ -2176,74 +2221,93 @@ main:has(> .home-page) {
   color: var(--ink-soft);
 }
 
-/* 2020: the days with diaries, and the gap. */
-.year__gap-label {
-  position: relative;
-  left: calc((var(--from) + var(--share) / 2) * 100%);
-  width: max-content;
-  white-space: nowrap;
-  translate: -50% 0;
-  margin: 0 0 0.4rem;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.year__bar {
-  position: relative;
-  height: 3rem;
-  border-radius: 6px;
-  background: var(--series-1);
-  overflow: hidden;
-}
-
-.year__gap {
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--from) * 100%);
-  width: calc(var(--share) * 100%);
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--surface) 0 5px,
-    var(--border-strong) 5px 6.5px
-  );
-  border-inline: 2px solid var(--surface);
-}
-
-.year__months {
+/* 2020: a square for each day, hollow where there are no diaries. */
+.year {
+  flex: 1;
   display: flex;
-  margin-top: 0.35rem;
-  font-size: 0.82rem;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.year__month {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2.1rem repeat(31, minmax(0, 1fr));
+  gap: 3px;
+  min-height: 0.9rem;
+}
+
+.year__name {
+  align-self: center;
+  font-size: 0.78rem;
+  line-height: 1;
   color: var(--ink-faint);
 }
 
-.year__months span {
-  flex: 1 1 0;
-  text-align: center;
+.year__day {
+  border-radius: 2px;
+  background: var(--series-1);
 }
 
-/* The same ten people, counted three ways. */
+.year__day--none {
+  background: none;
+  border: 1px solid var(--border-strong);
+}
+
+.year__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.3rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.year__key .year__day {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.2rem;
+  vertical-align: -0.1em;
+}
+
+/* The same ten people, counted three ways: a row each. */
 .ten-people {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.ten-people li {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 12.6rem minmax(0, 1fr) 5.4rem;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--chart-grid);
+}
+
 .ten-people h3 {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.15rem;
   font-size: 1rem;
+}
+
+.ten-people__name p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
 }
 
 .ten-people__row {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.3rem;
-  max-width: 17rem;
-  margin: 0 0 0.7rem;
+  gap: 0.4rem;
+  width: min(100%, 26rem);
+  margin: 0 auto;
 }
 
 .person {
@@ -2263,12 +2327,6 @@ main:has(> .home-page) {
   stroke-dasharray: 2 1.5;
 }
 
-.ten-people__sum {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--ink-soft);
-}
-
 .ten-people__answer {
   margin: 0;
   font-family: var(--font-display);
@@ -2276,44 +2334,100 @@ main:has(> .home-page) {
   font-size: 1.7rem;
   font-weight: 680;
   line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.about-part__text > .about-figure {
-  margin-block: 1.3rem;
+.about-part--statistics .about-part__text {
+  display: flex;
+  flex-direction: column;
 }
 
-.about-part h3 {
-  margin-top: 1.8rem;
+.about-part--statistics .about-figure {
+  flex: 1;
+  margin-top: 0.3rem;
 }
 
-.about-part .ten-people h3 {
-  margin-top: 0;
-}
-
-/* Short notes, two to a line where there is room. */
+/* Short notes, one under the other, a hairline between. */
 .about-notes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 1rem 2.4rem;
-  margin: 0.9rem 0 1.2rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.about-notes h3 {
+  margin: 0.4rem 0 0.7rem;
+  font-size: 1.12rem;
+}
+
+.about-notes ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.about-links {
+.about-notes li {
+  flex: 1 1 auto;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+/* What the numbers rest on, and where to read more. */
+.about-data {
+  padding: 0;
+}
+
+.about-data dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.9rem 2.6rem;
-  margin: 1.2rem 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.9rem 1.5rem;
+  justify-content: space-between;
+  margin: 0;
+  padding: 1.2rem 1.4rem;
 }
 
-.about-links a {
+.about-data dt {
+  font-size: 0.85rem;
+  color: var(--ink-faint);
+}
+
+.about-data dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 90%;
+  font-size: 1.25rem;
+  font-weight: 660;
+}
+
+.about-data > p {
+  margin: 0;
+  padding: 1.2rem 1.4rem;
+}
+
+.about-data ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.about-data li {
+  padding: 1rem 1.4rem;
+}
+
+.about-data li + li {
+  border-left: 1px solid var(--border);
+}
+
+.about-data a {
   font-weight: 600;
 }
 
-.about-links span {
+.about-data li span {
   display: block;
   font-size: 0.92rem;
   color: var(--ink-soft);
@@ -2333,6 +2447,7 @@ main:has(> .home-page) {
   }
 
   .about-part {
+    gap: 1.1rem;
     padding: 2rem 0;
   }
 
@@ -2341,8 +2456,43 @@ main:has(> .home-page) {
   }
 
   .about-steps,
-  .ten-people {
+  .about-data ul {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-steps li {
+    padding: 1rem;
+  }
+
+  .about-data dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-data div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .about-steps li:nth-child(n + 2),
+  .about-data li + li {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  /* The ten people under the statistic and its answer. */
+  .ten-people li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ten-people__row {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .year,
+  .year__month {
+    gap: 2px;
   }
 
   .diary__row {
@@ -2358,21 +2508,6 @@ main:has(> .home-page) {
 
   .diary__hours {
     margin: 0.25rem 2.9rem 0 7.1rem;
-  }
-
-  /* The drawing beside its step, not over it. */
-  .about-steps li {
-    display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
-    column-gap: 0.9rem;
-  }
-
-  .about-steps__icon {
-    grid-row: span 2;
-  }
-
-  .about-steps h3 {
-    margin-top: 0.1rem;
   }
 
   .diary__hours span:nth-child(even) {

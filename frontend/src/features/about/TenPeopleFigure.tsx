@@ -1,6 +1,7 @@
 /**
  * The site's statistics worked out on the same ten people, four of whom read
- * on their diary day. Invented, and the figure says so.
+ * on their diary day: a row each, one under the other, so that who is counted
+ * is what differs. Invented, and the figure says so.
  */
 import { formatEstimate } from '../../utils/format'
 import { measureName } from '../../domain/describe'
@@ -59,7 +60,10 @@ export function TenPeopleFigure() {
       <ul className="ten-people">
         {PANELS.map(({ measure, everyone, sum, answer }) => (
           <li key={measure}>
-            <h3>{measureName(measure)}</h3>
+            <div className="ten-people__name">
+              <h3>{measureName(measure)}</h3>
+              <p>{sum}</p>
+            </div>
             <p className="ten-people__row" aria-hidden="true">
               {READING.map((minutes, index) => (
                 <Person
@@ -68,7 +72,6 @@ export function TenPeopleFigure() {
                 />
               ))}
             </p>
-            <p className="ten-people__sum">{sum}</p>
             <p className="ten-people__answer">{answer}</p>
           </li>
         ))}

@@ -592,8 +592,9 @@ turned down by the owner on 2026-12-25.
   (review round 5), that a difference's standard error uses per-replicate
   differences (review round 7), that education comes from an earlier
   interview, and that a weekday's or a weekend's figure is the average such
-  day (the last two are the owner's choice). The About page has the
-  last two. A warning the module does not recognize is shown verbatim.
+  day (the last two are the owner's choice). The About page has the one on
+  education; the owner removed the one on days there too. A warning the module
+  does not recognize is shown verbatim.
 - **The small print** (`ChartFootnote`), in order: the key to a comparison's
   whiskers; any gap or partial year; what the result covers; the names a link
   chose (R14, below); the number of diaries behind the figures on a line of
@@ -844,10 +845,16 @@ turned down by the owner on 2026-12-25.
   (`DayChartSpace`), so the words beside it do not jump. Without a snapshot it
   is not shown.
 - **The About page shows as much as it says** (the owner's request: it was a
-  wall of text). Each part is a few sentences beside a figure, under them on a
-  narrow screen: a day's diary added up, how the sample is spread over the
-  week, the days of 2020 with diaries, and one set of ten people counted by
-  each statistic. The diary and the ten people are invented and say so in
+  wall of text), and each row fills the page's width, its two sides ending
+  together (the owner's request: the space beside the figures stood empty). A
+  day's diary added up stands beside the title; the survey's four steps, on one
+  ruled sheet, beside what it measures; the weights and 2020 side by side, each
+  over its figure (how the sample is spread over the week, and a calendar of
+  2020 with a square per day, hollow without diaries); one set of ten people
+  counted by each statistic, a row each, beside the short notes; and the
+  release and versions as a small table. The pair needs 48rem, the statistics
+  and their notes 72rem, the rest 64rem; narrower, what goes with the words is
+  under them. The diary and the ten people are invented and say so in
   their note; the week and 2020 are the survey's design and calendar, and
   name the User's Guide's section. No figure holds an estimate, so the page
   asks the analysis service for nothing but its metadata. The figures are HTML
