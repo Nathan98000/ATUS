@@ -1,6 +1,32 @@
 {
   "kind": "atus-serving-release",
   "format": 1,
-  "status": "unpublished",
-  "repository": "Nathan98000/ATUS"
+  "status": "published",
+  "repository": "Nathan98000/ATUS",
+  "release_tag": "data-0325-20261226T045714Z-2fe0f03d",
+  "release": "0325",
+  "build_id": "20261226T045714Z-2fe0f03d",
+  "data_version": "0325:serving-20261226T045714Z-2fe0f03d:de834e672474",
+  "content_hash": "de834e672474e24898d20c17585f0ef48cc39c0e8df2289bc96b08034dd7f833",
+  "analytics_version": "0.2",
+  "assets": [
+    {
+      "role": "dump",
+      "name": "atus-serving-0325-20261226T045714Z-2fe0f03d.dump",
+      "bytes": 336549778,
+      "sha256": "316eb4eece39f79ddbce29be7c910d6576df2ac3261567b068479c41c9bfbad8"
+    },
+    {
+      "role": "checksum",
+      "name": "atus-serving-0325-20261226T045714Z-2fe0f03d.dump.sha256",
+      "bytes": 115,
+      "sha256": "ace80dffdfbeb52fa92274ffa8bc04147598906b86735ef9e5ad9b6502b4e659"
+    },
+    {
+      "role": "manifest",
+      "name": "atus-serving-0325-20261226T045714Z-2fe0f03d.manifest.json",
+      "bytes": 5338,
+      "sha256": "e62ef8e4e31531b698b71917272bed8129903a5695d935a2aa750394aab54e04"
+    }
+  ]
 }

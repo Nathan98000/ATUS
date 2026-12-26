@@ -317,7 +317,7 @@ Commit `9afd1b4` changed `src/atus_pipeline/analytics/queries.py`.
   - `preflight` refuses to run unless its status is `published`.
   - The `snapshot` job downloads exactly those assets and verifies them.
   - Reason: a deploy can only serve a release that someone committed.
-- **Current state.** The file says `"status": "unpublished"`. Release 0325's artifact exists locally but is not published.
+- **Current state (2026-12-26).** The file says `"status": "published"` and names release 0325's artifact, tag `data-0325-20261226T045714Z-2fe0f03d`, an immutable GitHub release. The same dump is restored into Neon; no site serves it yet.
 - **Step 7.** No workflow builds only the snapshot. "CI builds the static snapshot … without deploying it" is the `snapshot` job of a `deploy.yml` run for the commit that updates `releases/current.json`. It runs before the `production` approval.
 - **Step 8.** While that run waits, the owner changes the two Render variables. Approving the `deploy` job then:
   - redeploys the API image by digest and waits for `/health`;

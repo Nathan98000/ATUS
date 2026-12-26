@@ -252,9 +252,10 @@ implemented, and no Worker var selects the API origin).
 1. **CI on GitHub**: done. `ci.yml` passes on GitHub-hosted runners,
    stack-mode Firefox included. `deploy.yml` has not run.
 2. **Owner account steps** ([deployment.md](deployment.md#owner-account-setup-19)):
-   Cloudflare, Render, Neon and GitHub on free plans; publish the serving-DB
-   release artifact (`releases/current.json` says `unpublished`); restore it
-   into Neon; run the first Worker deploy; approve the first deploy run.
+   Cloudflare, Render, Neon and GitHub on free plans; run the first Worker
+   deploy; approve the first deploy run. Done on 2026-12-26: release 0325's
+   serving database is published as an immutable GitHub release, which
+   `releases/current.json` names, and restored into Neon.
 3. **Prove the deployment** (deployment.md, step 8): curl and Playwright
    against the public URL, including the security headers and CSP on the
    real origins, the origin lock, and live recomputation of snapshot entries
