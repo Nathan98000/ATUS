@@ -6,7 +6,7 @@ This document covers how the ATUS platform is run on the $0 stack (Cloudflare Wo
 - [Equivalence criterion (§9)](#equivalence-criterion-9): when the serving database and the full database count as giving the same answers, where that is checked, and the results.
 - [Runbooks](#runbooks): deploy, rollback, data releases, restores, incidents, secrets, quotas and provider changes.
 
-**Status: not deployed.** Everything below has run locally: unit and integration tests, the production-mode compose stack, its free-tier emulation profile and local deploy rehearsals. Against a provider, only the data release has run (2026-12-26): its immutable GitHub release, the restore into Neon and a replay against it from the owner's machine. No other runbook step that needs an account has been executed. Performance numbers for the fixed code come from the local emulation runs of 2026-10-21 ([`../loadtests/results/2026-10-21-emulation.md`](../loadtests/results/2026-10-21-emulation.md)) and the calibration taken from them ([ADR-012, "Calibration (§13)"](adr/ADR-012-load-and-quota-protection.md#calibration-13)). The audit's timed numbers measure the code as it was before the fixes.
+**Status: deployed on 2026-12-26** at <https://american-time-use.nathandnguyen.workers.dev>. Everything below has run locally: unit and integration tests, the production-mode compose stack, its free-tier emulation profile and local deploy rehearsals. Against the providers, these have run (2026-12-26): the data release (its immutable GitHub release, the restore into Neon and a replay against it from the owner's machine), the first Worker deploy, two approved deploys and the monitors. No rollback, rotation or incident runbook has been needed there yet. Performance numbers for the fixed code come from the local emulation runs of 2026-10-21 ([`../loadtests/results/2026-10-21-emulation.md`](../loadtests/results/2026-10-21-emulation.md)) and the calibration taken from them ([ADR-012, "Calibration (§13)"](adr/ADR-012-load-and-quota-protection.md#calibration-13)). The audit's timed numbers measure the code as it was before the fixes.
 
 ## Phase 5 audit (2026-10-20)
 
@@ -14,7 +14,7 @@ Before Phase 5 changed anything, an audit read the code at commit 387fc2d, ran e
 
 The full report (evidence, severities, fixes with their tests, corrected claims) was removed from this page on 2026-12-25 and is [this file at fa1cc4f](https://github.com/Nathan98000/ATUS/blob/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/operations.md#phase-5-audit-2026-10-20). Its raw outputs are [`docs/evidence/phase5/audit/` at the same commit](https://github.com/Nathan98000/ATUS/tree/fa1cc4f345a4ce241fc55ecd2648f50cdb4e8a0b/docs/evidence/phase5/audit). The baseline test results ([`evidence/phase5/00-baseline.md`](evidence/phase5/00-baseline.md)) and the timed measurements ([`evidence/phase5/01-audit-timed.md`](evidence/phase5/01-audit-timed.md)) are still here. They describe the code before the fixes; for the fixed code see the [emulation record](../loadtests/results/2026-10-21-emulation.md).
 
-"Fixed" means changed in code, configuration or docs; the full report names the tests. No protection has been observed on a provider yet.
+"Fixed" means changed in code, configuration or docs; the full report names the tests. On the providers, only the protections listed in [security.md](security.md)'s status have been observed so far.
 
 ### Findings F01–F71
 

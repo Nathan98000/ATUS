@@ -7,9 +7,9 @@ decision records (ADRs) and reference documents for detail. Where this
 document and the code disagree, the code is right.
 
 **Deployment status.** Phase 5 is implemented and runs locally, including a
-production-mode stack under free-tier emulation. Nothing is deployed: the
-hosting described under [Hosting](#hosting-designed-not-deployed) is the
-decided design ([ADR-011](adr/ADR-011-hosting.md)), not a running service.
+production-mode stack under free-tier emulation. Since 2026-12-26 it is also
+online at <https://american-time-use.nathandnguyen.workers.dev>, hosted as
+described under [Hosting](#hosting) ([ADR-011](adr/ADR-011-hosting.md)).
 
 ## System overview
 
@@ -26,7 +26,7 @@ OFFLINE (owner's machine)
                                                             + release artifact (.dump, .sha256, manifest)
           ──restore script (owner)──────────────────────────────────────────────┐
                                                                                 ▼
-ONLINE (free tiers; designed, not deployed)
+ONLINE (free tiers)
 
   Browser ──HTTPS──▶ Cloudflare workers.dev origin
                        ├─ static assets: SPA, /snap/ static snapshot, _headers
@@ -412,11 +412,11 @@ assets and never run Worker code. Only `/api` and `/api/*` do
 | L1 Workers KV | earlier analysis responses, byte for byte | API spin-down and monthly pauses | `CACHE_SCOPE` (a hash of an epoch, the API, analytics and data versions and the response format) + request hash |
 | L2 API in-process LRU (`api/cache.py`) | recent results | nothing (lost on restart) | operation, canonical spec, analytics version, data version |
 
-## Hosting (designed, not deployed)
+## Hosting
 
 ADR-011 chose this design through a judge panel of five proposals; the
-runner-up (Vercel Hobby as the API host) is the documented fallback. It is a
-manual procedure, and none of its preconditions is implemented (ADR-011,
+runner-up (Vercel Hobby as the API host) is the documented fallback. The
+fallback is a manual procedure, and none of its preconditions is implemented (ADR-011,
 amendments): the Worker reads its origin only from the secret
 `RENDER_ORIGIN`.
 

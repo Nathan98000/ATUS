@@ -137,7 +137,7 @@ analyses/accounts, persistent history, dark mode, SSR/SEO work.
 
 ## Phase 5 — Production Hardening & $0 Deployment
 
-**Status: implemented; deployment pending owner steps (see
+**Status: implemented and deployed (2026-12-26; see
 [deployment.md](deployment.md)).** Phase 5 is **not** complete. It is marked
 complete only when every item of the definition of done (brief §21) holds;
 the items still open are listed under "Remaining" below.
@@ -250,22 +250,24 @@ amendments (the Vercel fallback is a documented manual procedure, not
 implemented, and no Worker var selects the API origin).
 
 1. **CI on GitHub**: done. `ci.yml` passes on GitHub-hosted runners,
-   stack-mode Firefox included. `deploy.yml` has not run.
+   stack-mode Firefox included.
 2. **Owner account steps** ([deployment.md](deployment.md#owner-account-setup-19)):
-   Cloudflare, Render, Neon and GitHub on free plans; run the first Worker
-   deploy; approve the first deploy run. Done on 2026-12-26: release 0325's
-   serving database is published as an immutable GitHub release, which
-   `releases/current.json` names, and restored into Neon.
-3. **Prove the deployment** (deployment.md, step 8): curl and Playwright
-   against the public URL, including the security headers and CSP on the
-   real origins, the origin lock, and live recomputation of snapshot entries
-   under §9. Only then does the README show a live URL.
+   done on 2026-12-26. Cloudflare, Render, Neon and GitHub are on free plans;
+   release 0325's serving database is published as an immutable GitHub
+   release, which `releases/current.json` names, and restored into Neon; the
+   first Worker deploy and two approved deploy runs published the site.
+   Still to turn on: CodeQL, Dependabot alerts and Dependabot security updates
+   (step 4.4).
+3. **Prove the deployment** (deployment.md, step 8): done on 2026-12-26. The
+   deploy runs checked the public URL with HTTP requests and Playwright,
+   including the security headers and CSP, the origin lock, and live
+   recomputation of 2 snapshot entries under §9. The README shows the URL.
 4. **Post-deploy measurement** (deployment.md, steps 9 and 10): the
    quota-budgeted replay (`scripts/replay_deployed.py`: the BLS benchmarks
    and §9 spot checks against the deployed URL), the unknowns listed in
    ADR-011, and the week-1 calibration of the Neon compute and timeouts. The
    replay must confirm the emulation's calibration on Neon, F66 included
    (ADR-012, "What stays open").
-5. **Monitors live**: the scheduled workflows stay skipped until the
-   repository variable `PUBLIC_BASE_URL` is set, after the first deploy has
-   been verified (deployment.md, owner step 4.1 and step 8).
+5. **Monitors live**: done on 2026-12-26. The repository variable
+   `PUBLIC_BASE_URL` is set, and the edge check, deep check, quota report and
+   schedules check each passed a manual run against the live site.

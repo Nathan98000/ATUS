@@ -287,7 +287,7 @@ The normative text is in [`../operations.md`](../operations.md), "Equivalence cr
 
 ## Amendments (implementation, 2026-10-21)
 
-The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing is deployed, and no release has been published.
+The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing was deployed when it was written, and no release had been published (both happened on 2026-12-26).
 
 ### Decision 9: the pushed-down CTE is `MATERIALIZED`
 

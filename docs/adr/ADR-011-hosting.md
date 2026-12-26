@@ -1,6 +1,6 @@
 # ADR-011: $0 hosting on Cloudflare Workers, Render Free and Neon Free
 
-**Status:** Accepted (2026-10-20) · Phase 5
+**Status:** Accepted (2026-10-20) · Phase 5 · deployed 2026-12-26
 
 **Related:** ADR-012 (load and quota protection), ADR-013 (data releases and the serving DB), ADR-014 (observability) and ADR-015 (persistent result cache) are written during Phase 5 implementation. Where this ADR sets a constraint that belongs to one of them, it says "to be finalized in ADR-01x".
 
@@ -749,7 +749,7 @@ Status codes:
 
 ## Amendments (implementation, 2026-10-21)
 
-The decision is unchanged. This section records where the implementation (code, workflows and scripts at the commit that adds it) differs from the text above, and why. Nothing is deployed: the owner accounts do not exist yet, `releases/current.json` says `"status": "unpublished"`, and `edge/wrangler.jsonc` still holds the placeholder KV namespace id, which the deploy job refuses. Nothing below describes a live service.
+The decision is unchanged. This section records where the implementation (code, workflows and scripts at the commit that adds it) differs from the text above, and why. Nothing was deployed when it was written: the owner accounts did not exist yet, `releases/current.json` said `"status": "unpublished"`, and `edge/wrangler.jsonc` still held the placeholder KV namespace id, which the deploy job refuses. The site has been online since 2026-12-26 ([deployment.md](../deployment.md)).
 
 ### Cross-references
 

@@ -2,7 +2,7 @@
 
 Threat model for the Phase 5 production design ([ADR-011](adr/ADR-011-hosting.md)): assets, trust boundaries, the controls as implemented, abuse cases, production exposure decisions and accepted risks.
 
-**Status (2026-10-20): nothing is deployed.** Every control below is implemented in this repository and covered by the tests named with it. CI runs those tests on GitHub on every push. None of the controls has been observed on the real providers yet. Owner settings and provider behaviours that the repository cannot test are marked as such (C20, R8). Two claims that had no test before review round 2, C17's "no cookies or Web Storage" and abuse case 4's "no raw HTML", now have one.
+**Status (2026-12-26): deployed** at <https://american-time-use.nathandnguyen.workers.dev>. Every control below is implemented in this repository and covered by the tests named with it. CI runs those tests on GitHub on every push. On the real providers, these have been observed so far: the origin lock, the site's and the Worker's security headers, the CSP on the SPA fallback (header and `<meta>` backstop), TLS to Neon with `verify-full`, and the governor refusing one network that had used its share of the day's compute. Owner settings and provider behaviours that the repository cannot test are marked as such (C20, R8). Two claims that had no test before review round 2, C17's "no cookies or Web Storage" and abuse case 4's "no raw HTML", now have one.
 
 Related documents:
 
@@ -442,7 +442,7 @@ Tests:
 - **The hostname.** The onrender.com hostname cannot be disabled without a custom domain (ADR-011). It is never published, and the recommended service name has a random suffix.
 - **The origin lock.** Without the edge secret, every request gets 403 `forbidden_origin`, with no database work (C2), except `/health`, and `/ready` and `/metrics` with a valid `ATUS_OPS_TOKEN` bearer (C14). The one earlier check is the body cap: a declared body over the cap gets 413 first.
   - Checked locally by the `origin_lock` check in `deploy/stack/edge_probe.py`.
-  - After deploy, `scripts/ops/deploy_smoke.py --origin-lock` checks it; that has not run yet.
+  - After each deploy, `scripts/ops/deploy_smoke.py --origin-lock` checks it. It passed in both deploys of 2026-12-26.
 - **`/health`.** It answers anyone with `{"status": "ok", "build": <git SHA>, "expected_data_version": <data version or null>}` and touches nothing. The SHA is public in the repository anyway, and the data version is in every API response's `X-Data-Version` and in `/api/_edge/health`.
 - **Remaining:** R3.
 
@@ -540,12 +540,12 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
 
 **R8. Unverified provider behaviours.** These are the security-relevant items from ADR-011 "Unknowns", each to be measured after the first deploy within its quota budget:
 - which headers reach the app through the Worker, and whether `X-ATUS-Client-IP` arrives unchanged; that a client cannot override `CF-Connecting-IP` on workers.dev is assumed, not tested;
-- whether `_headers` applies to the SPA-fallback `index.html`. The `<meta>` CSP backstop covers every directive except `frame-ancestors`, which a meta element cannot carry, and `scripts/ops/deploy_smoke.py` reports it;
+- whether `_headers` applies to the SPA-fallback `index.html`: settled, it does (the deploys of 2026-12-26). The `<meta>` CSP backstop covers every directive except `frame-ancestors`, which a meta element cannot carry, and `scripts/ops/deploy_smoke.py` reports it;
 - whether Cloudflare's 125 s proxy read timeout applies to the Worker→Render hop;
 - whether Workers invocation logs record client IPs or headers. They stay off (`invocation_logs: false`, `edge/test/node/config.test.ts`) unless a deliberate check of one record, made while only the owner's requests reach the Worker, shows they do not (ADR-014);
 - the minimal Cloudflare token for `wrangler deploy`;
 - whether the Free plan can create project-scoped Neon keys;
-- whether `sslrootcert=system` verifies Neon's live certificate from the API image on Render (from the owner's machine it does: the first restore, 2026-12-26, where Neon also accepted `ALTER ROLE atus_api SET ...`);
+- whether `sslrootcert=system` verifies Neon's live certificate: settled, it does, from the owner's machine (the first restore, 2026-12-26, where Neon also accepted `ALTER ROLE atus_api SET ...`) and from the API image on Render, which answers from Neon and refuses any weaker `sslmode`;
 - the exact response after the 100k/day Worker limit, and Neon's error when its quota is exhausted. Neither is induced. Only a non-JSON 429 gets the SPA's daily-allowance page; an Error 1027 page with another status does not (a 5xx is retried as a cold start, another 4xx is a generic error). Neon's error maps to `database_paused`;
 - what Cloudflare itself answers, before the Worker runs, to an unknown HTTP method, duplicate or malformed `Content-Length` headers, and a declared `Content-Length` larger than the body sent. The Worker's code adds the security headers and the JSON envelope to every response it produces, and refuses a declared `Content-Length` over 64 KiB before reading the body. Responses the runtime gives before invoking it carry neither: locally, `wrangler dev` answered an unknown method with 501 and a duplicate `Content-Length` with 500 (`text/plain`, no security headers), and waited for an under-delivered body; the API's uvicorn answers malformed framing with a plain 400 (review round 1, `probe-abuse`). The bodies are short static text with nothing sensitive.
 
@@ -595,6 +595,5 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
   - Playwright in Chromium and WebKit (in stack mode too, through the local edge; [frontend.md](frontend.md#testing)), and in Firefox, which does not launch natively on the development machine, through the official Playwright Linux image (vite-preview mode, `scripts/e2e_in_container.sh`);
   - the production compose stack behind `wrangler dev`: `scripts/smoke_stack.sh --edge`, with the checks in `deploy/stack/edge_probe.py`.
 - **Done on GitHub:** CI runs all of the above on every pull request and every push to `main`, the Firefox projects included.
-- **Not done, because nothing is deployed:**
-  - `scripts/ops/deploy_smoke.py` on the real site: the site's headers, the SPA fallback's `<meta>` CSP, the Worker's headers on an `/api` error, and the origin lock;
-  - the R8 measurements.
+- **Done on the real site (2026-12-26):** `scripts/ops/deploy_smoke.py`, in both deploys: the site's headers, the SPA fallback's CSP header and `<meta>` backstop, the Worker's headers on an `/api` error, and the origin lock.
+- **Not done:** the R8 measurements that are not marked settled there.

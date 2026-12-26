@@ -10,13 +10,14 @@ household context.
 
 ## Status
 
-**Phase 5 (production hardening and $0 deployment): implemented and locally
-verified, deployment pending owner account steps.**
+**Live site: <https://american-time-use.nathandnguyen.workers.dev>**
 
-**Live demo: not yet deployed.** No public URL has been verified. A URL
-appears here only after the checks in
-[docs/deployment.md](docs/deployment.md#8-prove-the-deployment) pass against
-it with curl and Playwright.
+Online since 2026-12-26. The checks in
+[docs/deployment.md](docs/deployment.md#8-prove-the-deployment) passed against
+it.
+
+**Phase 5 (production hardening and $0 deployment): implemented and deployed;
+measurements on the live providers still to do.**
 
 - **Phase 1:** the BLS 2003–2025 multi-year microdata (release `0325`) in a
   validated PostgreSQL database.
@@ -30,17 +31,16 @@ it with curl and Playwright.
   computes no statistics itself.
 - **Phase 5:** packaging, load and quota protection, a reduced serving
   database proven equivalent to the full one, an edge Worker, observability,
-  CI/CD, and the $0 hosting design. Everything runs and is tested locally;
-  nothing is deployed. What remains is listed in
+  CI/CD, and $0 hosting. What remains is listed in
   [docs/roadmap.md](docs/roadmap.md#remaining-for-the-definition-of-done).
 
-**About the demo, once deployed.** It will run on free tiers that sleep when
-idle. The first request after a quiet period can take up to about a minute
-while the API wakes, and an analysis that is not cached can take longer. The
-site itself stays up: the page, the metadata and the prewarmed starter
-analyses are static files, and the app shows a "waking up" message instead of
-an error. When a daily or monthly free quota runs out, new analyses pause
-until it resets, while the site and its prewarmed results stay available
+**About the live site.** It runs on free tiers that sleep when idle. The first
+request after a quiet period can take up to about a minute while the API wakes,
+and an analysis that is not cached can take longer. The site itself stays up:
+the page, the metadata and the prewarmed starter analyses are static files, and
+the app shows a "waking up" message instead of an error. When a daily or
+monthly free quota runs out, new analyses pause until it resets, while the site
+and its prewarmed results stay available
 ([docs/deployment.md](docs/deployment.md#failure-modes-and-degradation)).
 
 ```bash
@@ -69,7 +69,7 @@ bls.gov ─▶ atus download / extract / validate-source ─▶ data/raw, data/s
         ─▶ atus build-serving-db ─▶ serving database (~0.6 GB) + checksummed release artifact
 ```
 
-**Online, as designed for free tiers (not deployed yet):**
+**Online, on free tiers:**
 
 ```text
 Browser ──HTTPS──▶ Cloudflare Workers Free: one workers.dev origin (the hostname in share links)
@@ -115,7 +115,7 @@ full canonical specification so anyone can reproduce the result. A trend can be 
 | API | FastAPI, uvicorn, psycopg_pool | one process with in-process protection and cache ([ADR-012](docs/adr/ADR-012-load-and-quota-protection.md)) |
 | Frontend | React 19, TypeScript, Vite, TanStack Query, hand-rolled SVG charts | static SPA, no client-side statistics ([ADR-007](docs/adr/ADR-007-frontend-stack.md)) |
 | Edge | Cloudflare Worker (TypeScript), Workers KV, a Durable Object | one origin, a result cache and quota control in front of the API ([ADR-015](docs/adr/ADR-015-edge-cache-snapshot-and-governor.md)) |
-| Hosting (designed) | Cloudflare Workers Free, Render Free, Neon Free, GitHub Actions and GHCR | $0 with no payment card and no purchased domain ([ADR-011](docs/adr/ADR-011-hosting.md)) |
+| Hosting | Cloudflare Workers Free, Render Free, Neon Free, GitHub Actions and GHCR | $0 with no payment card and no purchased domain ([ADR-011](docs/adr/ADR-011-hosting.md)) |
 | Tests | pytest, Vitest + MSW, Playwright, Vitest in workerd | fast tests need no database; full-data checks are opt-in |
 
 ## Quick start (development)
@@ -263,9 +263,10 @@ npm ci && npm test                    # Vitest in workerd; never contacts Cloudf
   Both figures exclude Render's own spin-up. The
   runs kept every protection default
   ([ADR-012, "Calibration (§13)"](docs/adr/ADR-012-load-and-quota-protection.md#calibration-13)).
-- **After a deploy** (not run yet): `scripts/replay_deployed.py` is a
-  quota-budgeted replay of the BLS benchmarks against the public URL, and
-  `frontend/playwright.deployed.config.ts` a one-journey browser smoke
+- **After a deploy:** `deploy.yml` runs `scripts/ops/deploy_smoke.py` and a
+  one-journey browser smoke (`frontend/playwright.deployed.config.ts`)
+  against the public URL. `scripts/replay_deployed.py`, a quota-budgeted
+  replay of the BLS benchmarks, has not run against it yet
   ([docs/deployment.md](docs/deployment.md), steps 8 and 9).
 
 ## What's in the database
@@ -289,10 +290,10 @@ Seven canonical tables mirror the conceptual structure of the survey — see
   provenance (including each load's `data_version`) and the results of
   `validate-db`, `load --validate` and `validate-analytics`
 
-In the planned deployment the API reads a serving database derived from this
-one: activity minutes summed per respondent and code, replicate weights as
-`float8`, roster and CPS reduced to the respondent's line, companions
-dropped. Locally it served the same numbers under the equivalence criterion
+In production the API reads a serving database derived from this one: activity
+minutes summed per respondent and code, replicate weights as `float8`, roster
+and CPS reduced to the respondent's line, companions dropped. Locally it served
+the same numbers under the equivalence criterion
 ([ADR-013](docs/adr/ADR-013-data-releases-and-serving-db.md),
 [docs/operations.md](docs/operations.md#equivalence-criterion-9)).
 

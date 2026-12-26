@@ -145,7 +145,7 @@ frontend/public/
     success, `X-Request-ID` and `Retry-After` on errors. Across origins a
     browser only exposes them if the API lists them in
     `Access-Control-Expose-Headers` (the API does when CORS is on);
-    same-origin, as in the planned deployment, it always does.
+    same-origin, as in production, it always does.
   - **Bodies.** Analysis specs are serialized once with `stableStringify`
     (sorted keys) and those exact bytes are sent, so one specification is
     always one byte sequence — the key of the edge cache and the snapshot.
@@ -1034,8 +1034,8 @@ listing wherever `frontend/node_modules` is installed.
   journey before the fix, none in 200 after).
 - Post-deploy smoke: `playwright.deployed.config.ts` runs `e2e/deployed/`
   (one Chromium journey, no retries, against `PUBLIC_BASE_URL`; `deploy.yml`
-  runs it after a deploy). It has never run against a public URL, because
-  nothing is deployed yet.
+  runs it after a deploy). It passed against the live site in both deploys of
+  2026-12-26.
 
 E2E ports default to 4173 (frontend) and 8137 (backend);
 `E2E_FRONTEND_PORT` / `E2E_BACKEND_PORT` override them,

@@ -1,6 +1,6 @@
 # ADR-015: Edge result cache, static snapshot and quota governor
 
-**Status:** Accepted (2026-10-20) · Phase 5 · implemented and tested locally; not deployed
+**Status:** Accepted (2026-10-20) · Phase 5 · implemented and tested locally; deployed 2026-12-26
 
 **Related:** [ADR-011](ADR-011-hosting.md) (hosting and request flow; this ADR finalizes its "Edge tiers" and "Quota governor" sections), [ADR-012](ADR-012-load-and-quota-protection.md) (the API's own, second layer of protection), [ADR-009](ADR-009-shareable-urls.md) (the stable request serialization), [`../deployment.md`](../deployment.md) (traffic model and free-tier budget).
 
@@ -253,7 +253,7 @@ A JSON round trip is lossy (`1e400` becomes `null`, and `1.0` becomes `1`), so t
 
 ## Amendments (implementation, 2026-10-21)
 
-The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing is deployed.
+The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing was deployed when it was written.
 
 - **`Server-Timing` is sent.**
   - The API adds `Server-Timing: db;dur=…, app;dur=…` to every response (`src/atus_pipeline/api/middleware.py`; [ADR-014](ADR-014-observability.md)).
@@ -282,7 +282,7 @@ The decisions are unchanged. This section records where the implementation diffe
 
 ## Amendments (review round 1, 2026-10-21)
 
-The review's confirmed edge findings changed the decision text above in place; this list says where. Nothing is deployed. Each change has a Worker test that failed before it (`edge/test/worker/`; 468 tests in the edge suite after the change and its verification, from 420).
+The review's confirmed edge findings changed the decision text above in place; this list says where. Nothing was deployed when it was written. Each change has a Worker test that failed before it (`edge/test/worker/`; 468 tests in the edge suite after the change and its verification, from 420).
 
 - **Per-network compute share** (budget row 4; `governor.test.ts`, "each network's share of the day's compute"). One network spacing cheap analyses could spend the whole daily compute ceiling within its 60. The share also holds a real visitor's continuous run to about 11 minutes a day in conservative mode (row 4, "a real visitor's continuous run").
 - **Metadata at the edge and metadata lookups** ("Static snapshot (L0)", "Quota governor"; `metadata.test.ts`). Every metadata GET used to reach Render, with the client's query string and `Accept-Encoding`, with no cache or governor. The Worker now also asks the origin for gzip on every call (`headers.test.ts`, `integration.test.ts`).
@@ -295,7 +295,7 @@ The review's confirmed edge findings changed the decision text above in place; t
 
 ## Amendments (review round 2, 2026-10-21)
 
-Confirmed findings of the second review round. Nothing is deployed. Each change has a test that failed before it.
+Confirmed findings of the second review round. Nothing was deployed when it was written. Each change has a test that failed before it.
 
 - **Metadata lookups are charged when they reach the database** ("Metadata lookups", the quota tables, "Model error", "DB-touching GET routes"; `governor.test.ts`, "metadata lookups that reach the database"; `metadata.test.ts`, "charge a lookup that woke the database"). A lookup was only counted, but the first one on a freshly started API process runs its snapshot read on Neon: one network sending a lookup after each Render spin-down woke Neon about 90 times a day with no charge, also past the daily ceiling, its compute share, the pacing line and the 85 CU-h stop. Lookups now pass the compute and egress checks and are settled like analyses.
 - **Preset definitions are pinned to the cache scope's versions** ("Staleness across releases"; `tests/unit/analytics/test_preset_vocabulary.py`). Redefining a preset needed no version bump, so KV kept its old numbers for up to 30 days.
@@ -303,14 +303,14 @@ Confirmed findings of the second review round. Nothing is deployed. Each change 
 
 ## Amendments (review round 3, 2026-10-21)
 
-Confirmed findings of the third review round. Nothing is deployed. Each change has a test that failed before it.
+Confirmed findings of the third review round. Nothing was deployed when it was written. Each change has a test that failed before it.
 
 - **A failed database connection is refunded, not charged** ("Settling and refunds", "Model error"; `admission.test.ts`, "reports database_unavailable without a connection"; `governor-flow.test.ts`, "lets a run of failed database connections lock out neither a network nor the day"; on the API, `tests/unit/api/test_edge_contract.py::TestServerTimingForTheGovernor::test_a_request_that_got_no_connection_reports_no_database_time`, `test_database_unit.py::TestCheckout`, and the outage test in `tests/integration/api/test_snapshot_db.py`). The API timed a failed connect as DB time, and the Worker settled 503 `database_unavailable` as computed: it kept the counts and charged a wake session (about 610 CU-s at the model's 2 CU; the SPA's retry merged into it) while Neon was unreachable, refused the credentials or failed TLS. In conservative mode a network trying every 6 minutes (an attempt and the SPA's retry) got 429 from its fourth attempt, and about 16 networks closed the day's compute for everyone until 00:00 UTC, also after the connection was fixed. The API now counts a transaction's time only once the pool gave it a connection (`observability.database_time`), and `database_unavailable` settles as `shed`; a connection that broke after the checkout still reports its DB time and is charged.
 - **The governor's key is tested against forged forwarding headers** (`governor-flow.test.ts` and `metadata.test.ts`, "whatever forwarding headers the client adds"; `deploy/stack/edge_probe.py`, check `governor_denial`). The code keyed on `CF-Connecting-IP` already, but no test sent a forged header to the governor: keying it on `X-Forwarded-For` passed every Worker test ([security.md](../security.md), abuse case 5).
 
 ## Amendments (review round 4, 2026-10-21)
 
-Confirmed finding of the fourth review round. Nothing is deployed. Each change has a test that failed before it.
+Confirmed finding of the fourth review round. Nothing was deployed when it was written. Each change has a test that failed before it.
 
 - **What a compromised Worker version leaves behind no longer survives the recovery** ("Keys and version scope", "KV store gate", "Quota governor", "Write privileges"; `compromise.test.ts`; [`../deployment.md`](../deployment.md#rotation), "Rotation", item 5; [`../security.md`](../security.md) C6, C10 and R17). The documented response to a leaked Cloudflare token was to rotate the secrets and bump `EPOCH`. Code deployed with the token could leave state that outlived both:
   - **KV entries for the next scope.** Every scope input is public (`/api/_edge/health`), `EPOCH` is a small integer, and a read checked only the metadata against those public values, so entries planted for `EPOCH` 2 with no TTL were served, as `X-Cache: edge`, by the very bump meant to purge them. Every entry now carries an HMAC tag under a key derived from `IP_HMAC_KEY`, over its key, metadata and body, and an entry whose tag does not verify is a miss; the recovery rotates `IP_HMAC_KEY`, so no entry that code wrote verifies, wherever it was written. An entry copied under another request's key, or given another body, no longer verifies either.

@@ -2,9 +2,10 @@
 
 This is the **first version** of the deployment document. It was written with the hosting decision ([ADR-011](adr/ADR-011-hosting.md)) on 2026-10-20.
 
-**Status: not deployed.**
+**Status: deployed on 2026-12-26** at <https://american-time-use.nathandnguyen.workers.dev>.
 
-- Nothing here has been verified against a live URL. The README will show a live URL only after it has been checked with curl and Playwright.
+- Two approved deploy runs published it that day ([51994776676](https://github.com/Nathan98000/ATUS/actions/runs/51994776676), [52001626391](https://github.com/Nathan98000/ATUS/actions/runs/52001626391)), and the checks of [step 8](#8-prove-the-deployment) passed in both. The monitors were started the same day.
+- Still to do: the replay (step 9) and the week-1 calibration (step 10).
 - Numbers come in two kinds:
   - **measured**: from the Phase 5 audit ([`operations.md`](operations.md), [`evidence/phase5/01-audit-timed.md`](evidence/phase5/01-audit-timed.md)), which measured the code before the fixes, and from the local load tests of the current code under free-tier emulation ([`../loadtests/results/2026-10-21-emulation.md`](../loadtests/results/2026-10-21-emulation.md));
   - **PROJECTION**: arithmetic on the traffic model below, with its assumptions stated.
@@ -671,6 +672,7 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
 - `/health` (allowing for the cold start), then `/api/v1/meta` (the Worker answers it from the snapshot; `/api/v1/meta?check=1` reaches the API as a counted lookup), one cached analysis, the SPA shell and one starter analysis rendering, with no CSP violations in the console.
 - At least 2 snapshot entries recomputed live and compared under §9: by the API on Render against Neon, never answered from the edge cache (an `X-Cache: edge` answer fails the check).
 - The deploy job runs these checks (step 7). To repeat them by hand: `python scripts/ops/deploy_smoke.py --base-url https://american-time-use.<sub>.workers.dev --require-snapshot --recompute 2` (exit status 3: everything passed but the quota governor refused the recompute, which is owed until the time its OWED rows name), then `PUBLIC_BASE_URL=... npx playwright test -c playwright.deployed.config.ts` in `frontend/`. The README gets the live URL only after this step passes.
+- **Result (2026-12-26):** both deploy runs passed every check above that `deploy_smoke.py` and the browser smoke make: 2 snapshot entries recomputed live and equal under §9, the origin lock, the security headers and one starter analysis in Chromium. `_headers` does apply to the SPA fallback. The pushes to `main` before them started CI only.
 - **Then start the monitors:** set the repository variable `PUBLIC_BASE_URL` (owner step 4.1). Until it exists, the edge check, deep check and quota report are skipped.
 
 ### 9. Quota-budgeted post-deploy replay
@@ -986,7 +988,7 @@ Every secret has one procedure.
   - it rejects a certificate whose CA is not in the bundle;
   - with `SSL_CERT_FILE` unset it fails even when the CA is in the bundle.
 - **Outside the image (the owner's machine).** The same wheel has the same build path on macOS (`/tmp/libpq.build/cert.pem`, missing), and the `postgres:16` image the restore falls back to has no CA bundle at all (`ca-certificates` is not installed). So the `atus` commands point `SSL_CERT_FILE` at the system bundle when it is unset (`src/atus_pipeline/database/dsn.py::ensure_system_roots`), and `serving/pgtools.py` mounts that bundle read-only into the container and sets `SSL_CERT_FILE` there; an `sslrootcert=<file>` is mounted the same way. `tests/deploy/test_owner_tls.py` (opt-in) proves, against a TLS-only Postgres, that the host driver and the docker `psql` both connect with `verify-full` + `system` once the bundle holds the CA, that the docker client still rejects a CA the bundle lacks, and that without any bundle the docker fallback refuses with advice instead of connecting.
-- **Not yet verified:** the live Neon certificate. It is checked at the first restore (step 5).
+- **Verified on 2026-12-26:** Neon's live certificate, with `verify-full` + `system`, by the restore from the owner's machine (step 5) and by the API image on Render, which refuses any weaker `sslmode` in production.
 - **Fallback** if `system` ever fails: `sslrootcert=<bundled CA file>` with `verify-full` (ADR-011).
 
 ## Rollback and runbooks

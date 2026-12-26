@@ -160,7 +160,7 @@ Cadence and budget as in [`../deployment.md`](../deployment.md) (traffic model a
 
 ## Amendments (implementation, 2026-10-21)
 
-The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing is deployed, so no monitor has run against a deployment.
+The decisions are unchanged. This section records where the implementation differs from the text above, and why. Nothing was deployed when it was written; the monitors have run against the live site since 2026-12-26.
 
 ### Monitors (status line: "monitors and the quota report belong to the CI and edge work")
 
