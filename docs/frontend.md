@@ -812,7 +812,7 @@ turned down by the owner on 2026-12-25.
   Americans spend their time”, and `public/share-image.png`, the site's own
   sleep trend at 1200×630, drawn from the running site by
   `scripts/share-image.mjs` (its numbers are the API's; draw it again with
-  each survey year). There is no `og:url`, which would make every chart's
+  each survey year, and when the trend chart's look changes). There is no `og:url`, which would make every chart's
   link one page to the sites that show previews. X wants the picture's full
   address, which only a deployment knows: `SITE_ORIGIN` at build time
   (`src/deploy/shareImage.ts`; docs/deployment.md). A build without it keeps

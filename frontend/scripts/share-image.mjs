@@ -3,7 +3,8 @@
  * Draws public/share-image.png, the picture a shared link shows
  * (src/deploy/shareImage.ts): the site's own sleep trend, as the result page
  * shows it, at 1200×630 without the page around it. Its numbers are the
- * API's, so draw it again when a survey year is added.
+ * API's, so draw it again when a survey year is added, or when the trend
+ * chart's look changes.
  *
  * Usage: node scripts/share-image.mjs [siteOrigin]   (default: http://localhost:5173)
  * Needs the site running there (`npm run dev`) over an API with the full data.
