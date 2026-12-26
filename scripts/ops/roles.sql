@@ -12,7 +12,8 @@
 -- environment variable ATUS_API_ROLE_PASSWORD; it is never written in this
 -- file. Pass a SCRAM-SHA-256 verifier (the restore script does): PostgreSQL
 -- stores it as is, so the plaintext never reaches the server, its logs or its
--- statement statistics. Running the script again is safe. It refuses a
+-- statement statistics. Neon alone refuses a verifier (at COMMIT, below) and
+-- needs the password itself: only ever over sslmode=verify-full. Running the script again is safe. It refuses a
 -- database whose schema atus lacks the serving marker (the full database,
 -- for one), before changing anything.
 --

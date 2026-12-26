@@ -20,8 +20,9 @@ The procedure of brief §9 and ADR-013, in order:
    least as new as the server's major version and the artifact's
    ``pg_dump``;
 5. apply ``scripts/ops/roles.sql`` with the API role's password (reused from
-   the secrets file, or newly generated: 192 bits), sent as a SCRAM verifier,
-   and write the password and the API's connection string back into the
+   the secrets file, or newly generated: 192 bits), sent as a SCRAM verifier
+   (to Neon, which refuses one, as it is, over the verified connection:
+   ``role_password_for``), and write the password and the API's connection string back into the
    secrets file (mode 600). ``--roles-only`` never generates one for a role
    that already exists unless ``--rotate-api-password`` asks for it: that
    would silently break the deployed connection string. When an existing
@@ -74,7 +75,7 @@ from .secrets_file import (
     api_database_url,
     new_password,
     read_env_file,
-    scram_sha256_verifier,
+    role_password_for,
     update_env_file,
     verified_owner_url,
 )
@@ -391,13 +392,13 @@ def restore(options: RestoreOptions, echo: Callable[[str], None] = print) -> Res
     if options.rotate_api_password or not password:
         password = new_password()
     changed = password != stored.get(API_PASSWORD_KEY)
-    verifier = scram_sha256_verifier(password)
+    role_password = role_password_for(url, password)     # a verifier, except on Neon
     api_url = api_database_url(url, options.api_role, password)
-    secrets += [password, verifier, api_url]
+    secrets += [password, role_password, api_url]
 
     psql = pgtools.resolve("psql", url, server_major=server_major,
                            image=options.pg_client_image,
-                           extra_env={"ATUS_API_ROLE_PASSWORD": verifier})
+                           extra_env={"ATUS_API_ROLE_PASSWORD": role_password})
     report.tools["psql"] = f"{psql.version()} ({psql.origin})"
 
     role_checks: list[CheckResult] = []

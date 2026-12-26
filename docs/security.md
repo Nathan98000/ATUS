@@ -166,7 +166,7 @@ Tests: `tests/integration/api/test_protection_db.py` (`TestTransactionLimits`, `
 - **Large objects are the exception (R16).** No privilege controls them: with its read-only default off, the role can store large objects in `pg_largeobject`. `roles.sql` removes the role's (a rotation re-applies it) and fails if any large object remains, and the serving checks (`atus verify-serving-db`, the restore) fail on any (review round 4).
 - **Role defaults.** `statement_timeout` 85 s, `lock_timeout` 5 s, `idle_in_transaction_session_timeout` 30 s, `jit` off, `default_transaction_read_only` on (see R4).
 - **Self-checks.** The script verifies its own result and aborts on any deviation. It refuses a database without the serving marker.
-- **Password.** The restore tool generates a 192-bit password and sends it to the server as a SCRAM verifier only.
+- **Password.** The restore tool generates a 192-bit password and sends it to the server as a SCRAM verifier. Neon refuses a verifier ("Neon only supports being given plaintext passwords", the first restore, 2026-12-26; [Neon's roles page](https://neon.com/docs/manage/roles)), so there the password itself is sent, only over the certificate-verified connection (`secrets_file.py::role_password_for`; `tests/unit/test_serving_secrets_file.py`). Neon stores it encrypted and, with `log_statement` at its default `none`, writes no such statement to its logs. Its statement statistics may hold the text in memory, and anyone with access to the Neon project can read the role's password there. The role can only read the public survey tables.
 
 Code: `scripts/ops/roles.sql`, `src/atus_pipeline/serving/restore.py`, `src/atus_pipeline/serving/secrets_file.py`.
 Tests:
@@ -307,7 +307,7 @@ Tests:
 **C18. Secret handling.**
 - **Generation.** `scripts/ops/gen_edge_secrets.sh` generates 256-bit secrets; the database password is 192 bits.
 - **Storage.** Secrets are written to `~/.config/atus/*.env` with mode 0600, in a 0700 directory. They are never printed and never passed in a process's arguments.
-- **Database password.** It reaches the server only as a SCRAM verifier.
+- **Database password.** It reaches the server as a SCRAM verifier, except Neon, which accepts only the password itself ("Password" under the database roles).
 - **Logs and errors:**
   - configured secrets are redacted from log records and tracebacks;
   - configuration errors never echo a secret;
@@ -545,8 +545,7 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
 - whether Workers invocation logs record client IPs or headers. They stay off (`invocation_logs: false`, `edge/test/node/config.test.ts`) unless a deliberate check of one record, made while only the owner's requests reach the Worker, shows they do not (ADR-014);
 - the minimal Cloudflare token for `wrangler deploy`;
 - whether the Free plan can create project-scoped Neon keys;
-- whether Neon accepts `ALTER ROLE atus_api SET ...`;
-- whether `sslrootcert=system` verifies Neon's live certificate;
+- whether `sslrootcert=system` verifies Neon's live certificate from the API image on Render (from the owner's machine it does: the first restore, 2026-12-26, where Neon also accepted `ALTER ROLE atus_api SET ...`);
 - the exact response after the 100k/day Worker limit, and Neon's error when its quota is exhausted. Neither is induced. Only a non-JSON 429 gets the SPA's daily-allowance page; an Error 1027 page with another status does not (a 5xx is retried as a cold start, another 4xx is a generic error). Neon's error maps to `database_paused`;
 - what Cloudflare itself answers, before the Worker runs, to an unknown HTTP method, duplicate or malformed `Content-Length` headers, and a declared `Content-Length` larger than the body sent. The Worker's code adds the security headers and the JSON envelope to every response it produces, and refuses a declared `Content-Length` over 64 KiB before reading the body. Responses the runtime gives before invoking it carry neither: locally, `wrangler dev` answered an unknown method with 501 and a duplicate `Content-Length` with 500 (`text/plain`, no security headers), and waited for an under-delivered body; the API's uvicorn answers malformed framing with a plain 400 (review round 1, `probe-abuse`). The bodies are short static text with nothing sensitive.
 
@@ -560,7 +559,7 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
 
 **R11. TLS to the database depends on the connection string.** In production the API refuses an `ATUS_DATABASE_URL` whose `sslmode` is not `verify-full` (`src/atus_pipeline/config.py`; `tests/unit/api/test_config.py`). `verify-ca` is refused as well (review round 2): it checks the certificate chain but never the host name, so with a public CA bundle such as the image's `SSL_CERT_FILE` any publicly issued certificate, for any domain, would pass (`tests/unit/api/test_config.py::TestDatabaseTls::test_production_refuses_verify_ca`). The only exception is `ATUS_DATABASE_TLS=local-stack-only`, accepted solely for local hosts (compose service names, loopback, Unix sockets) in the local production-mode stack; a single-label host name is resolved by the container's resolver, which is the residual risk.
 - For any non-local host, the restore tool writes the API's URL with `sslmode=verify-full&sslrootcert=system`. Code: `src/atus_pipeline/serving/secrets_file.py::api_database_url`. Test: `tests/unit/test_serving_secrets_file.py::test_api_url_for_a_remote_server_verifies_the_certificate`.
-- The restore's own session as `neondb_owner`, which streams every served row and sends the API role's SCRAM verifier, verifies a non-local server too, whatever `sslmode` the pasted string carries: Neon's `sslmode=require` becomes `verify-full`, with `sslrootcert=system` unless the string names a CA file, and `channel_binding` is kept (review round 3; before, it connected unverified). Code: `secrets_file.py::verified_owner_url`, used by `restore.py::owner_url` and the equivalence harness's owner fallback. Tests: `tests/unit/test_serving_cli.py::test_a_pasted_neon_string_is_verified`; `tests/deploy/test_owner_tls.py::test_the_restore_verifies_neons_pasted_sslmode_require` (opt-in, a TLS-only Postgres).
+- The restore's own session as `neondb_owner`, which streams every served row and sends the API role's password (to Neon in plaintext: it accepts no verifier), verifies a non-local server too, whatever `sslmode` the pasted string carries: Neon's `sslmode=require` becomes `verify-full`, with `sslrootcert=system` unless the string names a CA file, and `channel_binding` is kept (review round 3; before, it connected unverified). Code: `secrets_file.py::verified_owner_url`, used by `restore.py::owner_url` and the equivalence harness's owner fallback. Tests: `tests/unit/test_serving_cli.py::test_a_pasted_neon_string_is_verified`; `tests/deploy/test_owner_tls.py::test_the_restore_verifies_neons_pasted_sslmode_require` (opt-in, a TLS-only Postgres).
 - The owner copies that value to Render.
 
 **R12. The owner machine is fully trusted.** It holds the `neondb_owner` DSN, every generated secret and the provider logins. The repository can only keep those files private (mode 0600) and never print them. Protecting the machine and the accounts is the owner's job.

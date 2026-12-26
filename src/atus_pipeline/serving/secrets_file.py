@@ -10,7 +10,8 @@ Nothing here prints a value.
 The API role's password is generated here (192 random bits, URL-safe, so it
 needs no escaping in a connection string) and sent to the server only as a
 SCRAM-SHA-256 verifier, so the plaintext never reaches the server's logs or
-statement statistics.
+statement statistics. Neon is the exception: it refuses a verifier, so it gets
+the password itself, over a verified connection only (:func:`role_password_for`).
 """
 
 from __future__ import annotations
@@ -135,6 +136,25 @@ def scram_sha256_verifier(password: str, *, salt: bytes | None = None,
     return f"SCRAM-SHA-256${iterations}:{b64(salt)}${b64(stored_key)}:{b64(server_key)}"
 
 
+def takes_plaintext_passwords_only(url: str) -> bool:
+    """Whether ``url`` is a Neon database: Neon refuses a verifier when the
+    transaction commits ("Neon only supports being given plaintext passwords",
+    the first restore, 2026-12-26; https://neon.com/docs/manage/roles)."""
+    host = (conninfo_to_dict(url).get("host") or "").lower().rstrip(".")
+    return host.endswith(".neon.tech")
+
+
+def role_password_for(url: str, password: str) -> str:
+    """What ``ALTER ROLE ... PASSWORD`` gets on the server of the owner's
+    ``url``: a verifier, or on Neon ``password`` itself, and then only over a
+    connection that verifies the server."""
+    if not takes_plaintext_passwords_only(url):
+        return scram_sha256_verifier(password)
+    if conninfo_to_dict(url).get("sslmode") != "verify-full":
+        raise ValueError("a plaintext password is only sent with sslmode=verify-full")
+    return password
+
+
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 
@@ -148,8 +168,8 @@ def verified_owner_url(url: str) -> str:
 
     Owner step 3.5.1 pastes Neon's string as is, and it carries
     ``sslmode=require``, which encrypts but authenticates no server; the
-    owner's session streams every served row and sends the API role's SCRAM
-    verifier (review r3). Any weaker ``sslmode`` (or none) therefore becomes
+    owner's session streams every served row and sends the API role's password
+    (:func:`role_password_for`; review r3). Any weaker ``sslmode`` (or none) therefore becomes
     ``verify-full``, with ``sslrootcert=system`` unless the string names a CA
     file of its own, as in :func:`api_database_url`; every other parameter
     (``channel_binding`` included) is kept. A local server (the drill, the

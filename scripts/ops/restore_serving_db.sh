@@ -19,7 +19,8 @@
 #      with a client at least as new as the server (local, or the postgres
 #      image through docker);
 #   5. applies scripts/ops/roles.sql: role atus_api, SELECT-only, with a
-#      generated 192-bit password sent as a SCRAM verifier; writes
+#      generated 192-bit password sent as a SCRAM verifier (to Neon, which
+#      refuses one, as it is, over the verified connection); writes
 #      ATUS_API_DB_PASSWORD and ATUS_API_DATABASE_URL back into the secrets
 #      file (mode 600);
 #   6. VACUUM (ANALYZE) on every table;

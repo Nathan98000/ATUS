@@ -737,7 +737,7 @@ Status codes:
 | Whether a non-navigation GET of a path without a file invokes the Worker, as Cloudflare documents (review round 2; `wrangler dev` cannot show it) | one `curl` of `/explore` without `Sec-Fetch-Mode: navigate`, then the Worker's request count in its metrics | 1 Worker request |
 | Metered Neon storage after restore; 1e9 B or 1 GiB (`branch_logical_size_limit`) | read-only API GET | 1 API call |
 | Whether `GET /projects/{id}` wakes the compute or unarchives the branch; freshness of `compute_time_seconds`; whether Free can create project-scoped keys | observe while suspended | a few API calls |
-| Whether `ALTER ROLE atus_api SET ...` is accepted on Neon; whether `sslrootcert=system` works with the image's libpq | restore script and image build | 0 |
+| Whether `sslrootcert=system` works with the image's libpq (answered for the owner's machine by the first restore, 2026-12-26, where Neon also accepted `ALTER ROLE atus_api SET ...`) | the first deploy | 0 |
 | Render outbound and Neon `data_transfer_bytes` per uncached analysis (checks the ~40 KB and ~80 KB estimates) | dashboards after the replay; for the ungoverned `/api/health`, the headers Render adds to the 571 B the API sends (`curl -sv "$ORIGIN/health"`; ADR-015 "Render outbound through the Worker", review round 2) | 1 Render request |
 | Render behaviour during an env-var switch; whether image pulls consume pipeline minutes; hook digest encoding | the first release switch; Billing page | 0 |
 | GHCR visibility after the first `GITHUB_TOKEN` push | packages page | 0 |

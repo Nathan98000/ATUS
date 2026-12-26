@@ -19,6 +19,7 @@ from atus_pipeline.serving.secrets_file import (
     is_private,
     new_password,
     read_env_file,
+    role_password_for,
     scram_sha256_verifier,
     update_env_file,
 )
@@ -117,6 +118,25 @@ def test_scram_verifier_uses_a_fresh_salt_and_refuses_non_ascii():
     assert scram_sha256_verifier("same password") != scram_sha256_verifier("same password")
     with pytest.raises(ValueError):
         scram_sha256_verifier("pässword")
+
+
+@pytest.mark.parametrize("host", ["localhost:5470", "db.example.test", "neon.tech.example.test",
+                                  "notneon.tech"])
+def test_a_server_other_than_neon_gets_only_a_verifier(host):
+    sent = role_password_for(f"postgresql://o:p@{host}/atus?sslmode=verify-full", "s3cret-password")
+    assert sent.startswith("SCRAM-SHA-256$4096:")
+    assert "s3cret-password" not in sent
+
+
+def test_neon_gets_the_password_itself_over_a_verified_connection_only():
+    """The first restore into Neon (2026-12-26) failed as roles.sql committed:
+    "Neon only supports being given plaintext passwords"."""
+    neon = "postgresql://neondb_owner:p@ep-cool-1.c-2.us-east-1.aws.neon.tech/neondb"
+    assert role_password_for(f"{neon}?sslmode=verify-full", "s3cret-password") == "s3cret-password"
+    for weaker in ("", "?sslmode=require", "?sslmode=verify-ca"):
+        with pytest.raises(ValueError, match="verify-full") as refused:
+            role_password_for(neon + weaker, "s3cret-password")
+        assert "s3cret-password" not in str(refused.value)
 
 
 def test_api_url_for_a_remote_server_verifies_the_certificate():
