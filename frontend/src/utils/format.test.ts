@@ -13,7 +13,6 @@ import {
   formatPeople,
   formatPeopleCompact,
   formatProportionAsPercent,
-  formatReadableInterval,
   formatValueShort,
   formatYears,
   unitLabel,
@@ -36,7 +35,6 @@ describe('duration formatting', () => {
     expect(formatMinutesAsDuration(-60)).toBe('\u22121h')
     expect(formatMinutesAsDuration(-90)).toBe('\u22121h 30m')
     expect(formatMinutesAsDuration(-0.4)).toBe('0m')
-    expect(formatReadableInterval(-7.8, 26.9, 'minutes_per_day')).toBe('\u22128m to 27m')
   })
 
   it('keeps one decimal in the detailed form', () => {
@@ -189,7 +187,7 @@ describe('durations on axes', () => {
   })
 })
 
-describe('readers’ forms of axis ticks and ranges', () => {
+describe('readers’ forms of axis ticks and interval names', () => {
   it('labels a clock axis in the page’s one duration form (review round 4)', () => {
     const ticks = [300, 310, 320]
     expect(ticks.map((tick) => formatClockTick(tick, ticks))).toEqual([
@@ -199,17 +197,6 @@ describe('readers’ forms of axis ticks and ranges', () => {
     ])
     expect([360, 420].map((tick) => formatClockTick(tick, [360, 420]))).toEqual(['6h', '7h'])
     expect([30, 45].map((tick) => formatClockTick(tick, [30, 45]))).toEqual(['30m', '45m'])
-  })
-
-  it('says an interval as clock times, or in minutes when they would read the same', () => {
-    expect(formatReadableInterval(522.995, 534.513, 'minutes_per_day')).toBe('8h 43m to 8h 55m')
-    expect(formatReadableInterval(42.2, 42.4, 'minutes_per_day')).toBe('42.2 to 42.4 min')
-    // Both ends exactly zero need no decimals (review round 7).
-    expect(formatReadableInterval(0, 0, 'minutes_per_day')).toBe('0m to 0m')
-    expect(formatReadableInterval(0, 0.3, 'minutes_per_day')).toBe('0.0 to 0.3 min')
-    expect(formatReadableInterval(0.7135, 0.742, 'proportion_of_population')).toBe(
-      '71.4% to 74.2%',
-    )
   })
 
   it('names an interval by its level, never as a "likely range" (review round 5)', () => {

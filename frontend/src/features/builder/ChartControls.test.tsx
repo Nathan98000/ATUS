@@ -467,7 +467,9 @@ describe('the site’s weights and confidence interval (review round 5)', () => 
     await waitForControls()
     await chooseOneNumber(user)
     await user.selectOptions(screen.getByLabelText('Year'), '2020')
-    expect(screen.getByText(/2020 is a partial-year estimate/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Data collection was paused during the Spring of 2020'),
+    ).toBeInTheDocument()
     await updateChart(user)
     const asked = specInAddress('estimate') as EstimateRequest
     expect(asked).toMatchObject({ years: [2020], weights: 'pandemic' })

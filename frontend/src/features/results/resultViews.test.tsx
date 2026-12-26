@@ -94,17 +94,15 @@ describe('proportion-unit comparisons', () => {
     }
   }
 
-  it('renders the difference and its CI in percentage points, matching the SE', () => {
+  it('renders the difference in percentage points, without its interval', () => {
     render(<CompareView result={proportionCompare()} />)
     const difference = screen.getByTestId('difference')
     const { label_a: labelA } = compareChildrenFixture
     // The difference of two proportions is percentage points, never "%".
-    // One data line, the interval read from the larger group's side
-    // (review round 6).
-    expect(difference).toHaveTextContent(
-      `Difference: 3.2 percentage points higher for ${labelA} (95% confidence interval: 1.0 to 5.4 percentage points)`,
+    // One data line, and no interval beside it (the owner's choice).
+    expect(difference.textContent).toBe(
+      `Difference: 3.2 percentage points higher for ${labelA}`,
     )
-    expect(difference.textContent).not.toMatch(/3\.2%/)
     // Group-level estimates remain percentages (beside their bars).
     expect(screen.getAllByText('45.0%')).toHaveLength(1)
   })
@@ -194,38 +192,19 @@ describe('long group labels (review round 1)', () => {
 
 describe('confidence levels other than 90/95/99% (review round 3)', () => {
   // The API accepts any level in (0.5, 1) from a hand-made link or request;
-  // the page must name the level it computed.
-  it("a trend's small print names the level of its band", () => {
-    const result = {
-      ...trendLeisureFixture,
-      points: trendLeisureFixture.points.map((point) =>
-        point.estimate == null
-          ? point
-          : { ...point, estimate: { ...point.estimate, confidence_level: 0.975 } },
-      ),
-    }
-    render(<TrendView result={result} />)
-    expect(screen.getByText('97.5% CI')).toBeInTheDocument()
-    expect(screen.queryByText(/98%/)).not.toBeInTheDocument()
-  })
-
-  it('a 99.9% interval is never called a 100% interval', () => {
+  // a comparison's key must name the level of the intervals on its bars.
+  it.each([
+    [0.999, '99.9% CI'],
+    [0.9545, '95.45% CI'],
+  ])('a comparison’s key names the level %d as %s', (level, key) => {
+    const { group_a: group } = compareChildrenFixture
     const result: CompareResponse = {
       ...compareChildrenFixture,
-      difference: { ...compareChildrenFixture.difference, confidence_level: 0.999 },
+      group_a: { ...group, estimate: { ...group.estimate, confidence_level: level } },
     }
     render(<CompareView result={result} />)
-    expect(screen.getByText(/99\.9% confidence/)).toBeInTheDocument()
+    expect(screen.getByText(key)).toHaveClass('chart-key')
     expect(screen.queryByText(/100%/)).not.toBeInTheDocument()
-  })
-
-  it("a comparison's difference names its 95.45% level", () => {
-    const result: CompareResponse = {
-      ...compareChildrenFixture,
-      difference: { ...compareChildrenFixture.difference, confidence_level: 0.9545 },
-    }
-    render(<CompareView result={result} />)
-    expect(screen.getByTestId('difference')).toHaveTextContent('95.45% confidence interval:')
   })
 })
 
@@ -272,12 +251,9 @@ describe('estimate figures', () => {
 
 describe('how sure, in plain words (review round 6)', () => {
   it('a chart’s key names the interval, and no more (the owner’s choice)', () => {
-    const { unmount } = render(<TrendView result={trendLeisureFixture} />)
-    expect(screen.getByText('95% CI')).toHaveClass('chart-key')
-    expect(screen.queryByRole('link', { name: /mean\?/ })).not.toBeInTheDocument()
-    unmount()
     render(<CompareView result={compareChildrenFixture} />)
     expect(screen.getByText('95% CI')).toHaveClass('chart-key')
+    expect(screen.queryByRole('link', { name: /mean\?/ })).not.toBeInTheDocument()
     expect(screen.getByText(/^Diaries behind each bar:/, { selector: 'p' })).toBeInTheDocument()
   })
 
@@ -407,10 +383,10 @@ describe('a duration under an hour (review round 6)', () => {
 })
 
 describe('a trend’s small print (the owner’s choice)', () => {
-  it('is its key and its source, with nothing about the scale', () => {
+  it('is its notes and its source, with nothing about an interval or the scale', () => {
     const { container } = render(<TrendView result={trendLeisureFixture} />)
     const lines = Array.from(container.querySelectorAll('.chart-footnote > p'))
-    expect(lines[0]).toHaveTextContent(/^95% CI$/)
+    expect(container).not.toHaveTextContent(/confidence|\bCI\b/)
     expect(lines.at(-1)).toHaveTextContent(/^Source: American Time Use Survey/)
     expect(container.querySelector('.chart-footnote')).not.toHaveTextContent(/scale|includes/)
   })

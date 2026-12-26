@@ -146,14 +146,11 @@ export function fewDiariesNote(
 
 /**
  * The same caution for a trend with points resting on few people, or null:
- * `points` are the drawn points' counts (null: a year with no estimate);
- * `band` says whether the chart draws a confidence band (a split trend
- * draws none).
+ * `points` are the drawn points' counts (null: a year with no estimate).
  */
 export function fewDiariesTrendNote(
   points: readonly (SurveyCounts | null)[],
   measure: string,
-  band: boolean,
 ): string | null {
   const few = points
     .map((point) => (point === null ? null : behind(point, measure)))
@@ -162,9 +159,7 @@ export function fewDiariesTrendNote(
   const people = few.didIt
     ? `${FEW_DIARIES} people who did this on their diary day`
     : `${FEW_DIARIES} people's diaries`
-  return `Some points rest on fewer than ${people}, too few to rely on.${
-    band ? ' With so few, the shaded band can understate the uncertainty there.' : ''
-  }`
+  return `Some points rest on fewer than ${people}, too few to rely on.`
 }
 
 /** The small print's count for one figure: how many people are behind it. */

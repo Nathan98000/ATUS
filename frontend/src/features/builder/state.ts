@@ -328,3 +328,13 @@ export function withAnalysisSettings<T extends AnalysisRequest>(
   }
   return settled
 }
+
+/**
+ * A trend as the page asks for it: its yearly estimates alone, as no trend
+ * draws an interval (the owner's choice) and the survey's replicate weights
+ * take some twenty times as long. The estimates are the same either way, and
+ * the link keeps the site's settings, as a split trend's does (`seriesSpec`).
+ */
+export function trendRequest<T extends AnalysisRequest>(spec: T): T {
+  return { ...spec, variance: 'none' }
+}

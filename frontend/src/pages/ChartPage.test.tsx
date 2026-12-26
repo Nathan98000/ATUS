@@ -9,7 +9,7 @@ import { HttpResponse, delay, http } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { CompareRequest, EstimateRequest } from '../api/types'
+import type { AnalysisRequest, CompareRequest, EstimateRequest } from '../api/types'
 import { decodeSpec, encodeSpec } from '../domain/urlSpec'
 import {
   compareChildrenFixture,
@@ -206,7 +206,20 @@ describe('estimate results', () => {
     expect(posts).toBe(1)
   })
 
-  it('rewrites trend URLs to the canonical spec too', async () => {
+  it('rewrites trend URLs to the canonical spec too, asking once and for no interval', async () => {
+    const sent: AnalysisRequest[] = []
+    server.use(
+      http.post(api('/analysis/trend'), async ({ request }) => {
+        const body = (await request.json()) as AnalysisRequest
+        sent.push(body)
+        // As the API answers: its canonical spec states what was asked.
+        const spec = { ...trendLeisureFixture.spec, variance: body.variance }
+        return HttpResponse.json(
+          { ...trendLeisureFixture, spec },
+          { headers: analysisHeaders() },
+        )
+      }),
+    )
     const requestSpec: EstimateRequest = {
       activity: { preset: 'leisure_and_sports_bls_table' },
       years: trendLeisureFixture.points.map((point) => point.year),
@@ -219,6 +232,9 @@ describe('estimate results', () => {
         `/analysis/trend?spec=${encodeSpec(trendLeisureFixture.spec as EstimateRequest)}`,
       )
     })
+    // The link keeps the site's settings; the chart draws no interval.
+    expect(sent).toEqual([{ ...requestSpec, variance: 'none' }])
+    expect(screen.queryByTestId('resettled-note')).not.toBeInTheDocument()
   })
 
   it('does not offer the full-period trend shortcut for pandemic-weighted estimates', async () => {
@@ -344,9 +360,7 @@ describe('trend and compare results', () => {
     const difference = await screen.findByTestId('difference')
     // Difference direction is explicit, in words: B is larger here.
     expect(compareChildrenFixture.difference.value).toBeLessThan(0)
-    expect(difference).toHaveTextContent(
-      'Difference: 11m more a day for No household children (95% confidence interval: 3m to 19m)',
-    )
+    expect(difference.textContent).toBe('Difference: 11m more a day for No household children')
     expect(screen.getAllByText('1h 52m').length).toBeGreaterThan(0)
     expect(screen.getAllByText('2h 3m').length).toBeGreaterThan(0)
     // How the interval allows for one survey is on the About page, not

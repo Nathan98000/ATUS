@@ -1,7 +1,8 @@
 /**
- * Comparison result: a bar chart from zero, then the API-computed difference (group A − group B, covariance-correct
- * SE — never recomputed here) and its confidence interval in one short data
- * line, the result's notes, and the chart's small print.
+ * Comparison result: a bar chart from zero, then the API's own difference
+ * (group A − group B) in one short data line, the result's notes, and the
+ * chart's small print. The API sends the difference's confidence interval
+ * too; the page does not show it (the owner's choice).
  */
 import type { CompareRequest, CompareResponse } from '../../api/types'
 import { WarningBanner } from '../../components/WarningBanner'
@@ -29,7 +30,6 @@ export function CompareView({
   coverage?: readonly string[]
 }) {
   const unit = result.group_a.estimate.unit
-  const described = describeDifference(result, spec)
   const hasIntervals = [result.group_a, result.group_b].some(
     (group) => group.estimate.ci_lower != null && group.estimate.ci_upper != null,
   )
@@ -58,11 +58,9 @@ export function CompareView({
         ]}
       />
 
-      {/* One data line: the difference from the larger group's side, its
-            interval in parentheses (review round 6). */}
+      {/* One data line: the difference from the larger group's side (review round 6). */}
       <p className="difference-line" data-testid="difference">
-        <b>Difference:</b> {described.amount}
-        {described.interval !== null ? ` (${described.interval})` : ''}
+        <b>Difference:</b> {describeDifference(result, spec)}
       </p>
 
       <WarningBanner
@@ -76,10 +74,8 @@ export function CompareView({
         ))}
       />
       <ChartFootnote
-        range={
-          hasIntervals
-            ? { mark: 'whisker', level: result.group_a.estimate.confidence_level ?? null }
-            : undefined
+        interval={
+          hasIntervals ? { level: result.group_a.estimate.confidence_level ?? null } : undefined
         }
         notes={note != null ? [note] : []}
         coverage={coverage}

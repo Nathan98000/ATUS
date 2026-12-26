@@ -321,16 +321,13 @@ describe('resultHeading', () => {
 })
 
 describe('describeDifference', () => {
-  it('names the larger group and the interval, in words', () => {
+  it('names the larger group, in words, and no interval (the owner’s choice)', () => {
     // The fixture's difference is negative: B ("No household children") is larger.
     // The fixture's labels are its own, not the plain descriptions of the
     // groups: they only ever follow "for".
-    expect(describeDifference(compareChildrenFixture)).toEqual({
-      // One data line, in the estimate's own form, its interval read from
-      // the larger group's side (review round 6).
-      amount: '11m more a day for No household children',
-      interval: '95% confidence interval: 3m to 19m',
-    })
+    expect(describeDifference(compareChildrenFixture)).toBe(
+      '11m more a day for No household children',
+    )
   })
 
   it.each([
@@ -355,25 +352,21 @@ describe('describeDifference', () => {
       label_a: labelA,
       label_b: labelB,
     }
-    const described = describeDifference(builtIn, spec)
-    expect(described.amount).toBe('11m more a day for people without children under 18 at home')
-    expect(described.interval).toBe('95% confidence interval: 3m to 19m')
+    expect(describeDifference(builtIn, spec)).toBe(
+      '11m more a day for people without children under 18 at home',
+    )
   })
 
-  it('keeps "less" and "more" apart around zero, under a minute too', () => {
-    const straddling: CompareResponse = {
+  it('says a difference in the form of its size', () => {
+    const by = (value: number): CompareResponse => ({
       ...compareChildrenFixture,
-      difference: {
-        ...compareChildrenFixture.difference,
-        value: 0.4,
-        ci_lower: -4,
-        ci_upper: 4.3,
-      },
-    }
-    expect(describeDifference(straddling)).toEqual({
-      amount: 'less than a minute more a day for Household children present',
-      interval: '95% confidence interval: 4m less to 4m more',
+      difference: { ...compareChildrenFixture.difference, value },
     })
+    expect(describeDifference(by(0.4))).toBe(
+      'less than a minute more a day for Household children present',
+    )
+    expect(describeDifference(by(2.4))).toBe('2m more a day for Household children present')
+    expect(describeDifference(by(-208.2))).toBe('3h 28m more a day for No household children')
   })
 
   it('names built-in groups of days as days', () => {
@@ -391,51 +384,7 @@ describe('describeDifference', () => {
       group_a: { ...a, spec: { ...a.spec, population: { day_type: 'weekday' } } },
       group_b: { ...b, spec: { ...b.spec, population: { day_type: 'weekend' } } },
     } as CompareResponse
-    expect(describeDifference(days, spec).amount).toBe('11m more a day on weekend days')
-  })
-
-  it('spans both groups when the interval includes zero', () => {
-    const straddling: CompareResponse = {
-      ...compareChildrenFixture,
-      difference: {
-        ...compareChildrenFixture.difference,
-        value: 2.4,
-        ci_lower: -3.1,
-        ci_upper: 7.9,
-      },
-    }
-    const described = describeDifference(straddling)
-    expect(described.amount).toBe('2m more a day for Household children present')
-    expect(described.interval).toBe('95% confidence interval: 3m less to 8m more')
-  })
-
-  it('reads the interval from the larger group’s side when it is the second', () => {
-    const second: CompareResponse = {
-      ...compareChildrenFixture,
-      difference: {
-        ...compareChildrenFixture.difference,
-        value: -208.2,
-        ci_lower: -233.1,
-        ci_upper: -183.6,
-      },
-    }
-    const described = describeDifference(second)
-    expect(described.amount).toBe('3h 28m more a day for No household children')
-    // Not "184 to 233 minutes" beside "3 hours 28 minutes" (review round 6).
-    expect(described.interval).toBe('95% confidence interval: 3h 4m to 3h 53m')
-  })
-
-  it('keeps a decimal only when both ends would read the same minute', () => {
-    const narrow: CompareResponse = {
-      ...compareChildrenFixture,
-      difference: {
-        ...compareChildrenFixture.difference,
-        value: 4.1,
-        ci_lower: 3.8,
-        ci_upper: 4.4,
-      },
-    }
-    expect(describeDifference(narrow).interval).toBe('95% confidence interval: 3.8m to 4.4m')
+    expect(describeDifference(days, spec)).toBe('11m more a day on weekend days')
   })
 
   it('says when there is no difference at all', () => {
@@ -443,7 +392,7 @@ describe('describeDifference', () => {
       ...compareChildrenFixture,
       difference: { ...compareChildrenFixture.difference, value: 0 },
     }
-    expect(describeDifference(equal).amount).toBe('No difference')
+    expect(describeDifference(equal)).toBe('No difference')
   })
 })
 

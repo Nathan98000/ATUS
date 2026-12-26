@@ -9,6 +9,9 @@ import { expect, test, withoutSnapshot } from './fixtures'
 
 import { CORE, analysisUrl } from './helpers'
 
+/** The controls' note beside the year 2020, in the owner's words. */
+const PAUSED_NOTE = 'Data collection was paused during the Spring of 2020'
+
 test(
   '2020 renders as a hollow partial-year point, explained in the small print',
   CORE,
@@ -29,7 +32,7 @@ test(
     await page.getByLabel('From', { exact: true }).selectOption('2019')
     await page.getByLabel('To', { exact: true }).selectOption('2023')
     // The chart says what 2020 is; the controls do not (review round 4).
-    await expect(page.getByText(/2020 is a partial-year estimate/)).toHaveCount(0)
+    await expect(page.getByText(PAUSED_NOTE)).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Update chart' }).click()
     // 2020 alone, under the pandemic weights.
@@ -109,7 +112,6 @@ test('a trend split by sex draws one line per group, with a legend', CORE, async
   // Each group's 2020 is its partial-year estimate where it has one (this
   // fixture has a 2020 diary for a woman only: the men's line breaks there).
   await expect(page.getByTestId('partial-note')).toBeVisible()
-  await expect(page.getByTestId('ci-band')).toHaveCount(0)
   expect(page.url()).toContain('&split=sex&groups=male,female')
   for (const body of sent as { population: object; variance: string }[]) {
     expect(body.variance).toBe('none')
@@ -133,7 +135,7 @@ test('2020 alone runs under its own partial-year weights (review round 5)', asyn
   await page.goto(analysisUrl('estimate', { activity: { preset: 'sleep' }, years: [2023] }))
   await expect(page.locator('.stat-value')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Year', { exact: true }).selectOption('2020')
-  await expect(page.getByText(/2020 is a partial-year estimate/)).toBeVisible()
+  await expect(page.getByText(PAUSED_NOTE)).toBeVisible()
   await expect(page.getByText('More options')).toHaveCount(0)
   const sent = page.waitForRequest((request) =>
     request.url().endsWith('/api/v1/analysis/estimate'),

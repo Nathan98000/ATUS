@@ -15,7 +15,9 @@ not styling preferences:
    labeled point since 2026-10-22, reached by a thin dotted connector rather
    than the line itself since design review round 4, so the chart never
    presents it as an ordinary year; see the ADR-004 amendment);
-2. confidence intervals must be first-class (bands, caps, tooltips);
+2. confidence intervals must be first-class (bands, caps, tooltips) (since
+   2026-12-25 only a comparison's bars show them, as whiskers: the owner
+   removed the trend's band, and the page no longer asks for it);
 3. every data point must be reachable by keyboard with a screen-reader
    announcement, and each chart needs a data-table alternative.
 

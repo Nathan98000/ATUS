@@ -116,13 +116,10 @@ describe('a figure resting on few diaries (review round 6, D7)', () => {
     )
   })
 
-  it('says it of a trend’s points, mentioning the band only when one is drawn', () => {
+  it('says it of a trend’s points', () => {
     const points = [surveyed(120), surveyed(340), null]
-    expect(fewDiariesTrendNote(points, PER_DAY, true)).toBeNull()
-    expect(fewDiariesTrendNote([...points, surveyed(64)], PER_DAY, true)).toBe(
-      "Some points rest on fewer than 100 people's diaries, too few to rely on. With so few, the shaded band can understate the uncertainty there.",
-    )
-    expect(fewDiariesTrendNote([surveyed(64)], PER_DAY, false)).toBe(
+    expect(fewDiariesTrendNote(points, PER_DAY)).toBeNull()
+    expect(fewDiariesTrendNote([...points, surveyed(64)], PER_DAY)).toBe(
       "Some points rest on fewer than 100 people's diaries, too few to rely on.",
     )
   })
@@ -156,8 +153,8 @@ describe('time among those who do it rests on the people who did it (review roun
 
   it('cautions a trend by them too', () => {
     const points = [surveyed(8548, 180), surveyed(6146, 11)]
-    expect(fewDiariesTrendNote(points, PER_DAY, true)).toBeNull()
-    expect(fewDiariesTrendNote(points, PER_PARTICIPANT, false)).toBe(
+    expect(fewDiariesTrendNote(points, PER_DAY)).toBeNull()
+    expect(fewDiariesTrendNote(points, PER_PARTICIPANT)).toBe(
       'Some points rest on fewer than 100 people who did this on their diary day, too few to rely on.',
     )
   })

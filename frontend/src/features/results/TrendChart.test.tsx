@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { TrendPoint } from '../../api/types'
+import { trendDomain } from './chartScale'
 import { trendLeisureFixture } from '../../test/fixtures'
 import { TrendChart, availableSegments } from './TrendChart'
 
@@ -88,15 +89,22 @@ describe('TrendChart 2020 gap rendering', () => {
     expect(screen.queryByTestId('point-2020')).not.toBeInTheDocument()
   })
 
-  it('draws confidence bands for each segment when SEs are present', () => {
-    render(
+  it('draws no confidence interval, nor leaves room for one (the owner’s choice)', () => {
+    const plain = points.map((point) =>
+      point.estimate == null
+        ? point
+        : { ...point, estimate: { value: point.estimate.value, unit: point.estimate.unit } },
+    )
+    expect(points.some((point) => point.estimate?.ci_lower != null)).toBe(true)
+    expect(trendDomain([{ points }])).toEqual(trendDomain([{ points: plain }]))
+    const { container } = render(
       <TrendChart
         series={[{ label: 'All', points: points }]}
         unit="minutes_per_day"
         measureLabel="Average time per day"
       />,
     )
-    expect(screen.getAllByTestId('ci-band').length).toBe(2)
+    expect(container.querySelector('polygon')).toBeNull()
   })
 })
 
@@ -126,7 +134,7 @@ describe('TrendChart keyboard access', () => {
 })
 
 describe('TrendChart readout', () => {
-  it('says the value and the year only — the band carries the uncertainty', async () => {
+  it('says the value and the year only', async () => {
     const user = userEvent.setup()
     render(
       <TrendChart

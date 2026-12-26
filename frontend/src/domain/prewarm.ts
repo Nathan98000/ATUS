@@ -27,6 +27,7 @@ import {
   defaultBuilderState,
   fromRequest,
   toRequest,
+  trendRequest,
 } from '../features/builder/state.ts'
 import { needsPartial2020, partial2020Spec } from '../features/results/partial2020.ts'
 import { stableStringify } from '../utils/stableStringify.ts'
@@ -207,7 +208,8 @@ export interface PrewarmedAnalysis {
  * per preset and per tier-1 category; each preset in 2020 (a trend's partial
  * year); the home page's chart (the parts of the day, the trends they open
  * and those trends' 2020s); and each starter as the builder sends it after
- * "Adjust analysis" without a change.
+ * "Adjust analysis" without a change. Every trend is listed as the page asks
+ * for it, without an interval (`trendRequest`).
  * Duplicates (same operation and bytes) are dropped, keeping the first.
  */
 export function prewarmedAnalyses(input: PrewarmInput): PrewarmedAnalysis[] {
@@ -316,7 +318,10 @@ export function prewarmedAnalyses(input: PrewarmInput): PrewarmedAnalysis[] {
   }
 
   const seen = new Set<string>()
-  return list.filter((item) => {
+  const asked = list.map((item) =>
+    item.operation === 'trend' ? { ...item, spec: trendRequest(item.spec) } : item,
+  )
+  return asked.filter((item) => {
     const identity = `${item.operation} ${stableStringify(item.spec)}`
     if (seen.has(identity)) return false
     seen.add(identity)

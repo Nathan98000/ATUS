@@ -44,8 +44,7 @@ export function padDomain(min: number, max: number, fraction = 0.12): [number, n
 }
 
 /**
- * The values a trend's scale runs between: one line with its confidence
- * band, or a split trend's lines (drawn without bands), with a little room
+ * The values a trend's scale runs between: its lines', with a little room
  * above and below. Null without a single estimate. It rarely includes zero:
  * from zero most trends would be a flat line. The axis says where it starts,
  * and the About page what that does.
@@ -53,17 +52,10 @@ export function padDomain(min: number, max: number, fraction = 0.12): [number, n
 export function trendDomain(
   series: readonly { points: readonly TrendPoint[] }[],
 ): [number, number] | null {
-  const single = series.length === 1
-  const bounds = series.flatMap(({ points }) =>
-    points.flatMap(({ estimate }) =>
-      estimate == null
-        ? []
-        : single
-          ? [estimate.ci_lower ?? estimate.value, estimate.ci_upper ?? estimate.value]
-          : [estimate.value],
-    ),
+  const values = series.flatMap(({ points }) =>
+    points.flatMap(({ estimate }) => (estimate == null ? [] : [estimate.value])),
   )
-  return bounds.length === 0 ? null : padDomain(Math.min(...bounds), Math.max(...bounds))
+  return values.length === 0 ? null : padDomain(Math.min(...values), Math.max(...values))
 }
 
 /** Round ticks from zero up to at least `max` (bar charts start at zero). */

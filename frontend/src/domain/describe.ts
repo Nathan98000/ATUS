@@ -14,9 +14,7 @@ import type {
 } from '../api/types'
 import {
   LESS_THAN_A_MINUTE,
-  confidenceIntervalName,
   formatMinutesAsDuration,
-  formatMinutesDetailed,
   formatPeople,
   formatPercentagePoints,
   formatYears,
@@ -563,21 +561,6 @@ function comparedGroups(spec: CompareRequest): string {
   return `${labelA ?? 'Group A'} vs ${labelB ?? 'Group B'}`
 }
 
-export interface DifferenceDescription {
-  /**
-   * The difference as a data line shows it, in the estimate's own form
-   * (review round 6): "23m more a day for men", "0.4 percentage points
-   * higher on weekdays", "No difference".
-   */
-  amount: string
-  /**
-   * Its confidence interval, read from the larger group's side so no group
-   * is named twice: "95% confidence interval: 14m to 33m", "…: 4m less to
-   * 4m more"; null without one.
-   */
-  interval: string | null
-}
-
 /**
  * Which group a difference is larger for: "for men", or "on weekdays" for a
  * built-in group of days. A built-in group's label is the plain description
@@ -598,79 +581,33 @@ function towardsGroup(
 }
 
 /**
- * A comparison's difference in words, from the API's own (group A − group
- * B): how much larger the larger group's estimate is, and the confidence
- * interval as a range of "more for A / more for B". It reads the interval's
- * signs and computes nothing. `spec` (the request) tells built-in group names
- * from a link's own.
+ * A comparison's difference as its data line shows it, in the estimate's own
+ * form (review round 6): "23m more a day for men", "0.4 percentage points
+ * higher on weekdays", "No difference". It says the API's own (group A −
+ * group B) from the larger group's side, and computes nothing. `spec` (the
+ * request) tells built-in group names from a link's own.
  */
-export function describeDifference(
-  result: CompareResponse,
-  spec?: CompareRequest,
-): DifferenceDescription {
+export function describeDifference(result: CompareResponse, spec?: CompareRequest): string {
   const { difference, label_a: labelA, label_b: labelB } = result
+  if (difference.value === 0) return 'No difference'
   const unit = difference.unit
-  const larger = difference.value > 0 ? 'a' : difference.value < 0 ? 'b' : null
   const populationOf = (group: CompareResponse['group_a']) =>
     (group.spec as { population?: PopulationRequest }).population
   const towards =
-    larger === 'b'
-      ? towardsGroup(labelB, spec?.group_b, populationOf(result.group_b))
-      : towardsGroup(labelA, spec?.group_a, populationOf(result.group_a))
-
+    difference.value > 0
+      ? towardsGroup(labelA, spec?.group_a, populationOf(result.group_a))
+      : towardsGroup(labelB, spec?.group_b, populationOf(result.group_b))
   const isTime = isDuration(unit)
   const isShare = unit === 'proportion_of_population'
-  const size = (value: number): string =>
-    isTime
-      ? Math.round(Math.abs(value)) === 0
-        ? LESS_THAN_A_MINUTE
-        : formatMinutesAsDuration(Math.abs(value))
-      : isShare
-        ? formatPercentagePoints(Math.abs(value))
-        : formatPeople(Math.abs(value))
-  const amount =
-    larger === null
-      ? 'No difference'
-      : `${size(difference.value)} ${isShare ? 'higher' : 'more'}${isTime ? ' a day' : ''} ${towards}`
-
-  const { ci_lower: lower, ci_upper: upper, confidence_level: level } = difference
-  let interval: string | null = null
-  if (lower != null && upper != null && level != null) {
-    // Read from the larger group's side (A − B, or B − A when B is larger):
-    // only the sign changes, and no group is named again.
-    const side = larger === 'b' ? -1 : 1
-    const low = Math.min(side * lower, side * upper)
-    const high = Math.max(side * lower, side * upper)
-    const [less, more] = isTime
-      ? ['less', 'more']
-      : isShare
-        ? ['lower', 'higher']
-        : ['fewer', 'more']
-    // Durations in the estimate's form ("14m", "3h 4m"); a decimal of a
-    // minute only where the ends would otherwise read the same — two ends
-    // on one side, or an end under half a minute ("0.3m less").
-    const sameMinute =
-      (low >= 0 || high <= 0) &&
-      formatMinutesAsDuration(Math.abs(low)) === formatMinutesAsDuration(Math.abs(high))
-    const bound = (value: number): string =>
-      isTime
-        ? sameMinute || Math.round(Math.abs(value)) === 0
-          ? `${formatMinutesDetailed(Math.abs(value))}m`
-          : formatMinutesAsDuration(Math.abs(value))
-        : isShare
-          ? formatPercentagePoints(Math.abs(value), false)
-          : formatPeople(Math.abs(value))
-    let range: string
-    if (low >= 0) {
-      range = `${bound(low)} to ${bound(high)}${isShare ? ' percentage points' : ''}`
-    } else if (high <= 0) {
-      range = `${bound(low)} ${less} to ${bound(high)} ${less}`
-    } else {
-      range = `${bound(low)} ${less} to ${bound(high)} ${more}`
-    }
-    interval = `${confidenceIntervalName(level)}: ${range}${larger === null ? ` ${towards}` : ''}`
-  }
-  return { amount, interval }
+  const amount = Math.abs(difference.value)
+  const size = isTime
+    ? Math.round(amount) === 0
+      ? LESS_THAN_A_MINUTE
+      : formatMinutesAsDuration(amount)
+    : isShare
+      ? formatPercentagePoints(amount)
+      : formatPeople(amount)
+  return `${size} ${isShare ? 'higher' : 'more'}${isTime ? ' a day' : ''} ${towards}`
 }
 
 function isDuration(unit: string): boolean {

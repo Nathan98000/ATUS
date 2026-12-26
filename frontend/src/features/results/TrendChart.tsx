@@ -5,20 +5,19 @@
  * - unavailable years (e.g. 2020 under the multi-year weights) are a visible,
  *   labeled gap — the line is never drawn across them, never interpolated,
  *   never zero;
- * - confidence intervals are drawn as a band when the API provides them;
  * - every data point is reachable by keyboard (arrow keys) with the same
  *   information as the hover tooltip, announced via a live region.
  *
  * The look: 2.5px lines over hairline gridlines, ringed points, clock-like
- * duration ticks. One trend gets its band and its latest value labeled at
- * the end of the line. A trend split into groups draws one line per group —
- * each its own colour and dash pattern, named in a legend above, without
- * bands — and the readout lists every group at the year under the cursor.
+ * duration ticks. No line draws a confidence interval (the owner's choice).
+ * One trend gets its latest value labeled at the end of the line. A trend
+ * split into groups draws one line per group — each its own colour and dash
+ * pattern, named in a legend above — and the readout lists every group at
+ * the year under the cursor.
  * Its lines carry points only at their ends (and the year under the cursor),
  * so six lines of 23 years stay lines on a phone, and so does one trend
  * whose years are that close together; with up to four lines and
- * room for them, each is also labeled at its end (review round 4). The
- * readout says values only; the band carries the uncertainty. A
+ * room for them, each is also labeled at its end (review round 4). A
  * partial-year point (2020, from the pandemic weights) is drawn hollow,
  * reached by a dotted connector rather than the line itself (it may not
  * compare exactly with other years), and named as such in the readout.
@@ -91,9 +90,6 @@ interface TrendChartProps {
 interface AvailablePoint {
   year: number
   value: number
-  se: number | null
-  ciLower: number | null
-  ciUpper: number | null
 }
 
 /**
@@ -116,13 +112,7 @@ export function availableSegments(points: readonly TrendPoint[]): AvailablePoint
       segments.push(current)
       current = []
     }
-    current.push({
-      year: point.year,
-      value: point.estimate.value,
-      se: point.estimate.standard_error ?? null,
-      ciLower: point.estimate.ci_lower ?? null,
-      ciUpper: point.estimate.ci_upper ?? null,
-    })
+    current.push({ year: point.year, value: point.estimate.value })
   }
   if (current.length > 0) segments.push(current)
   return segments
@@ -340,7 +330,6 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
     return `${yearLabel(year)}: ${parts.join(', ')}`
   }
 
-  const hasBand = single && available.some((point) => point.ciLower != null)
   const activePoints = activeYear !== null ? at(activeYear) : []
   const activeValues = activePoints.flatMap((point) =>
     point?.estimate != null ? [point.estimate.value] : [],
@@ -437,27 +426,6 @@ export function TrendChart({ series, unit, measureLabel, legendTitle }: TrendCha
               {year}
             </text>
           ))}
-
-          {/* Confidence band per contiguous segment (one trend only) */}
-          {hasBand
-            ? lines[0]?.segments.map((segment, segmentIndex) =>
-                segment.length > 0 && segment.every((point) => point.ciLower != null) ? (
-                  <polygon
-                    key={segmentIndex}
-                    className="chart-ci-band"
-                    data-testid="ci-band"
-                    points={[
-                      ...segment.map(
-                        (point) => `${x(point.year)},${y(point.ciUpper as number)}`,
-                      ),
-                      ...[...segment]
-                        .reverse()
-                        .map((point) => `${x(point.year)},${y(point.ciLower as number)}`),
-                    ].join(' ')}
-                  />
-                ) : null,
-              )
-            : null}
 
           {/* Active-year guide, behind the lines */}
           {activeYear !== null ? (

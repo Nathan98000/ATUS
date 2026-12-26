@@ -92,10 +92,9 @@ export function formatProportionAsPercent(proportion: number): string {
   return `${adaptiveScaled(proportion * 100)}%`
 }
 
-/** A difference of proportions in a sentence: 0.062 → "6.2 percentage points" (or "6.2"). */
-export function formatPercentagePoints(value: number, withUnit = true): string {
-  const points = adaptiveScaled(value * 100)
-  return withUnit ? `${points} percentage points` : points
+/** A difference of proportions in a sentence: 0.062 → "6.2 percentage points". */
+export function formatPercentagePoints(value: number): string {
+  return `${adaptiveScaled(value * 100)} percentage points`
 }
 
 /** 272912483 → "272.9 million"; 41200 → "41,200". */
@@ -181,21 +180,6 @@ export function formatConfidenceInterval(lower: number, upper: number, unit: str
     default:
       return `${formatValueShort(lower, unit)} to ${upperShort}`
   }
-}
-
-/**
- * A confidence interval for readers: durations as clock times ("8h 43m to
- * 8h 55m"), or in minutes with one decimal when both ends round to the same
- * minute, unless both are exactly zero ("0m to 0m"; review round 7); other
- * units as `formatConfidenceInterval`.
- */
-export function formatReadableInterval(lower: number, upper: number, unit: string): string {
-  if (unit === 'minutes_per_day' || unit === 'minutes_per_day_of_participants') {
-    const from = formatMinutesAsDuration(lower)
-    const to = formatMinutesAsDuration(upper)
-    if (from !== to || (lower === 0 && upper === 0)) return `${from} to ${to}`
-  }
-  return formatConfidenceInterval(lower, upper, unit)
 }
 
 /**

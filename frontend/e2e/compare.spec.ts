@@ -27,11 +27,10 @@ test('configure, run, understand and reshare a comparison', CORE, async ({ page 
 
   // The title says what is compared, not what was found (the owner's choice).
   await expect(page.getByRole('heading', { name: 'Sleeping: Men vs Women' })).toBeVisible()
-  // The difference comes from the API (covariance-correct), in one data
-  // line, its interval read from the larger group's side (review round 6).
+  // The difference is the API's own, in one data line; the bars show the
+  // confidence intervals, the line does not (the owner's choice).
   const difference = page.getByTestId('difference')
-  await expect(difference).toContainText('Difference: 33m more a day for men')
-  await expect(difference).toContainText(/\(95% confidence interval: [\d.]+m to [\d.]+m\)/)
+  await expect(difference).toHaveText('Difference: 33m more a day for men')
 
   // Both groups appear in the chart with their labels (never color-only).
   await expect(page.getByRole('img', { name: /Comparison of minutes per day/ })).toBeVisible()

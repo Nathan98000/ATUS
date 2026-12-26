@@ -95,9 +95,9 @@ steps, configuration) and
 
 ### American Time Use Explorer
 
-![American Time Use Explorer showing a 2003-2025 leisure-time trend with its 95% confidence interval and 2020 as a hollow partial-year point](docs/images/atus-explorer-trend.png)
+![American Time Use Explorer showing a 2003-2025 leisure-time trend with 2020 as a hollow partial-year point](docs/images/atus-explorer-trend.png)
 
-Every number in the UI comes from the API: trends and comparisons show their
+Every number in the UI comes from the API: comparisons show their
 95% confidence intervals, notes a reader needs are always displayed, 2020
 appears in trends as its partial-year (pandemic-weight) estimate, drawn hollow
 and labeled, never an interpolated value, and the "Copy link" URL encodes the

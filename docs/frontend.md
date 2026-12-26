@@ -31,7 +31,7 @@ is the entire extent of numeric transformation (`src/utils/format.ts`).
 | UI | React 19 | ecosystem default, function components only |
 | Routing | react-router 8 (declarative) | four routes; analyses live in URLs |
 | Server state | TanStack Query 5 | caching, cancellation, race safety ([ADR-008](adr/ADR-008-server-state.md)) |
-| Charts | hand-rolled SVG components | 2020 partial-year and gap correctness, CI bands, keyboard access, tiny bundle ([ADR-010](adr/ADR-010-visualization.md)) |
+| Charts | hand-rolled SVG components | 2020 partial-year and gap correctness, keyboard access, tiny bundle ([ADR-010](adr/ADR-010-visualization.md)) |
 | Styling | plain CSS, design tokens in `src/styles/global.css`; one display face, Archivo (variable, self-hosted from `@fontsource-variable/archivo`, so `font-src 'self'` holds), for headings and the big numbers, body text in the system face | no framework needed at this size; no font service |
 | Unit/component tests | Vitest + Testing Library + MSW | fixtures are captured real API payloads |
 | E2E tests | Playwright | real API on the fixture database |
@@ -362,7 +362,8 @@ the home page's starters, and the sleep estimate it linked until design review
 round 7 (`EARLIER_STARTERS`: published links keep their bytes); for the
 starter split by sex, each group's point-estimate trend and its 2020
 partial-year estimate, in the bytes the split-trend page sends
-(`splitTrendSpecs`; design review round 4); then — built by the analysis
+(`splitTrendSpecs`; design review round 4); every trend without an interval, as
+the chart page asks for it (`trendRequest`, below); then — built by the analysis
 builder's own `toRequest`, so the bytes match what visitors send — every
 preset under every measure, a full-period trend per preset and per tier-1 category, a
 latest-year estimate per tier-1 category, men vs women per preset and per
@@ -456,7 +457,9 @@ until the design review of 2026-10-22, which removed them with the
 methodology panel and the exact-value tables: the site is for reading
 charts. Every number a result shows still comes from the API response
 unchanged; the API itself (and `docs/api.md`) remains the way to get exact
-values and standard errors.
+values and standard errors. Ways to show the exact figures on the page (a table
+to open under a trend, minutes to a decimal beside the others) were built and
+turned down by the owner on 2026-12-25.
 
 ## Statistical presentation rules
 
@@ -488,7 +491,12 @@ values and standard errors.
   other year they cover), which uses the pandemic weights and says it is a
   partial-year estimate. A trend always uses the multi-year weights; its
   2020 is the separate request above, and it says so on its chart, not in
-  the controls (review round 4). A shared link written with other settings
+  the controls (review round 4); beside 2020 as one year the controls say
+  “Data collection was paused during the Spring of 2020” (the owner's
+  wording). A trend's link has these settings like any other, but the page
+  asks for the trend without its interval, which no trend draws
+  (`trendRequest`): the estimates are the same, and on the local API a trend
+  that is in no cache took 0.3 s instead of 6. A shared link written with other settings
   (90% or 99%, no interval, 2019 under the pandemic weights) runs under the
   site's and its URL is rewritten to say so (`withAnalysisSettings`); a
   setting the link leaves out counts as the API's default, so a link
@@ -534,22 +542,19 @@ values and standard errors.
   never named (`included`; review round 6). A search that finds nothing
   says what the box finds and that the site has no results by state or
   city, and offers “Browse all categories”.
-- Confidence intervals are shown on trends and comparisons, always by their
-  name, “95% confidence interval” — never as a “likely range”, which a
-  confidence interval is not (review round 5): the trend's shaded band, the
-  comparison's whiskers and its difference's interval. One number shows none
-  (the owner's choice): not in words, not on its figure and not in its
+- Confidence intervals are shown on a comparison's bars alone, as whiskers,
+  and named as such, “95% confidence interval” — never as a “likely range”,
+  which a confidence interval is not (review round 5). Trends, with one line or
+  several, and one number show none, nor does a comparison's difference (the
+  owner's choices): not in words, not on the figure and not in their
   cautions, and the API's note on an interval cut off at 0% or 100% is left
-  out there (`withoutIntervalNotes`). Its request still asks for the
-  interval, so earlier links, the snapshot's entries and a trend's 2020 stay
-  the same request. The small print's key to the band or whiskers is their
+  out under one number (`withoutIntervalNotes`), whose request still asks for
+  the interval, so earlier links, the snapshot's entries and a trend's 2020 stay
+  the same request. The small print's key to the whiskers is their
   picture and “95% CI” (the owner's wording). The site does not spell the
   abbreviation out: the About page did (“How sure are the numbers?”: the
   method's coverage over repeated samples, sampling error only) until the
-  owner removed that part. A trend split into groups draws no bands (it requests
-  point estimates; a replicate-weight trend per group would cost about ten
-  times as much, and two to six bands overlap). Readouts (tooltips) say values
-  only.
+  owner removed that part. Readouts (tooltips) say values only.
 - **A figure from few diaries says so** (review round 6, the owner's
   decision D7; `fewDiariesNote`, `fewDiariesTrendNote` in `domain/notes.ts`):
   under 100 diaries behind an estimate, a comparison's bar or any trend
@@ -573,8 +578,9 @@ values and standard errors.
   (`domain/notes.ts`): caveats about the particular result (pooled years,
   the 2020 weighting — “2020 is a partial year. These figures cover only
   the weeks the survey ran normally…”, without “weights” since review round
-  6 — a truncated interval, filter caveats) in the “Keep in mind” warning
-  style, inside the result's card between the chart and its small print
+  6 — a truncated interval, filter caveats) in the “Keep in mind” box, a
+  quiet aside in the page's greys (it was amber until the owner found it too
+  loud), inside the result's card between the chart and its small print
   (review round 6: below the card they followed the source line) — or, for
   an estimate of zero because nobody surveyed did the activity, before the
   figure (review round 7). Such a zero has a caveat however many people were
@@ -588,7 +594,7 @@ values and standard errors.
   interview, and that a weekday's or a weekend's figure is the average such
   day (the last two are the owner's choice). The About page has the
   last two. A warning the module does not recognize is shown verbatim.
-- **The small print** (`ChartFootnote`), in order: the key to the band or
+- **The small print** (`ChartFootnote`), in order: the key to a comparison's
   whiskers; any gap or partial year; what the result covers; the names a link
   chose (R14, below); the number of diaries behind the figures on a line of
   its own (“Based on 6,146 people's responses.” under one number, the owner's
@@ -610,13 +616,9 @@ values and standard errors.
 - Formatting precision policy (`utils/format.ts`): durations as h + m
   rounded to the minute, a whole hour as “9h” and axis ticks in the same
   form (“9h”, “9h 10m”, never “9h 00m”; review round 4), a negative one
-  signed once (“−8m”, an interval's lower end for a small group; review
-  round 6: it read “-1h -8m”); every line in the
-  compact form (“Difference: 23m more a day for men (95% confidence interval: 14m to
-  33m)”; review round 6: “3 hours 28 minutes … 184 to 233 minutes”), with a
-  decimal of a minute only when both ends would otherwise read the same
-  (detailed form: one decimal of minutes); axis tick labels with the fewest
-  decimals at which each is its tick's exact value (review round 6: a
+  signed once (“−8m”; review round 6: it read “-1h -8m”); every line in the
+  compact form (“Difference: 23m more a day for men”; review round 6: “3 hours
+  28 minutes”); axis tick labels with the fewest decimals at which each is its tick's exact value (review round 6: a
   phone's 2.5% steps read “3%” and “8%”), and a count's line end in the
   axis's short form (“277.7M”, never cut off);
   percentages one decimal (small nonzero values keep two significant digits
@@ -688,12 +690,10 @@ values and standard errors.
   line under the figure links to the same analysis as “Time among those who
   do it” (`participantsLink`): a click is one request, viewing costs none.
 - A comparison's difference is stated in one data line under its bars
-  (`describeDifference`), naming the larger group once and reading its 95%
-  confidence interval from that group's side (review round 6):
+  (`describeDifference`), from the larger group's side (review round 6):
   “Difference: less than a minute more a day for people with children under
-  18 at home (95% confidence interval: 4m less to 4m more)”, “… 0.4
-  percentage points higher on weekdays (95% confidence interval: 0.9 lower to
-  1.7 higher)”.
+  18 at home”, “… 0.4 percentage points higher on weekdays”. Its confidence
+  interval followed in parentheses until the owner removed it.
 - Each result is one chart (2026-10-22 design
   review, after the earlier Shiny app): an estimate's figure puts it in
   proportion (a duration as a stretch of a 24-hour day, a rate as dots
@@ -959,7 +959,7 @@ listing wherever `frontend/node_modules` is installed.
   error panels (incl. the `Retry-After` countdown), TrendChart partial-year and gap
   rendering and keyboard access.
 - Integration (MSW, fixtures = captured real payloads): result pages render
-  estimates, confidence intervals, figures, notes and small print; split trends
+  estimates, figures, notes and small print; split trends
   (one point-estimate request per group, legend, no canonical rewrite);
   URL canonicalization;
   API errors; invalid share links; the race test (a slow superseded response

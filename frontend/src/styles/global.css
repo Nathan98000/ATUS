@@ -43,7 +43,6 @@
   --series-4: #c4473a;
   --series-5: #8a5bb0;
   --series-6: #3a9fc4;
-  --series-1-wash: rgba(11, 127, 95, 0.13);
   /* Chart chrome: hairline grid, a slightly firmer baseline. */
   --chart-grid: #e6eae7;
   --chart-axis: #c5cdc8;
@@ -346,6 +345,11 @@ main {
   margin: 0;
 }
 
+/* Under the year it is about. */
+.year-note {
+  margin-top: 0.6rem;
+}
+
 input[type='text'],
 input[type='number'],
 input[type='search'],
@@ -407,13 +411,14 @@ legend {
 
 /* ---------- Banners ---------- */
 
+/* A quiet aside, not an alarm (the owner's choice): the page's own greys. */
 .warning-banner {
-  background: var(--warn-bg);
-  border: 1px solid var(--warn-border);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  color: var(--warn-ink);
-  padding: 0.75rem 1rem;
-  font-size: 0.92rem;
+  color: var(--ink-soft);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.86rem;
 }
 
 .warning-banner ul {
@@ -422,7 +427,7 @@ legend {
 }
 
 .warning-banner__title {
-  font-weight: 650;
+  font-weight: 600;
   display: flex;
   gap: 0.45rem;
   align-items: baseline;
@@ -1287,7 +1292,7 @@ main:has(> .home-page) {
 
 .population-filters__list {
   list-style: none;
-  margin: 0 0 0.6rem;
+  margin: 0 0 1.1rem;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -2675,14 +2680,6 @@ main:has(> .home-page) {
   margin-right: 0.45rem;
 }
 
-/* The band: a wash with the line through it. */
-.chart-key__swatch--band {
-  background:
-    linear-gradient(var(--series-1), var(--series-1)) center / 100% 2px no-repeat,
-    var(--series-1-wash);
-  border-radius: 2px;
-}
-
 /* The whisker: a thin line with end caps. */
 .chart-key__swatch--whisker {
   background: linear-gradient(var(--ink-soft), var(--ink-soft)) center / 100% 1.5px no-repeat;
@@ -2971,10 +2968,6 @@ main:has(> .home-page) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-}
-
-.chart-ci-band {
-  fill: var(--series-1-wash);
 }
 
 .chart-guide {

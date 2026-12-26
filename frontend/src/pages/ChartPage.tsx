@@ -14,7 +14,8 @@
  * The URL alone reconstructs the analysis (decode → validate → run → render),
  * under the site's own weights and 95% confidence interval
  * (`withAnalysisSettings`): a link written with other settings is rewritten
- * to them before it runs. After a successful estimate/trend run the URL is
+ * to them before it runs. A trend draws no interval, so it is asked for
+ * without one (`trendRequest`). After a successful estimate/trend run the URL is
  * rewritten (replace, no
  * history entry) to encode the API's canonical spec, so equivalent requests
  * share one canonical link — mirroring how the backend itself identifies
@@ -94,7 +95,12 @@ import { ActivityContents } from '../features/activities/ActivityContents'
 import { ChartBar } from '../features/builder/ChartBar'
 import { CONTROLS_HEADING_ID, ControlsPanel } from '../features/builder/ControlsPanel'
 import type { DrawnChart } from '../features/builder/drawnChart'
-import { defaultBuilderState, toRequest, withAnalysisSettings } from '../features/builder/state'
+import {
+  defaultBuilderState,
+  toRequest,
+  trendRequest,
+  withAnalysisSettings,
+} from '../features/builder/state'
 import { needsPartial2020, partial2020Spec } from '../features/results/partial2020'
 import { combineYearsLink } from '../features/results/combineYears'
 import { coverageNotes } from '../features/results/coverage'
@@ -274,7 +280,10 @@ function Workspace({
     split !== null && populationMetadata.data !== undefined
       ? resolveSplit(populationMetadata.data.dimensions, split)
       : null
-  const single = useAnalysis(operation, chart !== null && split === null ? spec : null)
+  const single = useAnalysis(
+    operation,
+    chart === null || split !== null ? null : asRequested(operation, spec),
+  )
   const seriesSpecs = resolved
     ? resolved.options.map((option) => seriesSpec(spec, resolved, option))
     : []
@@ -415,10 +424,16 @@ function Workspace({
     if (start || !result || operation === 'compare' || split !== null || versions === null) {
       return
     }
-    const canonical = (result as EstimateResponse | TrendResponse).spec as AnalysisRequest
+    const canonical = withAnalysisSettings(
+      operation,
+      (result as EstimateResponse | TrendResponse).spec as AnalysisRequest,
+    )
     const canonicalEncoded = encodeSpec(canonical)
     if (canonicalEncoded === encodeSpec(spec)) return
-    queryClient.setQueryData(analysisQueryKey(operation, canonical, versions), query.data)
+    queryClient.setQueryData(
+      analysisQueryKey(operation, asRequested(operation, canonical), versions),
+      query.data,
+    )
     navigate(`/analysis/${operation}?spec=${canonicalEncoded}`, {
       replace: true,
       state: location.state,
@@ -707,6 +722,11 @@ function Workspace({
       <div className="workspace">{stacked ? [answer, controls] : [controls, answer]}</div>
     </div>
   )
+}
+
+/** What the page asks the API for: a trend without the interval it does not draw. */
+function asRequested(operation: Operation, spec: AnalysisRequest): AnalysisRequest {
+  return operation === 'trend' ? trendRequest(spec) : spec
 }
 
 /** Brings the top of the page's own content into view. */

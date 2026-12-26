@@ -126,7 +126,7 @@ function linkSpec(link: HTMLElement, operation: Operation): AnalysisRequest {
   return decodeSpec(new URLSearchParams(href.split('?')[1]).get('spec') ?? '', operation)
 }
 
-const PARTIAL_NOTE = /2020 is a partial-year estimate: the survey paused that spring/
+const PARTIAL_NOTE = 'Data collection was paused during the Spring of 2020'
 const RELEASE_NOTICE = /different data release/
 
 afterEach(() => {

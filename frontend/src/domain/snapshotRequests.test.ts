@@ -13,6 +13,7 @@ import { API_VERSION_PREFIX } from '../api/client'
 import { requestKey } from '../api/snapshot'
 import { compareChildrenFixture, estimateSleepFixture } from '../test/fixtures'
 import { stableStringify } from '../utils/stableStringify'
+import { trendRequest } from '../features/builder/state'
 import { STARTER_EXAMPLES } from './prewarm'
 import { analysisPath, decodeSpec } from './urlSpec'
 
@@ -68,7 +69,8 @@ describe('snapshot-requests.mjs', () => {
       const link = analysisPath(starter.operation, starter.spec(years, latest))
       const encoded = new URL(link, 'http://example.test').searchParams.get('spec') as string
       // What ChartPage decodes from the link and runAnalysis serializes:
-      const sent = stableStringify(decodeSpec(encoded, starter.operation))
+      const spec = decodeSpec(encoded, starter.operation)
+      const sent = stableStringify(starter.operation === 'trend' ? trendRequest(spec) : spec)
       const request = printed.find((entry) => entry.name === `starter: ${starter.question}`)
       expect(request?.body).toBe(sent)
       expect(request?.path).toBe(`${API_VERSION_PREFIX}/analysis/${starter.operation}`)

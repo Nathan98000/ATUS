@@ -144,9 +144,8 @@ export function YearSelector({ state, availableYears, error, onChange }: YearSel
         </fieldset>
       )}
       {state.yearsMode === 'single' && state.singleYear === PARTIAL_YEAR ? (
-        <p className="field-hint">
-          2020 is a partial-year estimate: the survey paused that spring because of COVID-19, so
-          it covers the rest of the year.
+        <p className="field-hint year-note">
+          Data collection was paused during the Spring of 2020
         </p>
       ) : null}
       {error ? <p className="error-text">{error}</p> : null}

@@ -14,12 +14,7 @@ import {
   presentUnavailableReason,
   type SurveyCounts,
 } from '../../domain/notes'
-import {
-  confidenceIntervalName,
-  formatEstimate,
-  formatReadableInterval,
-  unitLabel,
-} from '../../utils/format'
+import { formatEstimate, unitLabel } from '../../utils/format'
 import { ChartFootnote } from './ChartFootnote'
 import { PARTIAL_YEAR, withPartial2020 } from './partial2020'
 import { TrendChart } from './TrendChart'
@@ -69,12 +64,11 @@ export function TrendView({
   coverage?: readonly string[]
 }) {
   const { points, partialYears } = withPartial2020(result.points, partial2020)
-  const firstEstimate = points.find((point) => point.estimate != null)?.estimate
-  const unit = firstEstimate?.unit ?? 'minutes_per_day'
+  const unit =
+    points.find((point) => point.estimate != null)?.estimate?.unit ?? 'minutes_per_day'
   const unavailable = points.filter((point) => point.estimate == null)
   const measureLabel = measureName(result.measure)
-  const hasBand = points.some((point) => point.estimate?.ci_lower != null)
-  const few = fewDiariesTrendNote(result.points.map(surveyCounts), result.measure, hasBand)
+  const few = fewDiariesTrendNote(result.points.map(surveyCounts), result.measure)
   const lines = [{ label: measureLabel, points, partialYears }]
 
   return (
@@ -82,9 +76,6 @@ export function TrendView({
       <TrendChart series={lines} unit={unit} measureLabel={measureLabel} />
       <WarningBanner warnings={result.warnings} notes={few === null ? [] : [few]} />
       <ChartFootnote
-        range={
-          hasBand ? { mark: 'band', level: firstEstimate?.confidence_level ?? null } : undefined
-        }
         notes={[
           ...(partialYears.length > 0 ? [<PartialNote key="partial" />] : []),
           ...unavailable.map((point) => <GapNote key={point.year} point={point} />),
@@ -103,33 +94,17 @@ export function TrendView({
             <tr>
               <th scope="col">Year</th>
               <th scope="col">Estimate</th>
-              <th scope="col">
-                {confidenceIntervalName(firstEstimate?.confidence_level, true)}
-              </th>
             </tr>
           </thead>
           <tbody>
             {points.map((point) => (
               <tr key={point.year}>
                 <th scope="row">{yearHeader(point.year, partialYears)}</th>
-                {point.estimate == null ? (
-                  <td colSpan={2}>
-                    No data. {presentUnavailableReason(point.unavailable_reason)}
-                  </td>
-                ) : (
-                  <>
-                    <td>{formatEstimate(point.estimate.value, unit).primary}</td>
-                    <td>
-                      {point.estimate.ci_lower != null && point.estimate.ci_upper != null
-                        ? formatReadableInterval(
-                            point.estimate.ci_lower,
-                            point.estimate.ci_upper,
-                            unit,
-                          )
-                        : '—'}
-                    </td>
-                  </>
-                )}
+                <td>
+                  {point.estimate == null
+                    ? `No data. ${presentUnavailableReason(point.unavailable_reason)}`
+                    : formatEstimate(point.estimate.value, unit).primary}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -182,7 +157,6 @@ export function SplitTrendView({
   const few = fewDiariesTrendNote(
     series.flatMap(({ result }) => result.points.map(surveyCounts)),
     first.measure,
-    false,
   )
 
   return (

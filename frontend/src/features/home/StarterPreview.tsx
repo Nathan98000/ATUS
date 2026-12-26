@@ -18,6 +18,7 @@ import type {
 import { populationPhrase } from '../../domain/describe'
 import { splitTrendSpecs, type SexSplit } from '../../domain/prewarm'
 import { formatEstimate, formatYears } from '../../utils/format'
+import { trendRequest } from '../builder/state'
 import { PARTIAL_DASH, SERIES_DASHES, segmentPieces } from '../results/chartScale'
 import { needsPartial2020, partial2020Spec, withPartial2020 } from '../results/partial2020'
 import { availableSegments, SeriesKey } from '../results/TrendChart'
@@ -115,7 +116,7 @@ function trendEnds(points: readonly TrendPoint[]) {
 }
 
 function TrendPreview({ spec, years }: { spec: AnalysisRequest; years: readonly number[] }) {
-  const trend = useSnapshotAnalysis('trend', spec)
+  const trend = useSnapshotAnalysis('trend', trendRequest(spec))
   const partialSpec = needsPartial2020(spec) ? partial2020Spec(spec, years, []) : null
   const partial = useSnapshotAnalysis('estimate', partialSpec)
   // A missing 2020 leaves a gap, but its answer is awaited: drawn once.

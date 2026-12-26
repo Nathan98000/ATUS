@@ -46,6 +46,7 @@ import {
   type SnapshotPostFixture,
 } from '../test/server'
 import { SNAPSHOT_POINTER_PATH } from '../api/snapshot'
+import { trendRequest } from '../features/builder/state'
 import { stableStringify } from '../utils/stableStringify'
 
 const sleepSpec: EstimateRequest = {
@@ -1520,7 +1521,11 @@ describe('static snapshot and prewake', () => {
       post: [
         ...single.map((starter) => ({
           path: `/api/v1/analysis/${starter.operation}`,
-          body: stableStringify(starter.spec(years, latest)),
+          body: stableStringify(
+            starter.operation === 'trend'
+              ? trendRequest(starter.spec(years, latest))
+              : starter.spec(years, latest),
+          ),
           response: responses[starter.operation as 'trend' | 'compare'],
         })),
         ...groups.map((group) => ({

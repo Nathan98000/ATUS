@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { AnalysisRequest } from '../api/types'
+import type { AnalysisRequest, Operation } from '../api/types'
 import {
   activitiesFixture,
   metaFixture,
@@ -15,6 +15,7 @@ import {
   defaultBuilderState,
   fromRequest,
   toRequest,
+  trendRequest,
   type BuilderState,
 } from '../features/builder/state'
 import { resolveSplit, seriesSpec } from '../features/population/compareGroups'
@@ -29,6 +30,10 @@ import {
   type PrewarmInput,
   type SexSplit,
 } from './prewarm'
+
+/** What the page sends for a chart's spec: a trend without its interval. */
+const asked = (operation: Operation, spec: AnalysisRequest) =>
+  operation === 'trend' ? trendRequest(spec) : spec
 
 const input: PrewarmInput = {
   years: metaFixture.data.years,
@@ -119,7 +124,7 @@ describe('prewarmedAnalyses', () => {
         expect(part.name).toBe('Everything else')
         continue
       }
-      expect(holds('trend', trend), part.name).toBe(true)
+      expect(holds('trend', trendRequest(trend)), part.name).toBe(true)
       // As the builder sends it, so "Change this chart" is answered too.
       expect(stableStringify(toRequest(fromRequest('trend', trend, years), years))).toBe(
         stableStringify(trend),
@@ -136,7 +141,7 @@ describe('prewarmedAnalyses', () => {
     for (const starter of [...STARTER_EXAMPLES, ...EARLIER_STARTERS]) {
       if (starter.split !== undefined) continue // asked for group by group, above
       expect(
-        holds(starter.operation, starter.spec(input.years, latest)),
+        holds(starter.operation, asked(starter.operation, starter.spec(input.years, latest))),
         starter.question,
       ).toBe(true)
     }
@@ -150,6 +155,12 @@ describe('prewarmedAnalyses', () => {
     ).toBe(true)
   })
 
+  it('asks for no trend’s interval, which no chart draws (the owner’s choice)', () => {
+    const trends = list.filter((item) => item.operation === 'trend')
+    expect(trends.length).toBeGreaterThan(0)
+    for (const trend of trends) expect(trend.spec.variance, trend.name).toBe('none')
+  })
+
   it('previews a trend starter’s 2020 from the list too (review round 7)', () => {
     for (const starter of STARTER_EXAMPLES) {
       if (starter.operation !== 'trend' || starter.split !== undefined) continue
@@ -160,8 +171,10 @@ describe('prewarmedAnalyses', () => {
 
   it('builds every other entry exactly as the analysis builder would', () => {
     const years = input.years
-    const builder = (changes: Partial<BuilderState>) =>
-      stableStringify(toRequest({ ...defaultBuilderState(years), ...changes }, years))
+    const builder = (
+      changes: Partial<BuilderState>,
+      sent = (spec: AnalysisRequest): AnalysisRequest => spec,
+    ) => stableStringify(sent(toRequest({ ...defaultBuilderState(years), ...changes }, years)))
     const bodyOf = (name: string) => {
       const item = list.find((entry) => entry.name === name)
       expect(item, name).toBeDefined()
@@ -176,10 +189,13 @@ describe('prewarmedAnalyses', () => {
       }),
     )
     expect(bodyOf('trend: 12 Socializing, Relaxing, and Leisure')).toBe(
-      builder({
-        operation: 'trend',
-        activity: { include: ['12'], label: 'Socializing, Relaxing, and Leisure' },
-      }),
+      builder(
+        {
+          operation: 'trend',
+          activity: { include: ['12'], label: 'Socializing, Relaxing, and Leisure' },
+        },
+        trendRequest,
+      ),
     )
     expect(bodyOf('compare by sex: watching_tv')).toBe(
       builder({
@@ -215,7 +231,9 @@ describe('prewarmedAnalyses', () => {
         years,
       )
       expect(
-        identities.has(`${starter.operation} ${stableStringify(viaBuilder)}`),
+        identities.has(
+          `${starter.operation} ${stableStringify(asked(starter.operation, viaBuilder))}`,
+        ),
         starter.question,
       ).toBe(true)
     }

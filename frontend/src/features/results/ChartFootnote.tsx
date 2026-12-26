@@ -1,5 +1,5 @@
 /**
- * The small print under a result's chart: what the shading or thin lines are
+ * The small print under a result's chart: what a bar's thin line is
  * ("95% CI"), any note about this chart (2020, a missing year, what a link's
  * labels stand for), what the groups and the statistic cover, how many people
  * are behind the figures, and where the numbers come from, with the graph's
@@ -11,8 +11,8 @@ import type { ReactNode } from 'react'
 import { confidenceIntervalName, formatConfidenceLevel } from '../../utils/format'
 
 interface ChartFootnoteProps {
-  /** How the chart draws each estimate's confidence interval, if it does. */
-  range?: { mark: 'band' | 'whisker'; level: number | null }
+  /** The level of the confidence intervals drawn on a comparison's bars, if any are. */
+  interval?: { level: number | null }
   notes?: readonly ReactNode[]
   /**
    * What the groups and the statistic cover (`coverageNotes`):
@@ -28,21 +28,18 @@ interface ChartFootnoteProps {
 }
 
 export function ChartFootnote({
-  range,
+  interval,
   notes = [],
   coverage = [],
   sample,
 }: ChartFootnoteProps) {
   return (
     <div className="chart-footnote">
-      {range ? (
+      {interval ? (
         <p className="chart-key">
-          <span
-            className={`chart-key__swatch chart-key__swatch--${range.mark}`}
-            aria-hidden="true"
-          />
-          {range.level != null
-            ? `${formatConfidenceLevel(range.level)} CI`
+          <span className="chart-key__swatch chart-key__swatch--whisker" aria-hidden="true" />
+          {interval.level != null
+            ? `${formatConfidenceLevel(interval.level)} CI`
             : confidenceIntervalName(null, true)}
         </p>
       ) : null}
