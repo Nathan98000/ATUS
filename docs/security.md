@@ -442,7 +442,7 @@ Tests:
 - **The hostname.** The onrender.com hostname cannot be disabled without a custom domain (ADR-011). It is never published, and the recommended service name has a random suffix.
 - **The origin lock.** Without the edge secret, every request gets 403 `forbidden_origin`, with no database work (C2), except `/health`, and `/ready` and `/metrics` with a valid `ATUS_OPS_TOKEN` bearer (C14). The one earlier check is the body cap: a declared body over the cap gets 413 first.
   - Checked locally by the `origin_lock` check in `deploy/stack/edge_probe.py`.
-  - After each deploy, `scripts/ops/deploy_smoke.py --origin-lock` checks it. It passed in both deploys of 2026-12-26.
+  - After each deploy, `scripts/ops/deploy_smoke.py --origin-lock` checks it. It passed in all three deploys of 2026-12-26.
 - **`/health`.** It answers anyone with `{"status": "ok", "build": <git SHA>, "expected_data_version": <data version or null>}` and touches nothing. The SHA is public in the repository anyway, and the data version is in every API response's `X-Data-Version` and in `/api/_edge/health`.
 - **Remaining:** R3.
 
@@ -595,5 +595,5 @@ Rotation procedures: [`docs/deployment.md`](deployment.md), "Rotation". After an
   - Playwright in Chromium and WebKit (in stack mode too, through the local edge; [frontend.md](frontend.md#testing)), and in Firefox, which does not launch natively on the development machine, through the official Playwright Linux image (vite-preview mode, `scripts/e2e_in_container.sh`);
   - the production compose stack behind `wrangler dev`: `scripts/smoke_stack.sh --edge`, with the checks in `deploy/stack/edge_probe.py`.
 - **Done on GitHub:** CI runs all of the above on every pull request and every push to `main`, the Firefox projects included.
-- **Done on the real site (2026-12-26):** `scripts/ops/deploy_smoke.py`, in both deploys: the site's headers, the SPA fallback's CSP header and `<meta>` backstop, the Worker's headers on an `/api` error, and the origin lock.
+- **Done on the real site (2026-12-26):** `scripts/ops/deploy_smoke.py`, in all three deploys: the site's headers, the SPA fallback's CSP header and `<meta>` backstop, the Worker's headers on an `/api` error, and the origin lock.
 - **Not done:** the R8 measurements that are not marked settled there.

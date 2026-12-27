@@ -731,7 +731,7 @@ Status codes:
 | Headers that reach the app through the Worker (`CF-Connecting-IP`, `X-Forwarded-For`, `Rndr-Id`), and whether `X-ATUS-Client-IP` arrives unchanged | ops-only echo build, removed afterwards | ≤ 5 requests |
 | Whether the 125 s proxy read timeout applies to Worker→Render | ops-token DB-free sleep endpoint (130 s), once | 1–2 requests |
 | Neon autoscaler ramp and downscale; `compute_time_seconds` per wake session | ≤ 6 worst-case runs including F66 broad selectors, each followed by idle-to-suspend | ≤ 1.5 CU-h |
-| Real latency matrix on Neon 0.25–2 CU (≤ 10 worst cases + typical); calibrate `statement_timeout`, deadline and lanes | URL-targeted replay script (§16) | ≤ 30 requests, ≤ 1 CU-h |
+| Real latency matrix on Neon 0.25–2 CU (≤ 10 worst cases + typical); calibrate `statement_timeout`, deadline and lanes. First run done on 2026-12-27 UTC ([deployment.md, step 9](../deployment.md#9-quota-budgeted-post-deploy-replay)); the F66 compare and the compute size are open | URL-targeted replay script (§16) | ≤ 30 requests, ≤ 1 CU-h |
 | Render↔Neon round-trip time; Neon wake latency; unarchive delay after a quiet day | `Server-Timing` on probes | ≤ 10 requests |
 | Whether `_headers` applies to the SPA-fallback `index.html`; whether `/api` without a trailing path matches | curl a deep link | 0 Neon |
 | Whether a non-navigation GET of a path without a file invokes the Worker, as Cloudflare documents (review round 2; `wrangler dev` cannot show it) | one `curl` of `/explore` without `Sec-Fetch-Mode: navigate`, then the Worker's request count in its metrics | 1 Worker request |

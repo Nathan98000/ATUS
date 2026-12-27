@@ -1034,8 +1034,8 @@ listing wherever `frontend/node_modules` is installed.
   journey before the fix, none in 200 after).
 - Post-deploy smoke: `playwright.deployed.config.ts` runs `e2e/deployed/`
   (one Chromium journey, no retries, against `PUBLIC_BASE_URL`; `deploy.yml`
-  runs it after a deploy). It passed against the live site in both deploys of
-  2026-12-26.
+  runs it after a deploy). It passed against the live site in all three
+  deploys of 2026-12-26.
 
 E2E ports default to 4173 (frontend) and 8137 (backend);
 `E2E_FRONTEND_PORT` / `E2E_BACKEND_PORT` override them,

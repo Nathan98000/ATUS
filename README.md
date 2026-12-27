@@ -14,10 +14,10 @@ household context.
 
 Online since 2026-12-26. The checks in
 [docs/deployment.md](docs/deployment.md#8-prove-the-deployment) passed against
-it.
+it, and it reproduces 24 published BLS numbers.
 
 **Phase 5 (production hardening and $0 deployment): implemented and deployed;
-measurements on the live providers still to do.**
+some measurements on the live providers still to do.**
 
 - **Phase 1:** the BLS 2003–2025 multi-year microdata (release `0325`) in a
   validated PostgreSQL database.
@@ -266,7 +266,7 @@ npm ci && npm test                    # Vitest in workerd; never contacts Cloudf
 - **After a deploy:** `deploy.yml` runs `scripts/ops/deploy_smoke.py` and a
   one-journey browser smoke (`frontend/playwright.deployed.config.ts`)
   against the public URL. `scripts/replay_deployed.py`, a quota-budgeted
-  replay of the BLS benchmarks, has not run against it yet
+  replay, reproduced all 24 BLS benchmarks on the live site
   ([docs/deployment.md](docs/deployment.md), steps 8 and 9).
 
 ## What's in the database

@@ -4,8 +4,9 @@ This is the **first version** of the deployment document. It was written with th
 
 **Status: deployed on 2026-12-26** at <https://american-time-use.nathandnguyen.workers.dev>.
 
-- Two approved deploy runs published it that day ([51994776676](https://github.com/Nathan98000/ATUS/actions/runs/51994776676), [52001626391](https://github.com/Nathan98000/ATUS/actions/runs/52001626391)), and the checks of [step 8](#8-prove-the-deployment) passed in both. The monitors were started the same day.
-- Still to do: the replay (step 9) and the week-1 calibration (step 10).
+- Three approved deploy runs published it that day ([51994776676](https://github.com/Nathan98000/ATUS/actions/runs/51994776676), [52001626391](https://github.com/Nathan98000/ATUS/actions/runs/52001626391), [52023129593](https://github.com/Nathan98000/ATUS/actions/runs/52023129593)), and the checks of [step 8](#8-prove-the-deployment) passed in all three. The monitors were started the same day.
+- The replay of [step 9](#9-quota-budgeted-post-deploy-replay) passed against the live site: all 24 BLS benchmarks.
+- Still to do: the other measurements of step 9 (ADR-011 "Unknowns to measure after deploy") and the week-1 calibration (step 10).
 - Numbers come in two kinds:
   - **measured**: from the Phase 5 audit ([`operations.md`](operations.md), [`evidence/phase5/01-audit-timed.md`](evidence/phase5/01-audit-timed.md)), which measured the code before the fixes, and from the local load tests of the current code under free-tier emulation ([`../loadtests/results/2026-10-21-emulation.md`](../loadtests/results/2026-10-21-emulation.md));
   - **PROJECTION**: arithmetic on the traffic model below, with its assumptions stated.
@@ -672,7 +673,7 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
 - `/health` (allowing for the cold start), then `/api/v1/meta` (the Worker answers it from the snapshot; `/api/v1/meta?check=1` reaches the API as a counted lookup), one cached analysis, the SPA shell and one starter analysis rendering, with no CSP violations in the console.
 - At least 2 snapshot entries recomputed live and compared under §9: by the API on Render against Neon, never answered from the edge cache (an `X-Cache: edge` answer fails the check).
 - The deploy job runs these checks (step 7). To repeat them by hand: `python scripts/ops/deploy_smoke.py --base-url https://american-time-use.<sub>.workers.dev --require-snapshot --recompute 2` (exit status 3: everything passed but the quota governor refused the recompute, which is owed until the time its OWED rows name), then `PUBLIC_BASE_URL=... npx playwright test -c playwright.deployed.config.ts` in `frontend/`. The README gets the live URL only after this step passes.
-- **Result (2026-12-26):** both deploy runs passed every check above that `deploy_smoke.py` and the browser smoke make: 2 snapshot entries recomputed live and equal under §9, the origin lock, the security headers and one starter analysis in Chromium. `_headers` does apply to the SPA fallback. The pushes to `main` before them started CI only.
+- **Result (2026-12-26):** all three deploy runs passed every check above that `deploy_smoke.py` and the browser smoke make: 2 snapshot entries recomputed live and equal under §9, the origin lock, the security headers and one starter analysis in Chromium. `_headers` does apply to the SPA fallback. The pushes to `main` before them started CI only.
 - **Then start the monitors:** set the repository variable `PUBLIC_BASE_URL` (owner step 4.1). Until it exists, the edge check, deep check and quota report are skipped.
 
 ### 9. Quota-budgeted post-deploy replay
@@ -703,6 +704,16 @@ What a rehearsal cannot show is Render's deploy hook, its image pull, and the re
   - The replay against `atus api` on the restored release, as the read-only `atus_api` role, passed the same checks, and all 26 responses compared equal under §9. The largest scaled SE/CI difference was 7.45e-16; `/meta` was identical apart from its data version.
   - Each run sent 27 requests.
   - Re-run after the F66 broad selector was added (independent verification, same day, same method, against the WS-B restore drill's serving DB): 28 requests per run, 24/24 benchmarks, all 27 responses equal under §9 (largest scaled SE/CI difference 1.59e-15). The broad selector gave 1,440.000000 minutes on both databases.
+- **Run against the live site (2026-12-27 UTC, measured).** 0 of 58 checks failed: 24/24 benchmarks, both by-sex values, and all 27 responses equal under §9 to the full-database recording (largest scaled SE/CI difference 1.26e-15). It sent 29 requests: the first found Render asleep and was repeated. Every analysis was computed for the run (`X-Cache: miss`). The governor charged it 0.34 CU-h.
+
+  | Request | Time seen by the client | Database time (`Server-Timing`) |
+  |---|---|---|
+  | 23 benchmark specifications, median | 0.53 s | 0.15 s |
+  | the slowest of them, which was the first analysis after Neon had been idle | 8.5 s | 8.1 s |
+  | sleep trend, 23 years | 3.8 s | 3.4 s |
+  | F66 broad selector, pooled | 18.0 s | 17.6 s |
+
+  One request of each kind, from one place. The compute size Neon ran at was not recorded, so these times say nothing about the 0.25 CU floor on their own.
 
 ### 10. Week-1 calibration
 

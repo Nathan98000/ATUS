@@ -194,8 +194,8 @@ Phase 5 changes how the system runs, not what it computes:
   Cache hits, metadata and 4xx answers decided before the statistics query
   run no SQL while the in-process data snapshot is fresh. The limits were
   calibrated on the free-tier emulation and kept at their code defaults
-  (ADR-012, "Calibration (§13)"); the post-deploy replay on Neon must still
-  confirm them.
+  (ADR-012, "Calibration (§13)"); the post-deploy replay on Neon ran within
+  them, and the F66 compare is still to be measured there.
 - **Load tests** (brief §13; [`loadtests/`](../loadtests/README.md)): k6
   scenarios, cold starts and a timed restore drill, run locally on
   2026-10-21 against the production-mode stack with the real serving release,
@@ -255,7 +255,7 @@ implemented, and no Worker var selects the API origin).
    done on 2026-12-26. Cloudflare, Render, Neon and GitHub are on free plans;
    release 0325's serving database is published as an immutable GitHub
    release, which `releases/current.json` names, and restored into Neon; the
-   first Worker deploy and two approved deploy runs published the site.
+   first Worker deploy and three approved deploy runs published the site.
    CodeQL default setup, Dependabot alerts and Dependabot security updates are
    on (step 4.4).
 3. **Prove the deployment** (deployment.md, step 8): done on 2026-12-26. The
@@ -263,11 +263,11 @@ implemented, and no Worker var selects the API origin).
    including the security headers and CSP, the origin lock, and live
    recomputation of 2 snapshot entries under §9. The README shows the URL.
 4. **Post-deploy measurement** (deployment.md, steps 9 and 10): the
-   quota-budgeted replay (`scripts/replay_deployed.py`: the BLS benchmarks
-   and §9 spot checks against the deployed URL), the unknowns listed in
-   ADR-011, and the week-1 calibration of the Neon compute and timeouts. The
-   replay must confirm the emulation's calibration on Neon, F66 included
-   (ADR-012, "What stays open").
+   quota-budgeted replay (`scripts/replay_deployed.py`) passed against the
+   live site on 2026-12-27 UTC, with all 24 BLS benchmarks and every §9
+   comparison. Still open: the other unknowns listed in ADR-011, the F66
+   compare on Neon (ADR-012, "What stays open"), and the week-1 calibration of
+   the Neon compute and timeouts.
 5. **Monitors live**: done on 2026-12-26. The repository variable
    `PUBLIC_BASE_URL` is set, and the edge check, deep check, quota report and
    schedules check each passed a manual run against the live site.

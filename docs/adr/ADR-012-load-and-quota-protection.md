@@ -1,6 +1,6 @@
 # ADR-012: Load and quota protection in the API
 
-**Status:** Accepted (2026-10-20) · Phase 5 · API layer implemented and tested; values calibrated on the emulation profile on 2026-10-21 (see "Calibration (§13)"); confirmation on Neon pending (§16 replay)
+**Status:** Accepted (2026-10-20) · Phase 5 · API layer implemented and tested; values calibrated on the emulation profile on 2026-10-21 (see "Calibration (§13)"); the §16 replay passed on Neon on 2026-12-27 UTC, but did not include the F66 compare ("What stays open")
 
 **Related:** [ADR-011](ADR-011-hosting.md) (hosting, request flow, process model), [ADR-015](ADR-015-edge-cache-snapshot-and-governor.md) (edge cache, static snapshot and the quota governor), [ADR-014](ADR-014-observability.md) (observability). Audit findings are in [`../operations.md`](../operations.md).
 
@@ -262,7 +262,7 @@ Every value stays at its code default, so nothing needs to be set on Render. Bec
 
 ### What stays open
 
-- **The Neon replay (§16, ADR-011 "Unknowns to measure after deploy").** It must confirm these values on the real compute, F66 included.
+- **The Neon replay (§16, ADR-011 "Unknowns to measure after deploy").** It must confirm these values on the real compute, F66 included. It ran on 2026-12-27 UTC with no timeout, refusal or failed check: the pooled F66 broad selector took 18.0 s, against the 85 s timeout ([deployment.md, step 9](../deployment.md#9-quota-budgeted-post-deploy-replay)). Still open: the F66 compare by sex, the slowest request at the 0.25 CU floor, which the replay does not send, and the compute size during the run, which was not recorded.
 - **Not emulated:**
   - how fast Neon's autoscaler leaves 0.25 CU, which decides how often the floor numbers apply;
   - pageserver reads and wake from suspend;
